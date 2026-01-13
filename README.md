@@ -1,8 +1,6 @@
 cat > README.md << 'EOF'
 # S14P11E202 - Fullstack Monorepo
 
-Kotlin + Python 기반 풀스택 프로젝트
-
 ## 프로젝트 구조
 ```
 S14P11E202/
