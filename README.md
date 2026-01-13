@@ -21,7 +21,7 @@ S14P11E202/
 - **AWS** : AWS EC2
 - **기타** : Figma , Jira
 
-## 🚀 시작하기
+## 시작하기
 
 ### Frontend 실행
 ```bash
