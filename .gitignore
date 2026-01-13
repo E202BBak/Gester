@@ -1,0 +1,45 @@
+cat > .gitignore << 'EOF'
+# AI (Python)
+ai/__pycache__/
+ai/*.pyc
+ai/venv/
+ai/.env
+ai/.pytest_cache/
+
+# Frontend (Kotlin/JS)
+frontend/build/
+frontend/.gradle/
+frontend/node_modules/
+frontend/webpack.config.d/
+
+# Backend (Spring Boot Kotlin)
+backend/build/
+backend/.gradle/
+backend/out/
+backend/*.log
+
+# Kotlin
+*.class
+*.jar
+*.war
+*.ear
+
+# Gradle
+.gradle/
+gradle-app.setting
+!gradle-wrapper.jar
+!gradle-wrapper.properties
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+EOF
