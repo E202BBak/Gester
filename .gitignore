@@ -11,6 +11,14 @@ frontend/build/
 frontend/.gradle/
 frontend/node_modules/
 frontend/webpack.config.d/
+local.properties
+frontend/local.properties
+.cxx/
+frontend/app/.cxx/
+captures/
+*.hprof
+*.apk
+*.aab
 
 # Backend (Spring Boot Kotlin)
 backend/build/
