@@ -18,6 +18,24 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+<<<<<<< Updated upstream
+=======
+
+        // [AWS 키 설정] 따옴표(\") 처리 및 null 방지
+        val awsAccessKey = localProperties.getProperty("AWS_ACCESS_KEY_ID") ?: ""
+        val awsSecretKey = localProperties.getProperty("AWS_SECRET_ACCESS_KEY") ?: ""
+
+        buildConfigField("String", "AWS_ACCESS_KEY_ID", "\"$awsAccessKey\"")
+        buildConfigField("String", "AWS_SECRET_ACCESS_KEY", "\"$awsSecretKey\"")
+        buildConfigField("String", "BASE_URL", "\"${localProperties.getProperty("SERVER_URL")}\"")
+        buildConfigField("String", "AWS_REGION", "\"${localProperties.getProperty("AWS_REGION")}\"")
+        buildConfigField("String", "S3_BUCKET_NAME", "\"${localProperties.getProperty("S3_BUCKET_NAME")}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
+        compose = true
+>>>>>>> Stashed changes
     }
 
     buildTypes {
@@ -70,8 +88,8 @@ dependencies {
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
 
     // 3. Hilt
-    implementation("com.google.dagger:hilt-android:2.51.1")
-    ksp("com.google.dagger:hilt-android-compiler:2.51.1")
+    implementation("com.google.dagger:hilt-android:2.55")
+    ksp("com.google.dagger:hilt-android-compiler:2.55")
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
 
     // 4. DataStore
