@@ -34,9 +34,9 @@ fun ScrollableScreenTemplate(
 ) {
     val density = LocalDensity.current
 
-    // 1. 높이 설정 (430dp 유지)
-    val expandedHeight = 430.dp
-    val collapsedHeight = 60.dp
+    // 1. 높이 설정
+    val expandedHeight = 300.dp
+    val collapsedHeight = 80.dp
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val maxOffset = with(density) { (expandedHeight - collapsedHeight).toPx() }
@@ -50,16 +50,18 @@ fun ScrollableScreenTemplate(
     val offset = scrollBehavior.state.heightOffset
     val fraction = if (maxOffset != 0f) ((-offset) / maxOffset).coerceIn(0f, 1f) else 0f
 
-    // (1) 폰트 크기: 48sp -> 24sp
+    // 2. 애니메이션 변수
     val titleSize = androidx.compose.ui.unit.lerp(48.sp, 24.sp, fraction)
 
-    // (2) 타이틀 위치
-    // X축: 중앙(0f) -> 왼쪽 끝(-0.95f)
+    // 타이틀 X축: 중앙(0f) -> 왼쪽 끝(-0.95f)
     val titleBiasX = androidx.compose.ui.util.lerp(0f, -0.95f, fraction)
 
-    // Y축: 중앙(0f) -> 바닥(1f)
-    // "줄어들었을 때도 바닥" 요청에 맞춰 1f로 내립니다.
-    val titleBiasY = androidx.compose.ui.util.lerp(0f, 1f, fraction)
+    // Y축: 중앙(0f) 유지
+    // 박스 자체가 패딩 때문에 아래로 내려갔으므로, 내용은 박스 안에서 중앙 정렬.
+    val titleBiasY = 0f
+
+    // 아이콘 Y축: 바닥(1f) -> 중앙(0f)
+    val iconBiasY = androidx.compose.ui.util.lerp(1f, 0f, fraction)
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -72,11 +74,11 @@ fun ScrollableScreenTemplate(
                     .height(expandedHeight + with(density) { offset.toDp() })
                     .background(Color(0xFFF5F5F5))
                     .padding(horizontal = 16.dp)
+                    .padding(top = 24.dp)
             ) {
                 // [A] 타이틀
                 Box(
                     modifier = Modifier.fillMaxSize(),
-                    // 중앙(0,0)에서 시작 -> 왼쪽 바닥(-0.95, 1)으로 이동
                     contentAlignment = BiasAlignment(titleBiasX, titleBiasY)
                 ) {
                     Text(
@@ -89,11 +91,10 @@ fun ScrollableScreenTemplate(
                     )
                 }
 
-                // [B] 액션 버튼들 (고정)
-                // 항상 오른쪽 바닥(BottomEnd)에 위치
+                // [B] 액션 버튼
                 Box(
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.BottomEnd
+                    contentAlignment = BiasAlignment(1f, iconBiasY)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically
@@ -105,9 +106,8 @@ fun ScrollableScreenTemplate(
                 // [C] 뒤로가기 버튼
                 if (onBackClick != null) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = 12.dp),
+                        modifier = Modifier.fillMaxSize(),
+                        // 뒤로가기 버튼도 같은 라인에 맞추기 위해 중앙(-1, 0) 또는 상단(-1, -1) 조정
                         contentAlignment = Alignment.TopStart
                     ) {
                         IconButton(onClick = onBackClick) {
@@ -126,7 +126,6 @@ fun ScrollableScreenTemplate(
     }
 }
 
-// ... BaseCardTemplate ...
 @Composable
 fun BaseCardTemplate(
     onClick: () -> Unit,

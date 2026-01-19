@@ -123,4 +123,8 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended:1.7.6")
     // 10. 그리드 이동 라이브러리
     implementation("org.burnoutcrew.composereorderable:reorderable:0.9.6")
+    // 11. Room 데이터베이스 설정 (드래그앤 드롭 구현)
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    ksp("androidx.room:room-compiler:2.6.1")
 }

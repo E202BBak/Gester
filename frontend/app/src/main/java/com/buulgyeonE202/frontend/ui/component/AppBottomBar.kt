@@ -85,8 +85,8 @@ fun EditBottomBar(
         NavigationBarItem(
             selected = false, // 편집 버튼은 '상태'가 아니라 '클릭'용이므로 항상 false
             onClick = onSelectClick,
-            icon = { Icon(Icons.Default.Star, contentDescription = "Select") },
-            label = { Text("Select") },
+            icon = { Icon(Icons.Default.Star, contentDescription = "Save") },
+            label = { Text("Save") },
             colors = NavigationBarItemDefaults.colors(
                 unselectedIconColor = Color.Black, // 항상 활성화된 색상처럼 보이게
                 unselectedTextColor = Color.Black
