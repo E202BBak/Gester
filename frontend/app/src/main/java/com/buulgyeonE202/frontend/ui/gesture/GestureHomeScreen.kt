@@ -1,0 +1,4 @@
+package com.buulgyeonE202.frontend.ui.gesture
+
+class GestureHomeScreen {
+}
