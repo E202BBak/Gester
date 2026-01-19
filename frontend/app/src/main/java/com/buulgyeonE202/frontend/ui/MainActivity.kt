@@ -15,6 +15,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.buulgyeonE202.frontend.ui.auth.LoginScreen
+import com.buulgyeonE202.frontend.ui.gesture.GestureHomeScreen
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -33,21 +34,16 @@ class MainActivity : ComponentActivity() {
                     // 네비게이션 호스트
                     NavHost(
                         navController = navController,
-                        startDestination = "login"
+                        startDestination = "gesture_home"
                     ) {
                         // 1. 로그인 화면
                         composable("login") {
                             LoginScreen(navController = navController)
                         }
 
-                        // 2. 회원가입 화면 (임시)
-                        composable("signup") {
-                            PlaceholderScreen("회원가입 화면")
-                        }
-
-                        // 3. 메인 홈 화면 (임시)
+                        // 제스처 홈 화면
                         composable("gesture_home") {
-                            PlaceholderScreen("제스처 홈 화면")
+                            GestureHomeScreen(navController = navController)
                         }
                     }
                 }

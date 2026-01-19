@@ -1,9 +1,19 @@
+import java.util.Properties
+import java.io.FileInputStream
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+// local.properties 불러오기
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localProperties.load(FileInputStream(localPropertiesFile))
 }
 
 android {
@@ -18,6 +28,18 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // [AWS 키 설정] 따옴표(\") 처리 및 null 방지
+        val awsAccessKey = localProperties.getProperty("AWS_ACCESS_KEY_ID") ?: ""
+        val awsSecretKey = localProperties.getProperty("AWS_SECRET_ACCESS_KEY") ?: ""
+
+        buildConfigField("String", "AWS_ACCESS_KEY_ID", "\"$awsAccessKey\"")
+        buildConfigField("String", "AWS_SECRET_ACCESS_KEY", "\"$awsSecretKey\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
+        compose = true
     }
 
     buildTypes {
@@ -29,15 +51,16 @@ android {
             )
         }
     }
+
+    // 자바 버전 17
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // 코틀린 JVM 타겟 17
     kotlinOptions {
-        jvmTarget = "11"
-    }
-    buildFeatures {
-        compose = true
+        jvmTarget = "17"
     }
 }
 
@@ -90,4 +113,14 @@ dependencies {
     // 7. 기타
     implementation("io.coil-kt:coil-compose:2.5.0")
     implementation("com.google.code.gson:gson:2.10.1")
+
+    // 8. AWS SDK
+    // mobile-client: 기본 인증 및 설정 관리
+    implementation("com.amazonaws:aws-android-sdk-mobile-client:2.73.0")
+    // s3: 실제 파일 업로드 기능
+    implementation("com.amazonaws:aws-android-sdk-s3:2.73.0")
+    // 9. 머티리얼 아이콘
+    implementation("androidx.compose.material:material-icons-extended:1.7.6")
+    // 10. 그리드 이동 라이브러리
+    implementation("org.burnoutcrew.composereorderable:reorderable:0.9.6")
 }
