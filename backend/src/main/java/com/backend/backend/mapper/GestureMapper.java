@@ -1,6 +1,6 @@
 package com.backend.backend.mapper;
 
-import com.backend.backend.Entity.Gesture;
+import com.backend.backend.entity.Gesture;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 

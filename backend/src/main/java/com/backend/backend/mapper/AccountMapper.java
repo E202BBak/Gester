@@ -1,6 +1,6 @@
 package com.backend.backend.mapper;
 
-import com.backend.backend.Entity.Account;
+import com.backend.backend.entity.Account;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
