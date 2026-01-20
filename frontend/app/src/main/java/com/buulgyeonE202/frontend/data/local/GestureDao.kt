@@ -37,4 +37,7 @@ interface GestureDao {
         clearAllFavorites()
         setFavorite(id)
     }
+
+    @Query("UPDATE gesture_presets SET iconName = :gestureId WHERE name = :actionTitle")
+    suspend fun updateGestureForAction(actionTitle: String, gestureId: String)
 }

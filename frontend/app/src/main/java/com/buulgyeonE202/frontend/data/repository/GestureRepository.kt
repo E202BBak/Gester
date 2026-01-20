@@ -8,21 +8,23 @@ import javax.inject.Inject
 class GestureRepository @Inject constructor(
     private val gestureDao: GestureDao
 ) {
-    // 1. 모든 데이터 관찰
-    val allPresets: Flow<List<GesturePreset>> = gestureDao.getAllPresets()
+    // 🔥 함수 형태로 변경하여 ViewModel의 빨간 줄 해결
+    fun getAllPresets(): Flow<List<GesturePreset>> = gestureDao.getAllPresets()
 
-    // 2. 순서 변경 저장
     suspend fun updatePresetsOrder(presets: List<GesturePreset>) {
         gestureDao.updatePresets(presets)
     }
 
-    // 3. 프리셋 추가
     suspend fun addPreset(preset: GesturePreset) {
         gestureDao.insertPreset(preset)
     }
 
-    // 4. 대표 제스처(별) 설정 함수
     suspend fun setRepresentativeGesture(id: Long) {
         gestureDao.updateRepresentative(id)
+    }
+
+    suspend fun updateGestureForAction(actionTitle: String, gestureId: Int) {
+        // gestureId를 String으로 변환하여 iconName 컬럼에 저장
+        gestureDao.updateGestureForAction(actionTitle, gestureId.toString())
     }
 }
