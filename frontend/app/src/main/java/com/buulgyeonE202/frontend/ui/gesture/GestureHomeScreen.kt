@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.res.painterResource
 
 // 커스텀 템플릿 & 모델 Import
 import com.buulgyeonE202.frontend.ui.component.ScrollableScreenTemplate
@@ -42,25 +43,27 @@ import org.burnoutcrew.reorderable.reorderable
 @Composable
 fun GestureHomeScreen(
     navController: NavController,
-    viewModel: GestureHomeViewModel = hiltViewModel() // 뷰모델 주입
+    viewModel: GestureHomeViewModel = hiltViewModel()
 ) {
-    // 1. DB 데이터 구독 (Flow -> State)
-    val dbPresets by viewModel.presets.collectAsState()
-
-    // 2. 드래그 애니메이션을 위한 로컬 리스트 (DB 데이터와 동기화)
     val localPresets = remember { mutableStateListOf<GesturePreset>() }
 
-    // DB 데이터가 바뀌면 로컬 리스트도 갱신 (초기 로딩 및 외부 업데이트 반영)
+    val dbPresets by viewModel.presets.collectAsState()
+
     LaunchedEffect(dbPresets) {
-        localPresets.clear()
-        localPresets.addAll(dbPresets)
+        // 로그를 통해 데이터가 실제로 넘어오는지 확인
+        android.util.Log.d("GestureHome", "DB 데이터 변경 감지: ${dbPresets.size}개")
+
+        if (dbPresets.isNotEmpty()) {
+            localPresets.clear()
+            localPresets.addAll(dbPresets)
+        }
     }
 
     // 3. 상태 변수들
     var isEditMode by remember { mutableStateOf(false) }
     var isMenuExpanded by remember { mutableStateOf(false) }
 
-    // 🔥 선택된 아이템의 ID (하나만 선택 가능)
+    // 선택된 아이템의 ID (하나만 선택 가능)
     var selectedId by remember { mutableStateOf<Long?>(null) }
 
     // 뒤로가기 핸들러 (편집 모드일 땐 모드만 종료)
@@ -166,19 +169,14 @@ fun GestureHomeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(top = 0.dp, bottom = 16.dp)
             ) {
-                // localPresets(로컬 리스트)를 사용하여 렌더링
                 items(localPresets, key = { it.id }) { item ->
-
-                    // 드래그 가능한 아이템 래퍼
-                    ReorderableItem(reorderableState = reorderState, key = item.id) { isDragging ->
-
-                        // 선택 여부 확인 (내 ID가 selectedId와 같은가?)
+                    ReorderableItem(
+                        reorderableState = reorderState,
+                        key = item.id
+                    ) { isDragging ->
                         val isSelected = (selectedId == item.id)
-
-                        // 테두리 색상 결정
                         val borderColor = if (isEditMode && isSelected) Color(0xFF7C4DFF) else Color.Transparent
 
-                        // 카드 UI
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -189,55 +187,46 @@ fun GestureHomeScreen(
                                 .combinedClickable(
                                     onClick = {
                                         if (isEditMode) {
-                                            // 편집 모드 클릭: 나만 선택 (라디오 버튼)
                                             selectedId = item.id
                                         } else {
-                                            // 일반 모드 클릭: 상세 페이지 이동 등
-                                            // navController.navigate(...)
+                                            navController.navigate("detail/${item.name}")
                                         }
                                     },
                                     onLongClick = {
                                         if (!isEditMode) {
                                             isEditMode = true
-                                            selectedId = item.id // 롱클릭 한 아이템 바로 선택
+                                            selectedId = item.id
                                         }
                                     }
                                 )
                                 .padding(16.dp)
                         ) {
-                            // [A] 상단 아이콘 (모드에 따라 다름)
+                            // [A] 상단 아이콘 (편집 모드 / 대표 설정)
                             if (isEditMode) {
-                                // 1. 편집 모드: 체크박스 + 드래그 핸들
                                 Icon(
                                     imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Outlined.Circle,
                                     contentDescription = "Select",
                                     tint = if (isSelected) Color(0xFF7C4DFF) else Color.Gray,
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .size(24.dp)
+                                    modifier = Modifier.align(Alignment.TopStart).size(24.dp)
                                 )
                                 Icon(
                                     imageVector = Icons.Default.UnfoldMore,
                                     contentDescription = "Move",
                                     tint = Color.Gray,
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .size(24.dp)
-                                        .then(Modifier.detectReorder(reorderState)) // 🔥 여기가 드래그 핸들!
+                                    modifier = Modifier.align(Alignment.TopEnd).size(24.dp).then(Modifier.detectReorder(reorderState))
                                 )
                             } else {
-                                // 2. 일반 모드: 즐겨찾기(대표) 별 표시
                                 if (item.isFavorite) {
                                     Icon(
                                         imageVector = Icons.Default.Star,
                                         contentDescription = "Representative",
-                                        tint = Color(0xFF7C4DFF), // 보라색
+                                        tint = Color(0xFF7C4DFF),
                                         modifier = Modifier.align(Alignment.TopEnd)
                                     )
                                 }
                             }
 
-                            // [B] 중앙 텍스트 (이름)
+                            // [B] 중앙 텍스트 (프리셋 이름)
                             Text(
                                 text = item.name,
                                 style = MaterialTheme.typography.titleMedium.copy(
@@ -247,23 +236,47 @@ fun GestureHomeScreen(
                                 modifier = Modifier.align(Alignment.CenterStart)
                             )
 
-                            // [C] 하단 정보 (아이콘 + 카운트 등)
+                            // [C] 하단 정보 (수정된 부분: 실시간 데이터 반영)
                             Row(
                                 modifier = Modifier.align(Alignment.BottomStart),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.WavingHand, // 손 모양 아이콘 (임시)
-                                    contentDescription = null,
-                                    tint = Color.Gray,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "동작", // 임시 텍스트
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.Gray
-                                )
+                                // 🔥 DB의 iconName 값에 따라 아이콘 결정
+                                val gestureIcon = when (item.iconName) {
+                                    "1" -> android.R.drawable.ic_menu_camera
+                                    "2" -> android.R.drawable.ic_menu_gallery
+                                    "3" -> android.R.drawable.ic_menu_manage
+                                    "4" -> android.R.drawable.ic_menu_send
+                                    else -> null
+                                }
+
+                                if (gestureIcon != null) {
+                                    Icon(
+                                        painter = painterResource(id = gestureIcon), // 임포트 필요: androidx.compose.ui.res.painterResource
+                                        contentDescription = null,
+                                        tint = Color(0xFF7C4DFF),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "제스처 설정됨",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.Black
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.WavingHand,
+                                        contentDescription = null,
+                                        tint = Color.Gray,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "미설정",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.Gray
+                                    )
+                                }
                             }
                         }
                     }

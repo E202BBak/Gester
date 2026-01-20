@@ -10,40 +10,40 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.flow.onEach
 
 @HiltViewModel
 class GestureHomeViewModel @Inject constructor(
     private val repository: GestureRepository
 ) : ViewModel() {
 
-    // DB의 데이터를 실시간으로 구독 (화면에 자동 반영됨)
-    val presets: StateFlow<List<GesturePreset>> = repository.allPresets
+    // GestureHomeViewModel.kt의 presets 선언 부분
+    val presets: StateFlow<List<GesturePreset>> = repository.getAllPresets()
+        .onEach { list ->
+            // 🔥 DB 데이터가 바뀔 때마다 전체 목록과 설정된 제스처를 로그로 출력
+            android.util.Log.d("GestureDEBUG", "=== 현재 DB 데이터 목록 (총 ${list.size}개) ===")
+            list.forEach { item ->
+                android.util.Log.d("GestureDEBUG", "아이템: [${item.name}], 설정된제스처: [${item.iconName}]")
+            }
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
 
-    /**
-     * 드래그 앤 드롭이 끝났을 때 호출하세요.
-     * 리스트의 순서대로 index를 0, 1, 2... 다시 매겨서 저장합니다.
-     */
-    fun onReorderFinished(reorderedList: List<GesturePreset>) {
+    fun setRepresentative(id: Long) {
         viewModelScope.launch {
-            val updatedList = reorderedList.mapIndexed { index, item ->
-                // 순서가 바뀐 경우에만 orderIndex 갱신
-                item.copy(orderIndex = index)
-            }
-            repository.updatePresetsOrder(updatedList)
+            repository.setRepresentativeGesture(id)
         }
     }
 
-    // 대표 제스처 저장 함수
-    fun setRepresentative(id: Long) {
+    fun onReorderFinished(newPresets: List<GesturePreset>) {
         viewModelScope.launch {
-            // Repository를 거쳐 DAO의 Transaction 함수 호출
-            // (Repository에 해당 함수가 없으면 dao.updateRepresentative(id) 직접 호출하거나 추가하세요)
-            repository.setRepresentativeGesture(id)
+            val updatedList = newPresets.mapIndexed { index, preset ->
+                preset.copy(orderIndex = index)
+            }
+            repository.updatePresetsOrder(updatedList)
         }
     }
 }
