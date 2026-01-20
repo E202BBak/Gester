@@ -1,6 +1,6 @@
-package com.backend.backend.mapper;
+package com.backend.backend.domain.mapping.mapper;
 
-import com.backend.backend.entity.MappingValidation;
+import com.backend.backend.domain.mapping.entity.MappingValidation;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
