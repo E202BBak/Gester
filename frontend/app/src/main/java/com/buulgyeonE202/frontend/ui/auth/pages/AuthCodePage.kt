@@ -1,0 +1,68 @@
+package com.buulgyeonE202.frontend.ui.auth.pages
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.buulgyeonE202.frontend.ui.auth.flow.*
+import com.buulgyeonE202.frontend.ui.auth.flow.components.*
+import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
+import com.buulgyeonE202.frontend.ui.theme.LightGray
+
+@Composable
+fun AuthCodePage(
+    flowType: AuthFlowType,
+    code: String,
+    secondsLeft: Int,
+    onBack: () -> Unit,
+    onNext: () -> Unit
+) {
+    val texts = textsFor(flowType, AuthStep.CODE)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LightGray)
+            .padding(horizontal = 20.dp)
+    ) {
+        AuthTopBar(
+            title = "",
+            progressText = "2/3",
+            onBack = onBack
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        CodeStep(
+            mainTitle = texts.mainTitle,  // ✅ 2번 방식
+            code = code,
+            codeLength = 4,
+            secondsLeft = secondsLeft
+        )
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        PrimaryButton(
+            text = texts.buttonText,
+            onClick = onNext
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+@Preview(showBackground = true, device = "spec:width=360dp,height=800dp")
+@Composable
+private fun AuthCodePagePreview_Reset() {
+    FrontendTheme {
+        AuthCodePage(
+            flowType = AuthFlowType.RESET_PASSWORD,
+            code = "12",
+            secondsLeft = 180,
+            onBack = {},
+            onNext = {}
+        )
+    }
+}
