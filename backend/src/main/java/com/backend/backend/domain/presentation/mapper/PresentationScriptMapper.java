@@ -1,6 +1,6 @@
-package com.backend.backend.mapper;
+package com.backend.backend.domain.presentation.mapper;
 
-import com.backend.backend.entity.PresentationScript;
+import com.backend.backend.domain.presentation.entity.PresentationScript;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 

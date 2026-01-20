@@ -1,6 +1,6 @@
-package com.backend.backend.mapper;
+package com.backend.backend.domain.presentation.mapper;
 
-import com.backend.backend.entity.Feedback;
+import com.backend.backend.domain.presentation.entity.Feedback;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 

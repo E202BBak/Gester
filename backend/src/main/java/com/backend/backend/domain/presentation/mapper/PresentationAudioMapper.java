@@ -1,6 +1,6 @@
-package com.backend.backend.mapper;
+package com.backend.backend.domain.presentation.mapper;
 
-import com.backend.backend.entity.PresentationAudio;
+import com.backend.backend.domain.presentation.entity.PresentationAudio;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
