@@ -7,7 +7,7 @@ def on_mouse_click(event, x, y, flags, param):
         param.save_flag = True
 
 collector = Datacollector(model_path='models/hand_landmarker.task')
-collector.set_gesture("Curve_Palm")
+collector.set_gesture("None")
 
 cap = cv2.VideoCapture(0)
 cv2.namedWindow('Collection_Window')
