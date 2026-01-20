@@ -17,11 +17,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,9 +38,8 @@ fun ScrollableScreenTemplate(
 ) {
     val density = LocalDensity.current
 
-    // 1. 높이 설정
     val expandedHeight = 300.dp
-    val collapsedHeight = 80.dp
+    val collapsedHeight = 60.dp
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val maxOffset = with(density) { (expandedHeight - collapsedHeight).toPx() }
@@ -50,23 +53,20 @@ fun ScrollableScreenTemplate(
     val offset = scrollBehavior.state.heightOffset
     val fraction = if (maxOffset != 0f) ((-offset) / maxOffset).coerceIn(0f, 1f) else 0f
 
-    // 2. 애니메이션 변수
     val titleSize = androidx.compose.ui.unit.lerp(48.sp, 24.sp, fraction)
+    val titleBiasX = androidx.compose.ui.util.lerp(0f, -1f, fraction)
+    val titleBiasY = androidx.compose.ui.util.lerp(0f, 1f, fraction)
 
-    // 타이틀 X축: 중앙(0f) -> 왼쪽 끝(-0.95f)
-    val titleBiasX = androidx.compose.ui.util.lerp(0f, -0.95f, fraction)
-
-    // Y축: 중앙(0f) 유지
-    // 박스 자체가 패딩 때문에 아래로 내려갔으므로, 내용은 박스 안에서 중앙 정렬.
-    val titleBiasY = 0f
-
-    // 아이콘 Y축: 바닥(1f) -> 중앙(0f)
-    val iconBiasY = androidx.compose.ui.util.lerp(1f, 0f, fraction)
+    // 뒤로가기 버튼이 있을 때 타이틀을 오른쪽으로 밀어주는 거리 (버튼 크기인 48dp 만큼)
+    val titleXOffset = if (onBackClick != null) {
+        androidx.compose.ui.unit.lerp(0.dp, 48.dp, fraction)
+    } else {
+        0.dp
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color(0xFFF5F5F5),
-
         topBar = {
             Box(
                 modifier = Modifier
@@ -74,49 +74,63 @@ fun ScrollableScreenTemplate(
                     .height(expandedHeight + with(density) { offset.toDp() })
                     .background(Color(0xFFF5F5F5))
                     .padding(horizontal = 16.dp)
-                    .padding(top = 24.dp)
+                    .padding(bottom = 4.dp) // 하단 여백 살짝 조정
             ) {
-                // [A] 타이틀
+                // [A] 뒤로가기 버튼
+                if (onBackClick != null) {
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color.Black
+                        )
+                    }
+                }
+
+                // [B] 타이틀
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .offset(x = titleXOffset),
                     contentAlignment = BiasAlignment(titleBiasX, titleBiasY)
                 ) {
-                    Text(
-                        text = title,
-                        fontSize = titleSize,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = Color.Black
-                    )
-                }
-
-                // [B] 액션 버튼
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = BiasAlignment(1f, iconBiasY)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        actions()
-                    }
-                }
-
-                // [C] 뒤로가기 버튼
-                if (onBackClick != null) {
+                    // 🔥 [해결] 글자가 잘리지 않도록 상자 높이를 60dp로 키웁니다.
                     Box(
-                        modifier = Modifier.fillMaxSize(),
-                        // 뒤로가기 버튼도 같은 라인에 맞추기 위해 중앙(-1, 0) 또는 상단(-1, -1) 조정
-                        contentAlignment = Alignment.TopStart
+                        modifier = Modifier
+                            .height(60.dp)
+                            .wrapContentWidth(),
+                        contentAlignment = Alignment.CenterStart
                     ) {
-                        IconButton(onClick = onBackClick) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back"
+                        Text(
+                            text = title,
+                            fontSize = titleSize,
+                            lineHeight = titleSize, // 줄 간격 강제 조절
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Visible, // 잘림 대신 보이기 허용
+                            color = Color.Black,
+                            style = androidx.compose.ui.text.TextStyle(
+                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(
+                                    includeFontPadding = false // 불필요한 위아래 패딩 제거
+                                )
                             )
-                        }
+                        )
                     }
+                }
+
+                // [C] 액션 버튼 (타이틀 60dp 상자와 중앙을 맞추기 위해 높이 지정)
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .height(60.dp), // 타이틀 상자 높이와 통일하여 수직 중앙 정렬
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    actions()
                 }
             }
         },
@@ -126,6 +140,95 @@ fun ScrollableScreenTemplate(
     }
 }
 
+@Composable
+fun GestureMoreMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    // 기본 DropdownMenu의 스타일 제약을 벗어나기 위해 팝업 속성을 직접 제어합니다.
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier
+            .width(210.dp) // 이미지 비율에 맞게 너비 확장
+            .background(Color.Transparent) // 배경을 투명하게 하고 내부에서 그림자/라운드 처리
+            .padding(top = 8.dp)
+    ) {
+        // 메뉴 전체를 감싸는 커스텀 컨테이너 (이미지의 큰 라운드 24dp 적용)
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = Color.White,
+            tonalElevation = 0.dp, // 기본 보라색 톤 제거
+            shadowElevation = 8.dp, // 이미지처럼 부드러운 그림자
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(vertical = 8.dp)
+            ) {
+                // 1. 편집 항목
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            "편집",
+                            fontSize = 17.sp, // 이미지처럼 큼직한 폰트
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.Black
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(id = android.R.drawable.ic_menu_edit),
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                            tint = Color.DarkGray
+                        )
+                    },
+                    onClick = {
+                        onEditClick()
+                        onDismissRequest()
+                    },
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
+                )
+
+                // 2. 구분선 (이미지처럼 얇고 연하게)
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 0.8.dp,
+                    color = Color(0xFFF5F5F5)
+                )
+
+                // 3. 삭제 항목
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            "삭제",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFEB5757) // 이미지의 선명한 레드
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(id = android.R.drawable.ic_menu_delete),
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                            tint = Color(0xFFEB5757)
+                        )
+                    },
+                    onClick = {
+                        onDeleteClick()
+                        onDismissRequest()
+                    },
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
+                )
+            }
+        }
+    }
+}
+
+// ... BaseCardTemplate (기존 유지)
 @Composable
 fun BaseCardTemplate(
     onClick: () -> Unit,
