@@ -18,7 +18,7 @@ HAND_GESTURE_PROJECT/
 ├── configs/                # 시스템 임계값 및 설정 상수 관리
 │   └── settings.py         # ROI 크기, 데드존, 속도 가중치, 제스처 임계값 정의
 ├── data/                   # 커스텀 제스처 학습 데이터 및 테스트 이미지 보관
-├── example/                # 구현 중인 코드 모음
+├── example/                # 간단한 테스트 코드 모음
 ├── models/                 # MediaPipe 온디바이스 추론 모델 파일 (.task)
 │   └── gesture_recognizer.task
 │   └── pose_landmarker_lite.task

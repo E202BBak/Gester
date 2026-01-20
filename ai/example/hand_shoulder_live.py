@@ -4,7 +4,7 @@ import time
 import mediapipe as mp
 from mediapipe.tasks import python # modelpipe python 쑬 때
 from mediapipe.tasks.python import vision # modelpipe 중 vision 작업할 때
-from configs.settings import HAND_MODEL, POSE_MODEL
+from configs.settings import HAND_MODEL, POSE_MODEL, HAND_ORIGIN_MODEL
 from src.utils.utils import PerformanceMonitor
 
 # 전역 변수
@@ -37,7 +37,7 @@ def gesture_callback(result: vision.GestureRecognizerResult, output_image: mp.Im
             hand_label = result.handedness[i][0].category_name # "Left" 또는 "Right"
             
             # # 24.04 모델 기준, 웹캠 셀카 모드에서는 좌우가 반전될 수 있음
-            # latest_hand_results[hand_label] = f"{gesture.category_name} ({gesture.score:.2f})"
+            latest_hand_results[hand_label] = f"{gesture.category_name} ({gesture.score:.2f})"
         
         # 터미널 출력 (디버깅용)
         print(f"[Latency] {latency:.1f}ms | L: {latest_hand_results['Left']} | R: {latest_hand_results['Right']}")
@@ -62,6 +62,7 @@ hand_gesture_options = vision.GestureRecognizerOptions(
     ),
     running_mode = vision.RunningMode.LIVE_STREAM,
     num_hands = 2,
+    min_hand_detection_confidence = 0.7,
     result_callback = gesture_callback
 )
 
