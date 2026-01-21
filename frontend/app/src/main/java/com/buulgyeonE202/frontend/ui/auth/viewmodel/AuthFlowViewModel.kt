@@ -1,7 +1,8 @@
-package com.buulgyeonE202.frontend.ui.auth.flow
+package com.buulgyeonE202.frontend.ui.auth.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.buulgyeonE202.frontend.ui.auth.model.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

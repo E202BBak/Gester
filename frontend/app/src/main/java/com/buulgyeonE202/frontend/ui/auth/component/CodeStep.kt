@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.auth.flow.components
+package com.buulgyeonE202.frontend.ui.auth.flow.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
