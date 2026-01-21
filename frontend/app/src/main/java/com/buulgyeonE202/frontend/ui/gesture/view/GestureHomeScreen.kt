@@ -1,5 +1,7 @@
-package com.buulgyeonE202.frontend.ui.gesture
+package com.buulgyeonE202.frontend.ui.gesture.view
 
+import android.R
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -24,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.res.painterResource
 
 // 커스텀 템플릿 & 모델 Import
@@ -32,6 +33,9 @@ import com.buulgyeonE202.frontend.ui.component.ScrollableScreenTemplate
 import com.buulgyeonE202.frontend.ui.component.MainBottomBar
 import com.buulgyeonE202.frontend.ui.component.EditBottomBar
 import com.buulgyeonE202.frontend.data.model.GesturePreset // DB 모델 사용
+import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureHomeViewModel
+import com.buulgyeonE202.frontend.ui.component.CustomPopupMenu
+import com.buulgyeonE202.frontend.ui.component.CustomPopupMenuItem
 
 // 드래그 라이브러리 Import
 import org.burnoutcrew.reorderable.ReorderableItem
@@ -51,7 +55,7 @@ fun GestureHomeScreen(
 
     LaunchedEffect(dbPresets) {
         // 로그를 통해 데이터가 실제로 넘어오는지 확인
-        android.util.Log.d("GestureHome", "DB 데이터 변경 감지: ${dbPresets.size}개")
+        Log.d("GestureHome", "DB 데이터 변경 감지: ${dbPresets.size}개")
 
         if (dbPresets.isNotEmpty()) {
             localPresets.clear()
@@ -96,24 +100,33 @@ fun GestureHomeScreen(
         // 상단 액션 버튼
         actions = {
             if (!isEditMode) {
-                IconButton(onClick = { /* 추가 로직 */ }) {
+                IconButton(onClick = {
+                    navController.navigate("gesture_name_input")
+                }) {
                     Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.Black)
                 }
+
+                // 🔥 [수정] 커스텀 팝업 메뉴 적용
                 Box {
                     IconButton(onClick = { isMenuExpanded = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = "More", tint = Color.Black)
                     }
-                    DropdownMenu(
+
+                    CustomPopupMenu(
                         expanded = isMenuExpanded,
-                        onDismissRequest = { isMenuExpanded = false }
+                        onDismissRequest = { isMenuExpanded = false },
+                        offset = androidx.compose.ui.unit.DpOffset(x = 0.dp, y = 40.dp) // 버튼 아래로 위치 조정
                     ) {
-                        DropdownMenuItem(
-                            text = { Text("편집") },
+                        CustomPopupMenuItem(
+                            text = "편집",
+                            icon = Icons.Default.Edit, // 아이콘 추가 가능 (선택사항)
                             onClick = {
                                 isEditMode = true
                                 isMenuExpanded = false
                             }
                         )
+                        // 필요 시 추가 메뉴 아이템 (예: 설정, 삭제 등)
+                        // CustomPopupMenuItem(text = "삭제", color = Color.Red, ...)
                     }
                 }
             }
@@ -243,10 +256,10 @@ fun GestureHomeScreen(
                             ) {
                                 // 🔥 DB의 iconName 값에 따라 아이콘 결정
                                 val gestureIcon = when (item.iconName) {
-                                    "1" -> android.R.drawable.ic_menu_camera
-                                    "2" -> android.R.drawable.ic_menu_gallery
-                                    "3" -> android.R.drawable.ic_menu_manage
-                                    "4" -> android.R.drawable.ic_menu_send
+                                    "1" -> R.drawable.ic_menu_camera
+                                    "2" -> R.drawable.ic_menu_gallery
+                                    "3" -> R.drawable.ic_menu_manage
+                                    "4" -> R.drawable.ic_menu_send
                                     else -> null
                                 }
 

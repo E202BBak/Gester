@@ -1,5 +1,6 @@
-package com.buulgyeonE202.frontend.ui.gesture
+package com.buulgyeonE202.frontend.ui.gesture.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.buulgyeonE202.frontend.data.model.GesturePreset
@@ -21,9 +22,9 @@ class GestureHomeViewModel @Inject constructor(
     val presets: StateFlow<List<GesturePreset>> = repository.getAllPresets()
         .onEach { list ->
             // 🔥 DB 데이터가 바뀔 때마다 전체 목록과 설정된 제스처를 로그로 출력
-            android.util.Log.d("GestureDEBUG", "=== 현재 DB 데이터 목록 (총 ${list.size}개) ===")
+            Log.d("GestureDEBUG", "=== 현재 DB 데이터 목록 (총 ${list.size}개) ===")
             list.forEach { item ->
-                android.util.Log.d("GestureDEBUG", "아이템: [${item.name}], 설정된제스처: [${item.iconName}]")
+                Log.d("GestureDEBUG", "아이템: [${item.name}], 설정된제스처: [${item.iconName}]")
             }
         }
         .stateIn(

@@ -1,6 +1,7 @@
-package com.buulgyeonE202.frontend.ui.gesture
+package com.buulgyeonE202.frontend.ui.gesture.view
 
 import GestureOption
+import android.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,6 +28,7 @@ import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
+import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureViewModel
 
 @Composable
 fun GestureAssignmentScreen(
@@ -48,10 +50,10 @@ fun GestureAssignmentScreen(
     val scrollState = rememberScrollState()
     val gestureOptions = remember {
         listOf(
-            GestureOption(1, "검지 제스처", android.R.drawable.ic_menu_camera),
-            GestureOption(2, "승리 제스처", android.R.drawable.ic_menu_gallery),
-            GestureOption(3, "오케이 제스처", android.R.drawable.ic_menu_manage),
-            GestureOption(4, "보 제스처", android.R.drawable.ic_menu_send)
+            GestureOption(1, "검지 제스처", R.drawable.ic_menu_camera),
+            GestureOption(2, "승리 제스처", R.drawable.ic_menu_gallery),
+            GestureOption(3, "오케이 제스처", R.drawable.ic_menu_manage),
+            GestureOption(4, "보 제스처", R.drawable.ic_menu_send)
         )
     }
     var selectedGestureId by remember { mutableStateOf(gestureOptions[0].id) }
