@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.auth.flow
+package com.buulgyeonE202.frontend.ui.auth.model
 
 // 화면에서 보여줄 문구들을 한 덩어리로 관리하는 클래스야.
 data class AuthFlowTexts(

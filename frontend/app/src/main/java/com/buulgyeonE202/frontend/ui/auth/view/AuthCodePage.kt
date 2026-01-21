@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.auth.pages
+package com.buulgyeonE202.frontend.ui.auth.view
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -6,20 +6,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.buulgyeonE202.frontend.ui.auth.flow.*
-import com.buulgyeonE202.frontend.ui.auth.flow.components.*
+import com.buulgyeonE202.frontend.ui.auth.model.*
+import com.buulgyeonE202.frontend.ui.auth.flow.component.AuthTopBar
+import com.buulgyeonE202.frontend.ui.auth.flow.component.CodeStep
+import com.buulgyeonE202.frontend.ui.component.PrimaryButton
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import com.buulgyeonE202.frontend.ui.theme.LightGray
 
 @Composable
-fun AuthEmailPage(
+fun AuthCodePage(
     flowType: AuthFlowType,
-    email: String,
-    onEmailChange: (String) -> Unit,
+    code: String,
+    secondsLeft: Int,
     onBack: () -> Unit,
     onNext: () -> Unit
 ) {
-    val texts = textsFor(flowType, AuthStep.EMAIL)
+    val texts = textsFor(flowType, AuthStep.CODE)
 
     Column(
         modifier = Modifier
@@ -29,16 +31,17 @@ fun AuthEmailPage(
     ) {
         AuthTopBar(
             title = "",
-            progressText = "1/3",
+            progressText = "2/3",
             onBack = onBack
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        EmailStep(
-            mainTitle = texts.mainTitle,   // ✅ 2번 방식: Step이 타이틀 그림
-            email = email,
-            onEmailChange = onEmailChange
+        CodeStep(
+            mainTitle = texts.mainTitle,  // ✅ 2번 방식
+            code = code,
+            codeLength = 4,
+            secondsLeft = secondsLeft
         )
 
         Spacer(modifier = Modifier.weight(1f))
@@ -54,12 +57,12 @@ fun AuthEmailPage(
 
 @Preview(showBackground = true, device = "spec:width=360dp,height=800dp")
 @Composable
-private fun AuthEmailPagePreview_SignUp() {
+private fun AuthCodePagePreview_Reset() {
     FrontendTheme {
-        AuthEmailPage(
-            flowType = AuthFlowType.SIGN_UP,
-            email = "",
-            onEmailChange = {},
+        AuthCodePage(
+            flowType = AuthFlowType.RESET_PASSWORD,
+            code = "12",
+            secondsLeft = 180,
             onBack = {},
             onNext = {}
         )

@@ -12,7 +12,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import com.buulgyeonE202.frontend.ui.auth.flow.components.PrimaryButton
+import com.buulgyeonE202.frontend.ui.component.PrimaryButton
 import com.buulgyeonE202.frontend.ui.settings.flow.components.ConfirmDialog
 import com.buulgyeonE202.frontend.ui.settings.flow.components.PasswordChangeStep
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme

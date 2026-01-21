@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.auth.pages
+package com.buulgyeonE202.frontend.ui.auth.view
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -6,8 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.buulgyeonE202.frontend.ui.auth.flow.*
-import com.buulgyeonE202.frontend.ui.auth.flow.components.*
+import com.buulgyeonE202.frontend.ui.auth.model.*
+import com.buulgyeonE202.frontend.ui.auth.flow.component.AuthTopBar
+import com.buulgyeonE202.frontend.ui.auth.flow.component.PasswordStep
+import com.buulgyeonE202.frontend.ui.component.PrimaryButton
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import com.buulgyeonE202.frontend.ui.theme.LightGray
 

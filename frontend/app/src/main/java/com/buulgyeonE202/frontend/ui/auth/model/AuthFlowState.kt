@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.auth.flow
+package com.buulgyeonE202.frontend.ui.auth.model
 
 // 화면이 지금 어느 단계인지 표시하는 값이야.
 enum class AuthStep { EMAIL, CODE, PASSWORD }
