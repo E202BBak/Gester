@@ -97,7 +97,17 @@ dependencies {
     // 현재 버전 0.9.6을 유지하되 위에서 foundation 버전을 맞춰줬으므로 에러가 사라집니다.
     implementation("org.burnoutcrew.composereorderable:reorderable:0.9.6")
 
-    // 6. 기타 (AWS, MediaPipe 등 기존 코드 유지)
+    // 5. CameraX
+    val cameraxVersion = "1.3.1"
+    implementation("androidx.camera:camera-core:$cameraxVersion")
+    implementation("androidx.camera:camera-camera2:$cameraxVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+    implementation("androidx.camera:camera-view:$cameraxVersion")
+
+    // ✅ 추가: VideoCapture(Recorder)
+    implementation("androidx.camera:camera-video:${cameraxVersion}")
+
+    // 6. MediaPipe
     implementation("com.google.mediapipe:tasks-vision:0.10.14")
     implementation("io.coil-kt:coil-compose:2.5.0")
     implementation("com.amazonaws:aws-android-sdk-s3:2.73.0")
