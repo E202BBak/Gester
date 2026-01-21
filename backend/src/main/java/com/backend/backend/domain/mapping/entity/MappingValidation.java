@@ -1,4 +1,4 @@
-package com.backend.backend.entity;
+package com.backend.backend.domain.mapping.entity;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,6 +16,7 @@ public class MappingValidation {
     private Mapping mapping;
     private ValidationStatus status;
     private Long issueCodes;
+
     private String issueMessages;
     private LocalDateTime validatedAt;
 
