@@ -3,6 +3,14 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.backend.backend.mapper.MappingItemMapper">
+<mapper namespace="com.backend.backend.domain.mapping.mapper.MappingItemMapper">
+    <delete id="deleteItem">
+        delete from mapping_items where mapping_item_id=#{itemId}
+    </delete>
 
+    <update id="changeItem">
+        update mapping_items
+        set gesture_id=#{gestureId}, action_id=#{actionId}
+        where mapping_item_id=#{itemId}
+    </update>
 </mapper>

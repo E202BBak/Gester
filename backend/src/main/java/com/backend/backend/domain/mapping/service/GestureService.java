@@ -1,9 +1,10 @@
 package com.backend.backend.domain.mapping.service;
 
-import com.backend.backend.domain.mapping.entity.Gesture;
+import com.backend.backend.domain.mapping.dto.GestureResponse;
 import com.backend.backend.domain.mapping.mapper.GestureMapper;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
+import com.backend.backend.domain.mapping.validator.MappingItemValidator;
+import com.backend.backend.global.exception.CustomException;
+import com.backend.backend.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -13,11 +14,18 @@ import java.util.List;
 @RequiredArgsConstructor
 public class GestureService {
     private final GestureMapper gestureMapper;
+    private final MappingItemValidator validator;
 
-    //기능 선택 화면 - 프리셋 내부에 선택되지 않은 기능 제스처 목록
-    public List<Gesture> findNotUseGesture(int mappingId){
-        List<Gesture> notUseMapping = gestureMapper.findNotUseMapping(mappingId);
-        return notUseMapping;
+    public List<GestureResponse> findNotUseGesture(int mappingId){
+        validator.validatePositiveId(mappingId);
+
+        List<GestureResponse> gestureList = gestureMapper.findNotUseMapping(mappingId);
+
+        if (gestureList == null || gestureList.isEmpty()) {
+            throw new CustomException(ErrorCode.GESTURE_NOT_FOUND);
+        }
+
+        return gestureList;
     }
 
 }

@@ -3,15 +3,17 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.backend.backend.mapper.ActionMapper">
+<mapper namespace="com.backend.backend.domain.mapping.mapper.ActionMapper">
 
-    <select id="findNotUseMapping">
-        SELECT a.*
+    <select id="findNotUseMapping" resultType="com.backend.backend.domain.mapping.dto.ActionResponse">
+        SELECT
+            a.action_id AS actionId,
+            a.action_name AS name
         FROM actions a
         WHERE NOT EXISTS (
             SELECT 1
             FROM mapping_items mi
-            WHERE mi.action_id = a.id
+            WHERE mi.action_id = a.action_id
               AND mi.mapping_id = #{mappingId}
         );
     </select>

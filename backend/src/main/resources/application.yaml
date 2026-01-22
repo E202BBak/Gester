@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:mysql://e202-mysql-db.cxwweg8egtc4.ap-southeast-2.rds.amazonaws.com:3306/e202
+    url: jdbc:mysql://e202-mysql-db.cxwweg8egtc4.ap-southeast-2.rds.amazonaws.com:3306/E202
     username: "admin"
     password: "ssafy1234"
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -19,6 +19,6 @@ spring:
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
-  type-aliases-package: com.backend.backend.dto
+  type-aliases-package: com.backend.backend.domain.*.dto
   configuration:
     map-underscore-to-camel-case: true
