@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class BluetoothTestViewModel @Inject constructor(
+class RemoteControlViewModel @Inject constructor(
     private val bluetoothManager: BluetoothManager
 ) : ViewModel() {
 
