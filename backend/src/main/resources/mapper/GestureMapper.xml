@@ -3,10 +3,13 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.backend.backend.mapper.GestureMapper">
+<mapper namespace="com.backend.backend.domain.mapping.mapper.GestureMapper">
 
-    <select id="findNotUseMapping">
-        SELECT g.*
+    <select id="findNotUseMapping" resultType="com.backend.backend.domain.mapping.dto.GestureResponse">
+        SELECT
+            g.id AS gestureId,
+            g.name AS name,
+            g.description AS description
         FROM gestures g
         WHERE NOT EXISTS (
             SELECT 1
