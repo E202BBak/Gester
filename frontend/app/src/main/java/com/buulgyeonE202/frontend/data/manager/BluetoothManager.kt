@@ -23,7 +23,7 @@ class BluetoothManager @Inject constructor() {
     private val MY_UUID: UUID = UUID.fromString("94f39d29-7d6d-437d-973b-fba39e49d4ee")
 
     // 라즈베리파이의 블루투스 이름 (페어링된 이름)
-    private val TARGET_DEVICE_NAME = "e202-desktop"
+    private val TARGET_DEVICE_NAME = "PSH"
 
     // 연결 상태 확인
     val isConnected: Boolean

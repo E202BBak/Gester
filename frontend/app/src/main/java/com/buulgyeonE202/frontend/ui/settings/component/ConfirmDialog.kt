@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.settings.flow.components
+package com.buulgyeonE202.frontend.ui.settings.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
