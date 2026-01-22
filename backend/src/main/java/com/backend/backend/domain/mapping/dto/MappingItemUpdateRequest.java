@@ -14,3 +14,4 @@ public class MappingItemUpdateRequest {
     private Long actionId;
     private Long gestureId;
 }
+

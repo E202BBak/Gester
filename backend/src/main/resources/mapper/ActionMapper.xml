@@ -7,13 +7,13 @@
 
     <select id="findNotUseMapping" resultType="com.backend.backend.domain.mapping.dto.ActionResponse">
         SELECT
-            a.id AS actionId,
-            a.name AS name
+            a.action_id AS actionId,
+            a.action_name AS name
         FROM actions a
         WHERE NOT EXISTS (
             SELECT 1
             FROM mapping_items mi
-            WHERE mi.action_id = a.id
+            WHERE mi.action_id = a.action_id
               AND mi.mapping_id = #{mappingId}
         );
     </select>

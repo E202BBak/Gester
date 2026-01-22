@@ -7,14 +7,14 @@
 
     <select id="findNotUseMapping" resultType="com.backend.backend.domain.mapping.dto.GestureResponse">
         SELECT
-            g.id AS gestureId,
-            g.name AS name,
-            g.description AS description
+            g.gesture_id AS gestureId,
+            g.gesture_name AS name,
+            g.gesture_description AS description
         FROM gestures g
         WHERE NOT EXISTS (
             SELECT 1
             FROM mapping_items mi
-            WHERE mi.gesture_id = g.id
+            WHERE mi.gesture_id = g.gesture_id
               AND mi.mapping_id = #{mappingId}
         );
     </select>

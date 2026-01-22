@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew test:*)",
+      "Bash(grep:*)",
+      "Bash(./gradlew clean test:*)",
+      "Bash(Select-String -Pattern \"ClassNotFoundException\" -Context 2,2)",
+      "Bash(findstr:*)",
+      "Bash(xargs cat:*)",
+      "Bash(find:*)",
+      "Bash(tasklist:*)",
+      "Bash(./gradlew:*)"
+    ]
+  }
+}
