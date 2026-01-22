@@ -15,6 +15,7 @@ import com.buulgyeonE202.frontend.ui.theme.LightGray
 fun SettingsPage(
     email: String = "abcd@naver.com",
     onPasswordChangeClick: () -> Unit = {},
+    onLogoutClick: () -> Unit = {},          // ✅ 추가
     onWithdrawClick: () -> Unit = {}
 ) {
     Column(
@@ -28,6 +29,7 @@ fun SettingsPage(
         AccountInfoStep(
             email = email,
             onPasswordChangeClick = onPasswordChangeClick,
+            onLogoutClick = onLogoutClick,   // ✅ 전달
             onWithdrawClick = onWithdrawClick
         )
     }

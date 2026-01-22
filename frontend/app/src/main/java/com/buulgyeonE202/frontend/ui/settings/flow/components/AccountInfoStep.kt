@@ -18,6 +18,7 @@ private val CardHorizontalPadding = 22.dp
 
 /**
  * ✅ AccountInfoStep (설정 화면 - 계정 정보 카드)
+ * - 이메일 / 비밀번호 변경 / 로그아웃 / 회원탈퇴 메뉴 구성
  * - 카드 내부 모든 텍스트 시작선(세로 라인) 동일하게 맞춤
  * - 하단 여백으로 아래 모서리 둥글게 유지
  */
@@ -25,6 +26,7 @@ private val CardHorizontalPadding = 22.dp
 fun AccountInfoStep(
     email: String,
     onPasswordChangeClick: () -> Unit,
+    onLogoutClick: () -> Unit,
     onWithdrawClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -46,7 +48,7 @@ fun AccountInfoStep(
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
 
-                // ✅ 이메일 영역 (기준선: CardHorizontalPadding)
+                // 이메일 영역
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -59,7 +61,7 @@ fun AccountInfoStep(
                 ) {
                     Text(
                         text = "이메일",
-                        style = MaterialTheme.typography.titleMedium, // ✅ 메뉴와 동일 스타일
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
 
@@ -72,7 +74,7 @@ fun AccountInfoStep(
                     )
                 }
 
-                // ✅ 메뉴 (padding은 부모에서 동일하게 적용)
+                // 비밀번호 변경
                 SettingsMenuItemStep(
                     text = "비밀번호 변경",
                     onClick = onPasswordChangeClick,
@@ -82,6 +84,17 @@ fun AccountInfoStep(
                     )
                 )
 
+                // 로그아웃
+                SettingsMenuItemStep(
+                    text = "로그아웃",
+                    onClick = onLogoutClick,
+                    modifier = Modifier.padding(
+                        start = CardHorizontalPadding,
+                        end = CardHorizontalPadding
+                    )
+                )
+
+                // 회원탈퇴
                 SettingsMenuItemStep(
                     text = "회원탈퇴",
                     onClick = onWithdrawClick,
@@ -91,7 +104,7 @@ fun AccountInfoStep(
                     )
                 )
 
-                // ✅ 하단 여백: 둥근 모서리 유지
+                // 하단 여백 (둥근 모서리 유지)
                 Spacer(modifier = Modifier.height(14.dp))
             }
         }
@@ -111,6 +124,7 @@ private fun AccountInfoStepPreview() {
             AccountInfoStep(
                 email = "abcd@naver.com",
                 onPasswordChangeClick = {},
+                onLogoutClick = {},
                 onWithdrawClick = {}
             )
         }
