@@ -2,8 +2,11 @@ package com.backend.backend.domain.mapping.service;
 
 import com.backend.backend.domain.mapping.dto.GestureResponse;
 import com.backend.backend.domain.mapping.mapper.GestureMapper;
-import org.junit.jupiter.api.BeforeEach;
+import com.backend.backend.domain.mapping.validator.MappingItemValidator;
+import com.backend.backend.global.exception.CustomException;
+import com.backend.backend.global.exception.ErrorCode;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -11,146 +14,120 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("GestureService 테스트")
 class GestureServiceTest {
 
     @Mock
     private GestureMapper gestureMapper;
 
+    @Mock
+    private MappingItemValidator validator;
+
     @InjectMocks
     private GestureService gestureService;
 
-    private List<GestureResponse> mockGestureList;
+    @Nested
+    @DisplayName("findNotUseGesture 메서드는")
+    class FindNotUseGesture {
 
-    @BeforeEach
-    void setUp() {
-        mockGestureList = Arrays.asList(
-                GestureResponse.builder()
-                        .gestureId(1L)
-                        .name("손 펴기")
-                        .description("손을 활짝 펴는 제스처")
-                        .build(),
-                GestureResponse.builder()
-                        .gestureId(2L)
-                        .name("주먹 쥐기")
-                        .description("손을 주먹으로 쥐는 제스처")
-                        .build(),
-                GestureResponse.builder()
-                        .gestureId(3L)
-                        .name("엄지 올리기")
-                        .description("엄지손가락을 올리는 제스처")
-                        .build()
-        );
-    }
+        @Test
+        @DisplayName("정상적으로 사용되지 않은 제스처 목록을 반환한다")
+        void success() {
+            int mappingId = 1;
+            List<GestureResponse> expected = Arrays.asList(
+                    GestureResponse.builder().gestureId(1L).name("Gesture 1").build(),
+                    GestureResponse.builder().gestureId(2L).name("Gesture 2").build()
+            );
+            given(gestureMapper.findNotUseMapping(mappingId)).willReturn(expected);
 
-    @Test
-    @DisplayName("프리셋에서 사용하지 않는 제스처 목록을 조회할 수 있다")
-    void findNotUseGesture_Success() {
-        // given
-        int mappingId = 1;
-        when(gestureMapper.findNotUseMapping(mappingId)).thenReturn(mockGestureList);
+            List<GestureResponse> result = gestureService.findNotUseGesture(mappingId);
 
-        // when
-        List<GestureResponse> result = gestureService.findNotUseGesture(mappingId);
+            assertThat(result).hasSize(2);
+            assertThat(result).isEqualTo(expected);
+            verify(validator).validatePositiveId(mappingId);
+            verify(gestureMapper).findNotUseMapping(mappingId);
+        }
 
-        // then
-        assertThat(result).isNotNull();
-        assertThat(result).hasSize(3);
-        assertThat(result.get(0).getGestureId()).isEqualTo(1L);
-        assertThat(result.get(0).getName()).isEqualTo("손 펴기");
-        assertThat(result.get(0).getDescription()).isEqualTo("손을 활짝 펴는 제스처");
+        @Test
+        @DisplayName("유효하지 않은 mappingId는 예외를 발생시킨다")
+        void invalidMappingId() {
+            int mappingId = 0;
+            willThrow(new CustomException(ErrorCode.INVALID_INPUT_VALUE))
+                    .given(validator).validatePositiveId(mappingId);
 
-        verify(gestureMapper, times(1)).findNotUseMapping(mappingId);
-    }
+            assertThatThrownBy(() -> gestureService.findNotUseGesture(mappingId))
+                    .isInstanceOf(CustomException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
 
-    @Test
-    @DisplayName("모든 제스처가 사용 중인 경우 빈 리스트를 반환한다")
-    void findNotUseGesture_EmptyList() {
-        // given
-        int mappingId = 1;
-        when(gestureMapper.findNotUseMapping(mappingId)).thenReturn(Arrays.asList());
+            verify(validator).validatePositiveId(mappingId);
+        }
 
-        // when
-        List<GestureResponse> result = gestureService.findNotUseGesture(mappingId);
+        @Test
+        @DisplayName("음수 mappingId는 예외를 발생시킨다")
+        void negativeMappingId() {
+            int mappingId = -1;
+            willThrow(new CustomException(ErrorCode.INVALID_INPUT_VALUE))
+                    .given(validator).validatePositiveId(mappingId);
 
-        // then
-        assertThat(result).isNotNull();
-        assertThat(result).isEmpty();
+            assertThatThrownBy(() -> gestureService.findNotUseGesture(mappingId))
+                    .isInstanceOf(CustomException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
 
-        verify(gestureMapper, times(1)).findNotUseMapping(mappingId);
-    }
+            verify(validator).validatePositiveId(mappingId);
+        }
 
-    @Test
-    @DisplayName("존재하지 않는 프리셋 ID로 조회 시 빈 리스트를 반환한다")
-    void findNotUseGesture_NonExistentMapping() {
-        // given
-        int nonExistentMappingId = 999;
-        when(gestureMapper.findNotUseMapping(nonExistentMappingId)).thenReturn(Arrays.asList());
+        @Test
+        @DisplayName("제스처 목록이 null이면 예외를 발생시킨다")
+        void nullGestureList() {
+            int mappingId = 1;
+            given(gestureMapper.findNotUseMapping(mappingId)).willReturn(null);
 
-        // when
-        List<GestureResponse> result = gestureService.findNotUseGesture(nonExistentMappingId);
+            assertThatThrownBy(() -> gestureService.findNotUseGesture(mappingId))
+                    .isInstanceOf(CustomException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.GESTURE_NOT_FOUND);
 
-        // then
-        assertThat(result).isNotNull();
-        assertThat(result).isEmpty();
+            verify(validator).validatePositiveId(mappingId);
+            verify(gestureMapper).findNotUseMapping(mappingId);
+        }
 
-        verify(gestureMapper, times(1)).findNotUseMapping(nonExistentMappingId);
-    }
+        @Test
+        @DisplayName("제스처 목록이 비어있으면 예외를 발생시킨다")
+        void emptyGestureList() {
+            int mappingId = 1;
+            given(gestureMapper.findNotUseMapping(mappingId)).willReturn(Collections.emptyList());
 
-    @Test
-    @DisplayName("단일 제스처만 사용 가능한 경우를 확인한다")
-    void findNotUseGesture_SingleGesture() {
-        // given
-        int mappingId = 1;
-        List<GestureResponse> singleGesture = Arrays.asList(
-                GestureResponse.builder()
-                        .gestureId(1L)
-                        .name("손 펴기")
-                        .description("손을 활짝 펴는 제스처")
-                        .build()
-        );
-        when(gestureMapper.findNotUseMapping(mappingId)).thenReturn(singleGesture);
+            assertThatThrownBy(() -> gestureService.findNotUseGesture(mappingId))
+                    .isInstanceOf(CustomException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.GESTURE_NOT_FOUND);
 
-        // when
-        List<GestureResponse> result = gestureService.findNotUseGesture(mappingId);
+            verify(validator).validatePositiveId(mappingId);
+            verify(gestureMapper).findNotUseMapping(mappingId);
+        }
 
-        // then
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getGestureId()).isEqualTo(1L);
-        assertThat(result.get(0).getName()).isEqualTo("손 펴기");
-        assertThat(result.get(0).getDescription()).isEqualTo("손을 활짝 펴는 제스처");
+        @Test
+        @DisplayName("단일 제스처도 정상적으로 반환한다")
+        void singleGesture() {
+            int mappingId = 1;
+            List<GestureResponse> expected = Collections.singletonList(
+                    GestureResponse.builder().gestureId(1L).name("Gesture 1").build()
+            );
+            given(gestureMapper.findNotUseMapping(mappingId)).willReturn(expected);
 
-        verify(gestureMapper, times(1)).findNotUseMapping(mappingId);
-    }
+            List<GestureResponse> result = gestureService.findNotUseGesture(mappingId);
 
-    @Test
-    @DisplayName("설명이 없는 제스처도 정상적으로 조회된다")
-    void findNotUseGesture_NoDescription() {
-        // given
-        int mappingId = 1;
-        List<GestureResponse> gestureWithoutDesc = Arrays.asList(
-                GestureResponse.builder()
-                        .gestureId(1L)
-                        .name("손 펴기")
-                        .description(null)
-                        .build()
-        );
-        when(gestureMapper.findNotUseMapping(mappingId)).thenReturn(gestureWithoutDesc);
-
-        // when
-        List<GestureResponse> result = gestureService.findNotUseGesture(mappingId);
-
-        // then
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getDescription()).isNull();
-
-        verify(gestureMapper, times(1)).findNotUseMapping(mappingId);
+            assertThat(result).hasSize(1);
+            assertThat(result).isEqualTo(expected);
+            verify(validator).validatePositiveId(mappingId);
+            verify(gestureMapper).findNotUseMapping(mappingId);
+        }
     }
 }

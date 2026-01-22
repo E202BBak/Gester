@@ -9,7 +9,9 @@
       "Bash(xargs cat:*)",
       "Bash(find:*)",
       "Bash(tasklist:*)",
-      "Bash(./gradlew:*)"
+      "Bash(./gradlew:*)",
+      "Bash(move \"src\\\\main\\\\java\\\\com\\\\backend\\\\backend\\\\global\\\\error\\\\ErrorResponse.java\" \"src\\\\main\\\\java\\\\com\\\\backend\\\\backend\\\\global\\\\exception\\\\ErrorResponse.java\")",
+      "Bash(move \"src\\\\main\\\\java\\\\com\\\\backend\\\\backend\\\\global\\\\error\\\\GlobalExceptionHandler.java\" \"src\\\\main\\\\java\\\\com\\\\backend\\\\backend\\\\global\\\\exception\\\\GlobalExceptionHandler.java\")"
     ]
   }
 }

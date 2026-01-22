@@ -1,114 +1,121 @@
 package com.backend.backend.domain.mapping.service;
 
 import com.backend.backend.domain.mapping.dto.GestureResponse;
+import com.backend.backend.global.exception.CustomException;
+import com.backend.backend.global.exception.ErrorCode;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest
+@MybatisTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Transactional
-@DisplayName("GestureService 통합 테스트 - MyBatis DB 연동")
+//@Sql(scripts = {"/sql/schema.sql", "/sql/data.sql"}, executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
+@Import({GestureService.class, com.backend.backend.domain.mapping.validator.MappingItemValidator.class})
 class GestureServiceIntegrationTest {
 
     @Autowired
     private GestureService gestureService;
 
-    @Test
-    @DisplayName("실제 DB에서 프리셋에 선택되지 않은 제스처 목록을 조회할 수 있다")
-    void findNotUseGesture_WithRealDB_Success() {
-        // given
-        int mappingId = 1;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
-        // when
-        List<GestureResponse> result = gestureService.findNotUseGesture(mappingId);
-
-        // then
-        assertThat(result).isNotNull();
-        // 결과가 있는 경우 필드 검증
-        if (!result.isEmpty()) {
-            for (GestureResponse gesture : result) {
-                assertThat(gesture.getGestureId()).isNotNull();
-                assertThat(gesture.getName()).isNotBlank();
-            }
-        }
+    @BeforeEach
+    void setUp() {
+        jdbcTemplate.execute("SET FOREIGN_KEY_CHECKS = 0");
+        jdbcTemplate.execute("TRUNCATE TABLE mapping_items");
+        jdbcTemplate.execute("TRUNCATE TABLE mappings");
+        jdbcTemplate.execute("TRUNCATE TABLE gestures");
+        jdbcTemplate.execute("TRUNCATE TABLE actions");
+        jdbcTemplate.execute("TRUNCATE TABLE accounts");
+        jdbcTemplate.execute("SET FOREIGN_KEY_CHECKS = 1");
     }
 
     @Test
-    @DisplayName("존재하지 않는 mapping ID로 조회 시 모든 제스처를 반환한다")
-    void findNotUseGesture_WithNonExistentMapping_ReturnsAllGestures() {
-        // given
-        int nonExistentMappingId = 999999;
+    @DisplayName("DB에서 사용되지 않은 제스처 목록을 정상적으로 조회한다")
+    void findNotUseGesture_Success() {
+        jdbcTemplate.execute("INSERT INTO accounts (account_id, email, username,password) VALUES (1, 'test@example.com', 'Test User','EE')");
+        jdbcTemplate.execute("INSERT INTO gestures (gesture_id,gesture_code,gesture_name) VALUES (1, 'Swipe Left','e'),(2, 'Swipe Left2','eE')");
+        jdbcTemplate.execute("INSERT INTO actions (action_id, action_code,action_name) VALUES (1, 'Next Slide','e'), (2, 'Previous Slide','e'), (3, 'Start Presentation','eeeeee')");
+        jdbcTemplate.execute("INSERT INTO mappings (mapping_id, account_id, mapping_name) VALUES (1, 1, 'Test Mapping')");
+        jdbcTemplate.execute("INSERT INTO mapping_items (mapping_id, gesture_id, action_id) VALUES (1, 1, 1)");
 
-        // when
-        List<GestureResponse> result = gestureService.findNotUseGesture(nonExistentMappingId);
+        List<GestureResponse> result = gestureService.findNotUseGesture(1);
 
-        // then
-        assertThat(result).isNotNull();
-        // 사용되지 않은 제스처들이 조회되어야 함
+        assertThat(result).isNotEmpty();
+        assertThat(result).hasSize(1);
+        assertThat(result).extracting("gestureId").containsExactlyInAnyOrder(2L);
     }
 
     @Test
-    @DisplayName("조회된 제스처들은 중복되지 않는 고유한 ID를 가진다")
-    void findNotUseGesture_ReturnsUniqueGestures() {
-        // given
-        int mappingId = 1;
+    @DisplayName("모든 제스처가 사용 중일 때 예외를 발생시킨다")
+    void findNotUseGesture_AllGesturesUsed() {
+        jdbcTemplate.execute("INSERT INTO accounts (account_id, email, username,password) VALUES (1, 'test@example.com', 'Test User','EE')");
+        jdbcTemplate.execute("INSERT INTO gestures (gesture_id,gesture_code,gesture_name) VALUES (1, 'Swipe Left','e')");
+        jdbcTemplate.execute("INSERT INTO actions (action_id, action_code,action_name) VALUES (1, 'Next Slide','e'), (2, 'Previous Slide','e'), (3, 'Start Presentation','eeeeee')");
+        jdbcTemplate.execute("INSERT INTO mappings (mapping_id, account_id, mapping_name) VALUES (1, 1, 'Test Mapping')");
+        jdbcTemplate.execute("INSERT INTO mapping_items (mapping_id, gesture_id, action_id) VALUES (1, 1, 1)");
 
-        // when
-        List<GestureResponse> result = gestureService.findNotUseGesture(mappingId);
-
-        // then
-        assertThat(result).isNotNull();
-        if (!result.isEmpty()) {
-            long uniqueCount = result.stream()
-                    .map(GestureResponse::getGestureId)
-                    .distinct()
-                    .count();
-            assertThat(uniqueCount).isEqualTo(result.size());
-        }
+        assertThatThrownBy(() -> gestureService.findNotUseGesture(1))
+                .isInstanceOf(CustomException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.GESTURE_NOT_FOUND);
     }
 
     @Test
-    @DisplayName("조회된 제스처들의 이름은 모두 비어있지 않다")
-    void findNotUseGesture_AllGesturesHaveNames() {
-        // given
-        int mappingId = 1;
+    @DisplayName("존재하지 않는 매핑으로 조회 시 모든 제스처를 반환한다")
+    void findNotUseGesture_MappingNotExists() {
+        jdbcTemplate.execute("INSERT INTO accounts (account_id, email, username,password) VALUES (1, 'test@example.com', 'Test User','EE')");
+        jdbcTemplate.execute("INSERT INTO gestures (gesture_id,gesture_code,gesture_name) VALUES (1, 'Swipe Left','e')");
+        jdbcTemplate.execute("INSERT INTO actions (action_id, action_code,action_name) VALUES (1, 'Next Slide','e'), (2, 'Previous Slide','e'), (3, 'Start Presentation','eeeeee')");
+        jdbcTemplate.execute("INSERT INTO mappings (mapping_id, account_id, mapping_name) VALUES (1, 1, 'Test Mapping')");
+        jdbcTemplate.execute("INSERT INTO mapping_items (mapping_id, gesture_id, action_id) VALUES (1, 1, 1)");
+        List<GestureResponse> result = gestureService.findNotUseGesture(999);
 
-        // when
-        List<GestureResponse> result = gestureService.findNotUseGesture(mappingId);
-
-        // then
-        assertThat(result).isNotNull();
-        if (!result.isEmpty()) {
-            assertThat(result)
-                    .allMatch(gesture -> gesture.getName() != null && !gesture.getName().isBlank());
-        }
+        assertThat(result).hasSize(1);
+        assertThat(result).extracting("gestureId").containsExactlyInAnyOrder(1L);
     }
 
     @Test
-    @DisplayName("제스처 목록은 정렬되어 반환된다")
-    void findNotUseGesture_ResultsAreSorted() {
-        // given
-        int mappingId = 1;
+    @DisplayName("유효하지 않은 mappingId로 조회 시 예외를 발생시킨다")
+    void findNotUseGesture_InvalidMappingId() {
+        assertThatThrownBy(() -> gestureService.findNotUseGesture(0))
+                .isInstanceOf(CustomException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
+    }
 
-        // when
-        List<GestureResponse> result = gestureService.findNotUseGesture(mappingId);
+    @Test
+    @DisplayName("음수 mappingId로 조회 시 예외를 발생시킨다")
+    void findNotUseGesture_NegativeMappingId() {
+        assertThatThrownBy(() -> gestureService.findNotUseGesture(-1))
+                .isInstanceOf(CustomException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
+    }
 
-        // then
-        assertThat(result).isNotNull();
-        if (result.size() > 1) {
-            // ID 기준으로 정렬되어 있는지 확인
-            for (int i = 0; i < result.size() - 1; i++) {
-                assertThat(result.get(i).getGestureId())
-                        .isLessThanOrEqualTo(result.get(i + 1).getGestureId());
-            }
-        }
+    @Test
+    @DisplayName("매핑 항목이 없을 때 모든 제스처를 반환한다")
+    void findNotUseGesture_NoMappingItems() {
+        jdbcTemplate.execute("INSERT INTO accounts (account_id, email, username,password) VALUES (1, 'test@example.com', 'Test User','EE')");
+        jdbcTemplate.execute("INSERT INTO gestures (gesture_id,gesture_code,gesture_name) VALUES (1, 'Swipe Left','e')");
+        jdbcTemplate.execute("INSERT INTO actions (action_id, action_code,action_name) VALUES (1, 'Next Slide','e'), (2, 'Previous Slide','e'), (3, 'Start Presentation','eeeeee')");
+        jdbcTemplate.execute("INSERT INTO mappings (mapping_id, account_id, mapping_name) VALUES (1, 1, 'Test Mapping')");
+        jdbcTemplate.execute("INSERT INTO mapping_items (mapping_id, gesture_id, action_id) VALUES (1, 1, 1)");
+        List<GestureResponse> result = gestureService.findNotUseGesture(22);
+
+        assertThat(result).hasSize(1);
+        assertThat(result).extracting("gestureId").containsExactlyInAnyOrder(1L);
     }
 }

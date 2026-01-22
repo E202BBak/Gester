@@ -2,8 +2,11 @@ package com.backend.backend.domain.mapping.service;
 
 import com.backend.backend.domain.mapping.dto.ActionResponse;
 import com.backend.backend.domain.mapping.mapper.ActionMapper;
-import org.junit.jupiter.api.BeforeEach;
+import com.backend.backend.domain.mapping.validator.MappingItemValidator;
+import com.backend.backend.global.exception.CustomException;
+import com.backend.backend.global.exception.ErrorCode;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -11,116 +14,120 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("ActionService 테스트")
 class ActionServiceTest {
 
     @Mock
     private ActionMapper actionMapper;
 
+    @Mock
+    private MappingItemValidator validator;
+
     @InjectMocks
     private ActionService actionService;
 
-    private List<ActionResponse> mockActionList;
+    @Nested
+    @DisplayName("findNotUseAction 메서드는")
+    class FindNotUseAction {
 
-    @BeforeEach
-    void setUp() {
-        mockActionList = Arrays.asList(
-                ActionResponse.builder()
-                        .actionId(1L)
-                        .name("볼륨 업")
-                        .build(),
-                ActionResponse.builder()
-                        .actionId(2L)
-                        .name("볼륨 다운")
-                        .build(),
-                ActionResponse.builder()
-                        .actionId(3L)
-                        .name("다음 슬라이드")
-                        .build()
-        );
-    }
+        @Test
+        @DisplayName("정상적으로 사용되지 않은 기능 목록을 반환한다")
+        void success() {
+            int mappingId = 1;
+            List<ActionResponse> expected = Arrays.asList(
+                    ActionResponse.builder().actionId(1L).name("Action 1").build(),
+                    ActionResponse.builder().actionId(2L).name("Action 2").build()
+            );
+            given(actionMapper.findNotUseMapping(mappingId)).willReturn(expected);
 
-    @Test
-    @DisplayName("프리셋에서 사용하지 않는 기능 목록을 조회할 수 있다")
-    void findNotUseAction_Success() {
-        // given
-        int mappingId = 1;
-        when(actionMapper.findNotUseMapping(mappingId)).thenReturn(mockActionList);
+            List<ActionResponse> result = actionService.findNotUseAction(mappingId);
 
-        // when
-        List<ActionResponse> result = actionService.findNotUseAction(mappingId);
+            assertThat(result).hasSize(2);
+            assertThat(result).isEqualTo(expected);
+            verify(validator).validatePositiveId(mappingId);
+            verify(actionMapper).findNotUseMapping(mappingId);
+        }
 
-        // then
-        assertThat(result).isNotNull();
-        assertThat(result).hasSize(3);
-        assertThat(result.get(0).getActionId()).isEqualTo(1L);
-        assertThat(result.get(0).getName()).isEqualTo("볼륨 업");
+        @Test
+        @DisplayName("유효하지 않은 mappingId는 예외를 발생시킨다")
+        void invalidMappingId() {
+            int mappingId = 0;
+            willThrow(new CustomException(ErrorCode.INVALID_INPUT_VALUE))
+                    .given(validator).validatePositiveId(mappingId);
 
-        verify(actionMapper, times(1)).findNotUseMapping(mappingId);
-    }
+            assertThatThrownBy(() -> actionService.findNotUseAction(mappingId))
+                    .isInstanceOf(CustomException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
 
-    @Test
-    @DisplayName("모든 기능이 사용 중인 경우 빈 리스트를 반환한다")
-    void findNotUseAction_EmptyList() {
-        // given
-        int mappingId = 1;
-        when(actionMapper.findNotUseMapping(mappingId)).thenReturn(Arrays.asList());
+            verify(validator).validatePositiveId(mappingId);
+        }
 
-        // when
-        List<ActionResponse> result = actionService.findNotUseAction(mappingId);
+        @Test
+        @DisplayName("음수 mappingId는 예외를 발생시킨다")
+        void negativeMappingId() {
+            int mappingId = -1;
+            willThrow(new CustomException(ErrorCode.INVALID_INPUT_VALUE))
+                    .given(validator).validatePositiveId(mappingId);
 
-        // then
-        assertThat(result).isNotNull();
-        assertThat(result).isEmpty();
+            assertThatThrownBy(() -> actionService.findNotUseAction(mappingId))
+                    .isInstanceOf(CustomException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
 
-        verify(actionMapper, times(1)).findNotUseMapping(mappingId);
-    }
+            verify(validator).validatePositiveId(mappingId);
+        }
 
-    @Test
-    @DisplayName("존재하지 않는 프리셋 ID로 조회 시 빈 리스트를 반환한다")
-    void findNotUseAction_NonExistentMapping() {
-        // given
-        int nonExistentMappingId = 999;
-        when(actionMapper.findNotUseMapping(nonExistentMappingId)).thenReturn(Arrays.asList());
+        @Test
+        @DisplayName("기능 목록이 null이면 예외를 발생시킨다")
+        void nullActionList() {
+            int mappingId = 1;
+            given(actionMapper.findNotUseMapping(mappingId)).willReturn(null);
 
-        // when
-        List<ActionResponse> result = actionService.findNotUseAction(nonExistentMappingId);
+            assertThatThrownBy(() -> actionService.findNotUseAction(mappingId))
+                    .isInstanceOf(CustomException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.ACTION_NOT_FOUND);
 
-        // then
-        assertThat(result).isNotNull();
-        assertThat(result).isEmpty();
+            verify(validator).validatePositiveId(mappingId);
+            verify(actionMapper).findNotUseMapping(mappingId);
+        }
 
-        verify(actionMapper, times(1)).findNotUseMapping(nonExistentMappingId);
-    }
+        @Test
+        @DisplayName("기능 목록이 비어있으면 예외를 발생시킨다")
+        void emptyActionList() {
+            int mappingId = 1;
+            given(actionMapper.findNotUseMapping(mappingId)).willReturn(Collections.emptyList());
 
-    @Test
-    @DisplayName("단일 기능만 사용 가능한 경우를 확인한다")
-    void findNotUseAction_SingleAction() {
-        // given
-        int mappingId = 1;
-        List<ActionResponse> singleAction = Arrays.asList(
-                ActionResponse.builder()
-                        .actionId(1L)
-                        .name("볼륨 업")
-                        .build()
-        );
-        when(actionMapper.findNotUseMapping(mappingId)).thenReturn(singleAction);
+            assertThatThrownBy(() -> actionService.findNotUseAction(mappingId))
+                    .isInstanceOf(CustomException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.ACTION_NOT_FOUND);
 
-        // when
-        List<ActionResponse> result = actionService.findNotUseAction(mappingId);
+            verify(validator).validatePositiveId(mappingId);
+            verify(actionMapper).findNotUseMapping(mappingId);
+        }
 
-        // then
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getActionId()).isEqualTo(1L);
-        assertThat(result.get(0).getName()).isEqualTo("볼륨 업");
+        @Test
+        @DisplayName("단일 기능도 정상적으로 반환한다")
+        void singleAction() {
+            int mappingId = 1;
+            List<ActionResponse> expected = Collections.singletonList(
+                    ActionResponse.builder().actionId(1L).name("Action 1").build()
+            );
+            given(actionMapper.findNotUseMapping(mappingId)).willReturn(expected);
 
-        verify(actionMapper, times(1)).findNotUseMapping(mappingId);
+            List<ActionResponse> result = actionService.findNotUseAction(mappingId);
+
+            assertThat(result).hasSize(1);
+            assertThat(result).isEqualTo(expected);
+            verify(validator).validatePositiveId(mappingId);
+            verify(actionMapper).findNotUseMapping(mappingId);
+        }
     }
 }

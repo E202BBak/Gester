@@ -2,8 +2,11 @@ package com.backend.backend.domain.mapping.service;
 
 import com.backend.backend.domain.mapping.dto.MappingListResponse;
 import com.backend.backend.domain.mapping.mapper.MappingMapper;
-import org.junit.jupiter.api.BeforeEach;
+import com.backend.backend.domain.mapping.validator.MappingItemValidator;
+import com.backend.backend.global.exception.CustomException;
+import com.backend.backend.global.exception.ErrorCode;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -11,108 +14,103 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("MappingService 테스트")
 class MappingServiceTest {
 
     @Mock
     private MappingMapper mappingMapper;
 
+    @Mock
+    private MappingItemValidator validator;
+
     @InjectMocks
     private MappingService mappingService;
 
-    private List<MappingListResponse> mockMappingList;
+    @Nested
+    @DisplayName("userMappingList 메서드는")
+    class UserMappingList {
 
-    @BeforeEach
-    void setUp() {
-        mockMappingList = Arrays.asList(
-                MappingListResponse.builder()
-                        .presetId(1L)
-                        .title("발표 모드")
-                        .isRepresentative(true)
-                        .gestureCount(3)
-                        .build(),
-                MappingListResponse.builder()
-                        .presetId(2L)
-                        .title("유튜브")
-                        .isRepresentative(false)
-                        .gestureCount(0)
-                        .build()
-        );
-    }
+        @Test
+        @DisplayName("정상적으로 사용자의 매핑 목록을 반환한다")
+        void success() {
+            int accountId = 1;
+            List<MappingListResponse> expected = Arrays.asList(
+                    MappingListResponse.builder().presetId(1L).title("Mapping 1").build(),
+                    MappingListResponse.builder().presetId(2L).title("Mapping 2").build()
+            );
+            given(mappingMapper.findUserMappingList(accountId)).willReturn(expected);
 
-    @Test
-    @DisplayName("사용자의 프리셋 목록을 조회할 수 있다")
-    void userMappingList_Success() {
-        // given
-        int accountId = 1;
-        when(mappingMapper.findUserMappingList(accountId)).thenReturn(mockMappingList);
+            List<MappingListResponse> result = mappingService.userMappingList(accountId);
 
-        // when
-        List<MappingListResponse> result = mappingService.userMappingList(accountId);
+            assertThat(result).hasSize(2);
+            assertThat(result).isEqualTo(expected);
+            verify(validator).validatePositiveId(accountId);
+            verify(mappingMapper).findUserMappingList(accountId);
+        }
 
-        // then
-        assertThat(result).isNotNull();
-        assertThat(result).hasSize(2);
-        assertThat(result.get(0).getPresetId()).isEqualTo(1L);
-        assertThat(result.get(0).getTitle()).isEqualTo("발표 모드");
-        assertThat(result.get(0).getIsRepresentative()).isTrue();
-        assertThat(result.get(0).getGestureCount()).isEqualTo(3);
+        @Test
+        @DisplayName("유효하지 않은 accountId는 예외를 발생시킨다")
+        void invalidAccountId() {
+            int accountId = 0;
+            willThrow(new CustomException(ErrorCode.INVALID_INPUT_VALUE))
+                    .given(validator).validatePositiveId(accountId);
 
-        verify(mappingMapper, times(1)).findUserMappingList(accountId);
-    }
+            assertThatThrownBy(() -> mappingService.userMappingList(accountId))
+                    .isInstanceOf(CustomException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
 
-    @Test
-    @DisplayName("프리셋이 없는 경우 빈 리스트를 반환한다")
-    void userMappingList_EmptyList() {
-        // given
-        int accountId = 999;
-        when(mappingMapper.findUserMappingList(accountId)).thenReturn(Arrays.asList());
+            verify(validator).validatePositiveId(accountId);
+        }
 
-        // when
-        List<MappingListResponse> result = mappingService.userMappingList(accountId);
+        @Test
+        @DisplayName("음수 accountId는 예외를 발생시킨다")
+        void negativeAccountId() {
+            int accountId = -1;
+            willThrow(new CustomException(ErrorCode.INVALID_INPUT_VALUE))
+                    .given(validator).validatePositiveId(accountId);
 
-        // then
-        assertThat(result).isNotNull();
-        assertThat(result).isEmpty();
+            assertThatThrownBy(() -> mappingService.userMappingList(accountId))
+                    .isInstanceOf(CustomException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
 
-        verify(mappingMapper, times(1)).findUserMappingList(accountId);
-    }
+            verify(validator).validatePositiveId(accountId);
+        }
 
-    @Test
-    @DisplayName("대표 프리셋이 여러 개 있을 수 있다")
-    void userMappingList_MultipleRepresentative() {
-        // given
-        int accountId = 1;
-        List<MappingListResponse> multipleRepresentative = Arrays.asList(
-                MappingListResponse.builder()
-                        .presetId(1L)
-                        .title("프리셋1")
-                        .isRepresentative(true)
-                        .gestureCount(2)
-                        .build(),
-                MappingListResponse.builder()
-                        .presetId(2L)
-                        .title("프리셋2")
-                        .isRepresentative(true)
-                        .gestureCount(3)
-                        .build()
-        );
-        when(mappingMapper.findUserMappingList(accountId)).thenReturn(multipleRepresentative);
+        @Test
+        @DisplayName("매핑 목록이 null이면 예외를 발생시킨다")
+        void nullMappingList() {
+            int accountId = 1;
+            given(mappingMapper.findUserMappingList(accountId)).willReturn(null);
 
-        // when
-        List<MappingListResponse> result = mappingService.userMappingList(accountId);
+            assertThatThrownBy(() -> mappingService.userMappingList(accountId))
+                    .isInstanceOf(CustomException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.MAPPING_NOT_FOUND);
 
-        // then
-        assertThat(result).hasSize(2);
-        assertThat(result).allMatch(MappingListResponse::getIsRepresentative);
+            verify(validator).validatePositiveId(accountId);
+            verify(mappingMapper).findUserMappingList(accountId);
+        }
 
-        verify(mappingMapper, times(1)).findUserMappingList(accountId);
+        @Test
+        @DisplayName("매핑 목록이 비어있으면 예외를 발생시킨다")
+        void emptyMappingList() {
+            int accountId = 1;
+            given(mappingMapper.findUserMappingList(accountId)).willReturn(Collections.emptyList());
+
+            assertThatThrownBy(() -> mappingService.userMappingList(accountId))
+                    .isInstanceOf(CustomException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.MAPPING_NOT_FOUND);
+
+            verify(validator).validatePositiveId(accountId);
+            verify(mappingMapper).findUserMappingList(accountId);
+        }
     }
 }

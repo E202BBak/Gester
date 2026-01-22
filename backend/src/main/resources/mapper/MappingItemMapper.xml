@@ -5,12 +5,12 @@
 
 <mapper namespace="com.backend.backend.domain.mapping.mapper.MappingItemMapper">
     <delete id="deleteItem">
-        delete from mapping_items where mapping_item_id=#{itemId};
+        delete from mapping_items where mapping_item_id=#{itemId}
     </delete>
 
     <update id="changeItem">
         update mapping_items
-        set action_id=#{actionId}, gesture_id=#{gestureId}
+        set gesture_id=#{gestureId}, action_id=#{actionId}
         where mapping_item_id=#{itemId}
     </update>
 </mapper>
