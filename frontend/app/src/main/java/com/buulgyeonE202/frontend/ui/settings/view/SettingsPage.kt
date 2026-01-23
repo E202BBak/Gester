@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.settings.pages
+package com.buulgyeonE202.frontend.ui.settings.view
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -6,8 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.buulgyeonE202.frontend.ui.settings.flow.components.AccountInfoStep
-import com.buulgyeonE202.frontend.ui.settings.flow.components.SettingsTitleStep
+import com.buulgyeonE202.frontend.ui.settings.component.AccountInfoStep
+import com.buulgyeonE202.frontend.ui.settings.component.SettingsTitleStep
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import com.buulgyeonE202.frontend.ui.theme.LightGray
 
