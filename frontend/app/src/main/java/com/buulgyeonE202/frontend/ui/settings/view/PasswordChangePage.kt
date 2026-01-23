@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.settings.pages
+package com.buulgyeonE202.frontend.ui.settings.view
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,8 +13,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.buulgyeonE202.frontend.ui.component.PrimaryButton
-import com.buulgyeonE202.frontend.ui.settings.flow.components.ConfirmDialog
-import com.buulgyeonE202.frontend.ui.settings.flow.components.PasswordChangeStep
+import com.buulgyeonE202.frontend.ui.settings.component.ConfirmDialog
+import com.buulgyeonE202.frontend.ui.settings.component.PasswordChangeStep
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import com.buulgyeonE202.frontend.ui.theme.LightGray
 

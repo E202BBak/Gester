@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.settings.pages
+package com.buulgyeonE202.frontend.ui.settings.view
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -12,8 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.buulgyeonE202.frontend.ui.settings.flow.components.WithdrawBottomActions
-import com.buulgyeonE202.frontend.ui.settings.flow.components.WithdrawInfoStep
+import com.buulgyeonE202.frontend.ui.settings.component.WithdrawBottomActions
+import com.buulgyeonE202.frontend.ui.settings.component.WithdrawInfoStep
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import com.buulgyeonE202.frontend.ui.theme.LightGray
 import com.buulgyeonE202.frontend.ui.theme.White
