@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.backend.backend.domain.mapping.mapper.MappingValidationMapper">
+
+    <resultMap id="MappingValidationResultMap" type="com.backend.backend.domain.mapping.entity.MappingValidation">
+        <id property="id" column="id"/>
+        <result property="status" column="status"/>
+        <result property="issueCodes" column="issue_codes"/>
+        <result property="issueMessages" column="issue_messages"/>
+        <result property="validatedAt" column="validated_at"/>
+        <association property="mapping" javaType="com.backend.backend.domain.mapping.entity.Mapping">
+            <id property="id" column="mapping_id"/>
+        </association>
+    </resultMap>
+
+    <select id="findAll" resultMap="MappingValidationResultMap">
+        SELECT id, mapping_id, status, issue_codes, issue_messages, validated_at
+        FROM mapping_validation
+    </select>
+
+    <select id="findById" resultMap="MappingValidationResultMap">
+        SELECT id, mapping_id, status, issue_codes, issue_messages, validated_at
+        FROM mapping_validation
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByMappingId" resultMap="MappingValidationResultMap">
+        SELECT id, mapping_id, status, issue_codes, issue_messages, validated_at
+        FROM mapping_validation
+        WHERE mapping_id = #{mappingId}
+    </select>
+
+    <insert id="insert" parameterType="com.backend.backend.domain.mapping.entity.MappingValidation"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO mapping_validation (mapping_id, status, issue_codes, issue_messages, validated_at)
+        VALUES (#{mapping.id}, #{status}, #{issueCodes}, #{issueMessages}, #{validatedAt})
+    </insert>
+
+    <update id="update" parameterType="com.backend.backend.domain.mapping.entity.MappingValidation">
+        UPDATE mapping_validation
+        SET mapping_id = #{mapping.id},
+            status = #{status},
+            issue_codes = #{issueCodes},
+            issue_messages = #{issueMessages},
+            validated_at = #{validatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM mapping_validation
+        WHERE id = #{id}
+    </delete>
+
+</mapper>
