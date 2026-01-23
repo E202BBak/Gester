@@ -21,12 +21,15 @@ import com.buulgyeonE202.frontend.ui.theme.White
 fun EmailStep(
     mainTitle: String,
     email: String,
-    onEmailChange: (String) -> Unit
+    onEmailChange: (String) -> Unit,
+
+    // ✅ 추가: 이메일 형식 에러 메시지(파라미터)
+    errorMessage: String? = null
 ) {
     Column(
         modifier = Modifier
-            .fillMaxWidth()                // ✅ 핵심: 전체 화면 차지 X
-            .background(LightGray)         // 배경색 유지
+            .fillMaxWidth()
+            .background(LightGray)
     ) {
         Text(
             text = mainTitle,
@@ -34,7 +37,7 @@ fun EmailStep(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp),   // ✅ 좌우 여백(시안처럼)
+                .padding(horizontal = 8.dp),
             textAlign = TextAlign.Start
         )
 
@@ -55,6 +58,10 @@ fun EmailStep(
             },
             singleLine = true,
             shape = RoundedCornerShape(28.dp),
+
+            // ✅ 추가: 에러 상태 표시
+            isError = errorMessage != null,
+
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Primary500,
                 unfocusedBorderColor = White,
@@ -62,6 +69,20 @@ fun EmailStep(
                 unfocusedContainerColor = White
             )
         )
+
+        // ✅ 추가: 에러 메시지 노출(있을 때만)
+        if (errorMessage != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                textAlign = TextAlign.Start
+            )
+        }
     }
 }
 
@@ -73,6 +94,19 @@ fun EmailStepPreview() {
             mainTitle = "만나서 반가워요.\n이메일을 입력해주세요!",
             email = "example@example.com",
             onEmailChange = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun EmailStepPreview_Error() {
+    FrontendTheme {
+        EmailStep(
+            mainTitle = "만나서 반가워요.\n이메일을 입력해주세요!",
+            email = "abc",
+            onEmailChange = {},
+            errorMessage = "이메일 형식이 올바르지 않습니다."
         )
     }
 }
