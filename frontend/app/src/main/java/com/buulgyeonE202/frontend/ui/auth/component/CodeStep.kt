@@ -1,0 +1,143 @@
+package com.buulgyeonE202.frontend.ui.auth.flow.component
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
+import com.buulgyeonE202.frontend.ui.theme.LightGray
+import com.buulgyeonE202.frontend.ui.theme.Primary500
+import com.buulgyeonE202.frontend.ui.theme.White
+
+@Composable
+fun CodeStep(
+    mainTitle: String,
+    code: String,
+    codeLength: Int = 4,
+    secondsLeft: Int
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()                // ✅ 핵심: 전체 화면 차지 X
+            .background(LightGray)
+    ) {
+        Text(
+            text = mainTitle,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp) // ✅ 글자 양옆 여백
+        )
+
+        Spacer(modifier = Modifier.height(83.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            repeat(codeLength) { index ->
+                CodeBox(
+                    value = code.getOrNull(index)?.toString() ?: "",
+                    isFocused = index == code.length
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "인증번호 재발송",
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    textDecoration = TextDecoration.Underline
+                ),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f)
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.AccessTime,
+                    contentDescription = "timer",
+                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                    modifier = Modifier.size(18.dp)
+                )
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Text(
+                    text = formatSeconds(secondsLeft),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CodeBox(
+    value: String,
+    isFocused: Boolean
+) {
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .background(
+                color = White,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .border(
+                width = 1.5.dp,
+                color = if (isFocused) Primary500 else White,
+                shape = RoundedCornerShape(12.dp)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+    }
+}
+
+private fun formatSeconds(total: Int): String {
+    val m = total / 60
+    val s = total % 60
+    return "%d:%02d".format(m, s)
+}
+
+@Preview(showBackground = true)
+@Composable
+fun CodeStepPreview() {
+    FrontendTheme {
+        CodeStep(
+            mainTitle = "입력하신 이메일로\n인증 문자를 전송했습니다.",
+            code = "12",
+            codeLength = 4,
+            secondsLeft = 180
+        )
+    }
+}

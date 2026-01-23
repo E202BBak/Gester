@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.auth
+package com.buulgyeonE202.frontend.ui.auth.view
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,7 +14,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -23,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.buulgyeonE202.frontend.ui.auth.viewmodel.AuthViewModel
+import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 
 // 실제 기능 (Hilt)
 @Composable
@@ -245,7 +246,7 @@ fun LoginContent(
 @Preview(showBackground = true)
 @Composable
 fun LoginScreenPreview() {
-    com.buulgyeonE202.frontend.ui.theme.FrontendTheme {
+    FrontendTheme {
         LoginContent(
             onLoginClick = { _, _ -> },
             onSignupClick = {},

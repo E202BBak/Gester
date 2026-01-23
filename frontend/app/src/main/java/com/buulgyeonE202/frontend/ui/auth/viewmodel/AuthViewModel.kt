@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.auth
+package com.buulgyeonE202.frontend.ui.auth.viewmodel
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
