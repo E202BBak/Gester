@@ -32,6 +32,7 @@ fun LoginScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val loginState by viewModel.loginState.collectAsState()
+    val loginError by viewModel.loginError.collectAsState() // ✅ 추가
 
     LaunchedEffect(loginState) {
         if (loginState == "SUCCESS") {
@@ -49,7 +50,9 @@ fun LoginScreen(
             navController.navigate("signup")
         },
         isAutoLoginChecked = false,
-        onAutoLoginChange = {}
+        onAutoLoginChange = {},
+        loginError = loginError, // ✅ 추가
+        onInputChange = { viewModel.clearLoginError() } // ✅ 재입력 시 에러 해제
     )
 }
 
@@ -59,7 +62,11 @@ fun LoginContent(
     onLoginClick: (String, String) -> Unit,
     onSignupClick: () -> Unit,
     isAutoLoginChecked: Boolean,
-    onAutoLoginChange: (Boolean) -> Unit
+    onAutoLoginChange: (Boolean) -> Unit,
+
+    // ✅ 추가
+    loginError: String? = null,
+    onInputChange: () -> Unit = {}
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -100,12 +107,16 @@ fun LoginContent(
             // 이메일 입력
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it },
+                onValueChange = {
+                    email = it
+                    onInputChange() // ✅ 재입력 시 에러 해제
+                },
                 placeholder = {
                     Text("이메일", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
                 },
-                modifier = componentModifier, // [수정] 355x49 적용
+                modifier = componentModifier,
                 shape = RoundedCornerShape(30.dp),
+                isError = loginError != null, // ✅ 추가
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White,
@@ -121,7 +132,10 @@ fun LoginContent(
             // 비밀번호 입력
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it },
+                onValueChange = {
+                    password = it
+                    onInputChange() // ✅ 재입력 시 에러 해제
+                },
                 placeholder = {
                     Text("비밀번호", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
                 },
@@ -129,6 +143,7 @@ fun LoginContent(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = componentModifier,
                 shape = RoundedCornerShape(30.dp),
+                isError = loginError != null, // ✅ 추가
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White,
@@ -139,10 +154,23 @@ fun LoginContent(
                 singleLine = true
             )
 
+            // ✅ 로그인 에러 메시지
+            if (loginError != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = loginError,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .width(355.dp)
+                        .padding(start = 6.dp)
+                )
+            }
+
             // 원형 체크박스
             Row(
                 modifier = Modifier
-                    .width(355.dp) // 입력창과 동일한 너비 안에서 정렬
+                    .width(355.dp)
                     .padding(vertical = 12.dp, horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -163,22 +191,23 @@ fun LoginContent(
                         }
                     ) {
                         if (isAutoLogin) {
-                            // [선택] 보라색 배경 + 흰색 체크 아이콘
                             Box(
                                 modifier = Modifier
                                     .size(24.dp)
-                                    .background(color = MaterialTheme.colorScheme.primary, shape = CircleShape),
+                                    .background(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        shape = CircleShape
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Check, // 기본 라이브러리에 있는 Check 사용
+                                    imageVector = Icons.Default.Check,
                                     contentDescription = "선택됨",
                                     tint = Color.White,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
                         } else {
-                            // [선택 안 됨] 회색 테두리 원
                             Box(
                                 modifier = Modifier
                                     .size(24.dp)
@@ -251,7 +280,8 @@ fun LoginScreenPreview() {
             onLoginClick = { _, _ -> },
             onSignupClick = {},
             isAutoLoginChecked = false,
-            onAutoLoginChange = {}
+            onAutoLoginChange = {},
+            loginError = "이메일 또는 비밀번호가 올바르지 않습니다."
         )
     }
 }

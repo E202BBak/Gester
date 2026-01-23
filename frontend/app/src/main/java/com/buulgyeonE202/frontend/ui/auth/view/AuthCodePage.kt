@@ -18,6 +18,10 @@ fun AuthCodePage(
     flowType: AuthFlowType,
     code: String,
     secondsLeft: Int,
+
+    // ✅ 추가: 에러 파라미터
+    codeError: String? = null,
+
     onBack: () -> Unit,
     onNext: () -> Unit
 ) {
@@ -38,10 +42,11 @@ fun AuthCodePage(
         Spacer(modifier = Modifier.height(24.dp))
 
         CodeStep(
-            mainTitle = texts.mainTitle,  // ✅ 2번 방식
+            mainTitle = texts.mainTitle,
             code = code,
             codeLength = 4,
-            secondsLeft = secondsLeft
+            secondsLeft = secondsLeft,
+            errorMessage = codeError
         )
 
         Spacer(modifier = Modifier.weight(1f))
@@ -63,6 +68,7 @@ private fun AuthCodePagePreview_Reset() {
             flowType = AuthFlowType.RESET_PASSWORD,
             code = "12",
             secondsLeft = 180,
+            codeError = "인증번호가 올바르지 않습니다.",
             onBack = {},
             onNext = {}
         )

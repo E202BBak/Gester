@@ -20,6 +20,11 @@ fun AuthPasswordPage(
     passwordConfirm: String,
     onPasswordChange: (String) -> Unit,
     onPasswordConfirmChange: (String) -> Unit,
+
+    // ✅ 추가: 에러 파라미터
+    passwordError: String? = null,
+    passwordConfirmError: String? = null,
+
     onBack: () -> Unit,
     onDone: () -> Unit
 ) {
@@ -40,11 +45,13 @@ fun AuthPasswordPage(
         Spacer(modifier = Modifier.height(24.dp))
 
         PasswordStep(
-            mainTitle = texts.mainTitle,  // ✅ 2번 방식: Step이 타이틀 그림
+            mainTitle = texts.mainTitle,
             password = password,
             passwordConfirm = passwordConfirm,
             onPasswordChange = onPasswordChange,
-            onPasswordConfirmChange = onPasswordConfirmChange
+            onPasswordConfirmChange = onPasswordConfirmChange,
+            passwordError = passwordError,
+            passwordConfirmError = passwordConfirmError
         )
 
         Spacer(modifier = Modifier.weight(1f))
@@ -68,6 +75,8 @@ private fun AuthPasswordPagePreview_SignUp() {
             passwordConfirm = "",
             onPasswordChange = {},
             onPasswordConfirmChange = {},
+            passwordError = "비밀번호는 8자 이상이어야 합니다.",
+            passwordConfirmError = "비밀번호가 일치하지 않습니다.",
             onBack = {},
             onDone = {}
         )

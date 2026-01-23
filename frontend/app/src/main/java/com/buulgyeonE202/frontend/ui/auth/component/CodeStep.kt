@@ -26,11 +26,14 @@ fun CodeStep(
     mainTitle: String,
     code: String,
     codeLength: Int = 4,
-    secondsLeft: Int
+    secondsLeft: Int,
+
+    // ✅ 추가: 에러 파라미터
+    errorMessage: String? = null
 ) {
     Column(
         modifier = Modifier
-            .fillMaxWidth()                // ✅ 핵심: 전체 화면 차지 X
+            .fillMaxWidth()
             .background(LightGray)
     ) {
         Text(
@@ -39,7 +42,7 @@ fun CodeStep(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp) // ✅ 글자 양옆 여백
+                .padding(horizontal = 8.dp)
         )
 
         Spacer(modifier = Modifier.height(83.dp))
@@ -52,9 +55,20 @@ fun CodeStep(
             repeat(codeLength) { index ->
                 CodeBox(
                     value = code.getOrNull(index)?.toString() ?: "",
-                    isFocused = index == code.length
+                    isFocused = index == code.length,
+                    isError = errorMessage != null
                 )
             }
+        }
+
+        if (errorMessage != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = 8.dp)
+            )
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -98,8 +112,15 @@ fun CodeStep(
 @Composable
 private fun CodeBox(
     value: String,
-    isFocused: Boolean
+    isFocused: Boolean,
+    isError: Boolean
 ) {
+    val borderColor = when {
+        isError -> MaterialTheme.colorScheme.error
+        isFocused -> Primary500
+        else -> White
+    }
+
     Box(
         modifier = Modifier
             .size(56.dp)
@@ -109,7 +130,7 @@ private fun CodeBox(
             )
             .border(
                 width = 1.5.dp,
-                color = if (isFocused) Primary500 else White,
+                color = borderColor,
                 shape = RoundedCornerShape(12.dp)
             ),
         contentAlignment = Alignment.Center
@@ -137,7 +158,8 @@ fun CodeStepPreview() {
             mainTitle = "입력하신 이메일로\n인증 문자를 전송했습니다.",
             code = "12",
             codeLength = 4,
-            secondsLeft = 180
+            secondsLeft = 180,
+            errorMessage = "인증번호가 올바르지 않습니다."
         )
     }
 }
