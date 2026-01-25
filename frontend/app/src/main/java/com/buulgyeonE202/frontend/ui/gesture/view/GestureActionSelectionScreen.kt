@@ -6,7 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.* // ✅ collectAsState 등을 위해 필요
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -14,26 +14,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel // ✅ 뷰모델 주입용
 import com.buulgyeonE202.frontend.ui.component.ScrollableScreenTemplate
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureActionItem
+import androidx.compose.material3.HorizontalDivider
+import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureViewModel
 
 @Composable
 fun GestureActionSelectionScreen(
     onBackClick: () -> Unit,
-    onActionSelected: (GestureActionItem) -> Unit
+    onActionSelected: (GestureActionItem) -> Unit,
+    // ✅ 1. 뷰모델 주입
+    viewModel: GestureViewModel = hiltViewModel()
 ) {
-    // ... 데이터 리스트는 기존과 동일 ...
-    val actionList = listOf(
-        GestureActionItem(1, "다음 페이지", "PPT 슬라이드 쇼의 페이지를 다음으로 넘깁니다.", "PPT"),
-        GestureActionItem(2, "이전 페이지", "PPT 슬라이드 쇼의 페이지를 이전 페이지로 넘깁니다.", "PPT"),
-        GestureActionItem(3, "첫 슬라이드에서 시작", "PPT 슬라이드 쇼의 페이지를 처음부터 시작합니다.", "PPT"),
-        GestureActionItem(4, "가상 윈도우 변경", "OBS의 활성화된 가상 윈도우를 변경합니다.", "OBS"),
-        GestureActionItem(5, "장면 전환", "OBS의 현재 장면을 다음 장면으로 전환합니다.", "OBS"),
-        GestureActionItem(6, "가상 윈도우 변경", "OBS의 활성화된 가상 윈도우를 변경합니다.", "OBS"),
-        GestureActionItem(7, "장면 전환", "OBS의 현재 장면을 다음 장면으로 전환합니다.", "OBS")
-    )
+    // ✅ 2. 뷰모델 데이터 구독
+    val actionList by viewModel.actionList.collectAsState()
 
-    val groupedActions = actionList.groupBy { it.category }
+    // ✅ 3. 화면 진입 시 데이터 요청
+    LaunchedEffect(Unit) {
+        viewModel.fetchActions()
+    }
+
+    // ❌ [삭제] 기존 하드코딩 리스트 제거
+    // val actionList = listOf(...)
+
+    // ✅ 4. 카테고리별 그룹화 (서버 데이터 기준)
+    val groupedActions = remember(actionList) {
+        actionList.groupBy { it.category }
+    }
 
     ScrollableScreenTemplate(
         title = "제스처 등록",
@@ -46,11 +54,20 @@ fun GestureActionSelectionScreen(
                 .background(Color(0xFFF5F5F5)),
             contentPadding = PaddingValues(20.dp)
         ) {
+            // 데이터가 없을 때 로딩이나 안내 문구 (선택사항)
+            if (actionList.isEmpty()) {
+                item {
+                    Box(modifier = Modifier.fillMaxWidth().padding(20.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text("데이터를 불러오는 중입니다...", color = Color.Gray)
+                    }
+                }
+            }
+
             groupedActions.forEach { (category, actions) ->
                 item {
                     Text(
                         text = category,
-                        fontSize = 18.sp, // 카테고리 폰트 약간 조정
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(top = 8.dp, bottom = 8.dp, start = 4.dp)
                     )

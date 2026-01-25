@@ -8,96 +8,124 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import com.buulgyeonE202.frontend.ui.component.ScrollableScreenTemplate
+import com.buulgyeonE202.frontend.ui.component.MainBottomBar
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureAction
 import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureHomeViewModel
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 
 @Composable
 fun GestureDetailScreen(
-    actionTitle: String, // 🔥 [수정] MainActivity의 호출명(actionTitle)과 통일
-    onBackClick: () -> Unit,
-    onAddClick: () -> Unit,
-    onItemClick: (GestureAction) -> Unit,
+    navController: NavController,
+    presetName: String,
     viewModel: GestureHomeViewModel = hiltViewModel()
 ) {
-    // 1. DB 실시간 데이터 구독
-    val dbPresets by viewModel.presets.collectAsState()
+    // 1. 데이터 구독
+    val serverPresets by viewModel.serverPresets.collectAsState()
 
-    // 2. 현재 프리셋 이름(actionTitle)에 맞는 데이터만 필터링하여 리스트 생성
-    val actions = remember(dbPresets, actionTitle) {
-        dbPresets
-            .filter { it.name == actionTitle }
+    // 2. 화면 진입 시 데이터 갱신
+    LaunchedEffect(Unit) {
+        viewModel.fetchUserPresets()
+    }
+
+    // 3. 현재 프리셋 필터링
+    val actions = remember(serverPresets, presetName) {
+        serverPresets
+            .filter { it.name == presetName }
             .map { preset ->
                 GestureAction(
-                    id = preset.id,
-                    title = preset.name,
-                    description = preset.description.ifEmpty { "설정된 제스처로 동작합니다." },
-                    assignedGestureId = preset.iconName
+                    id = preset.id?.hashCode()?.toLong() ?: 0L,
+                    title = preset.actionTitle,
+                    description = if (preset.actionDescription.isNullOrEmpty()) "설명이 없습니다." else preset.actionDescription,
+                    assignedGestureId = preset.gestureId
                 )
             }
     }
 
+    // 4. 템플릿 적용
     ScrollableScreenTemplate(
-        title = actionTitle,
-        onBackClick = onBackClick,
+        title = presetName,
+        onBackClick = { navController.popBackStack() },
         actions = {
-            IconButton(onClick = onAddClick) {
-                // 🔥 [수정] 안전한 벡터 아이콘 사용 (Add)
+            IconButton(onClick = {
+                val encodedName = URLEncoder.encode(presetName, StandardCharsets.UTF_8.toString())
+                navController.navigate("gesture_action_selection/$encodedName")
+            }) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = "Add",
                     tint = Color.Black
                 )
             }
+        },
+        bottomBar = {
+            // 🔥 [수정] 이동 로직 연결
+            MainBottomBar(
+                currentRoute = "gesture_home", // 상세 화면도 gesture 탭의 일부로 취급
+                onNavigate = { route ->
+                    if (route != "gesture_home") {
+                        navController.navigate(route) {
+                            popUpTo("gesture_home") { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    } else {
+                        // (선택) 제스처 탭을 또 누르면 목록으로 돌아가기
+                        navController.popBackStack("gesture_home", inclusive = false)
+                    }
+                }
+            )
         }
     ) { paddingValues ->
+
+        // 5. 컨텐츠 영역
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                // 🔥 [수정] 템플릿과 동일한 색상(0xFFF5F5F5)으로 변경
                 .background(Color(0xFFF5F5F5))
         ) {
             if (actions.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("👋 설정된 기능이 없습니다.", color = Color.Gray)
+                    Text("등록된 기능이 없습니다.", color = Color.Gray)
                 }
             } else {
-                ActionListView(
-                    actions = actions,
-                    onItemClick = onItemClick
-                )
-            }
-        }
-    }
-}
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    // (선택사항) 리스트 상단 헤더
+                    item {
+                        Text(
+                            text = "Actions",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black,
+                            modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
+                        )
+                    }
 
-@Composable
-private fun ActionListView(
-    actions: List<GestureAction>,
-    onItemClick: (GestureAction) -> Unit
-) {
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        items(actions) { item ->
-            ActionItemCard(
-                action = item,
-                onClick = { onItemClick(item) }
-            )
+                    items(actions) { item ->
+                        ActionItemCard(
+                            action = item,
+                            onClick = { /* 아이템 클릭 시 동작 */ }
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -107,122 +135,36 @@ private fun ActionItemCard(
     action: GestureAction,
     onClick: () -> Unit
 ) {
-    var showMenu by remember { mutableStateOf(false) }
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = action.title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = action.description,
-                    fontSize = 13.sp,
-                    color = Color.Gray,
-                    lineHeight = 18.sp
-                )
-            }
+            // [A] 기능 제목
+            Text(
+                text = action.title,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.Black
+            )
 
-            // 제스처 아이콘 (assignedGestureId에 따라 표시)
-            action.assignedGestureId?.let { gestureId ->
-                // 🔥 [참고] 아이콘 리소스는 프로젝트에 실제로 존재하는지 확인 필요
-                // 여기서는 예시로 안드로이드 기본 아이콘을 매핑하지만,
-                // 실제로는 R.drawable.ic_custom_gesture 등을 사용하는 것이 좋습니다.
-                val iconRes = when(gestureId) {
-                    "1" -> android.R.drawable.ic_menu_camera
-                    "2" -> android.R.drawable.ic_menu_gallery
-                    "3" -> android.R.drawable.ic_menu_manage
-                    "4" -> android.R.drawable.ic_menu_send
-                    else -> null
-                }
-                iconRes?.let {
-                    Icon(
-                        painter = painterResource(id = it),
-                        contentDescription = null,
-                        tint = Color(0xFF7C4DFF),
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(8.dp))
 
-            Spacer(modifier = Modifier.width(8.dp))
-
-            // 메뉴 버튼
-            Box {
-                IconButton(onClick = { showMenu = true }) {
-                    // 🔥 [수정] 안전한 벡터 아이콘 사용 (MoreVert)
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = "More",
-                        tint = Color(0xFFCCCCCC)
-                    )
-                }
-
-                MaterialTheme(
-                    shapes = MaterialTheme.shapes.copy(extraSmall = RoundedCornerShape(16.dp))
-                ) {
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                        modifier = Modifier
-                            .width(150.dp)
-                            .background(Color.White)
-                            .padding(vertical = 4.dp)
-                    ) {
-                        DropdownMenuItem(
-                            text = {
-                                Text("편집", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.Black)
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = Color.Gray
-                                )
-                            },
-                            onClick = { showMenu = false },
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-                        )
-
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            thickness = 0.5.dp,
-                            color = Color(0xFFF0F0F0)
-                        )
-
-                        DropdownMenuItem(
-                            text = {
-                                Text("삭제", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color(0xFFE57373))
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = Color(0xFFE57373)
-                                )
-                            },
-                            onClick = { showMenu = false },
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-                        )
-                    }
-                }
-            }
+            // [B] 기능 설명
+            Text(
+                text = action.description,
+                fontSize = 14.sp,
+                color = Color(0xFF8E8E93), // 설명 텍스트 색상은 유지 (가독성)
+                lineHeight = 20.sp
+            )
         }
     }
 }
