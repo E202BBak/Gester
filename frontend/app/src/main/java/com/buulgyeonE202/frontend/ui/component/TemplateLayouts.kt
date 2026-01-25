@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.LineHeightStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,7 +56,6 @@ fun ScrollableScreenTemplate(
     val titleBiasX = androidx.compose.ui.util.lerp(0f, -1f, fraction)
     val titleBiasY = androidx.compose.ui.util.lerp(0f, 1f, fraction)
 
-    // 뒤로가기 버튼이 있을 때 타이틀을 오른쪽으로 밀어주는 거리 (버튼 크기인 48dp 만큼)
     val titleXOffset = if (onBackClick != null) {
         androidx.compose.ui.unit.lerp(0.dp, 48.dp, fraction)
     } else {
@@ -71,10 +69,11 @@ fun ScrollableScreenTemplate(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(expandedHeight + with(density) { offset.toDp() })
                     .background(Color(0xFFF5F5F5))
+                    .statusBarsPadding() // 🔥 [핵심 수정] 여기에 시스템 바 높이만큼 패딩 추가
+                    .height(expandedHeight + with(density) { offset.toDp() })
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 4.dp) // 하단 여백 살짝 조정
+                    .padding(bottom = 4.dp)
             ) {
                 // [A] 뒤로가기 버튼
                 if (onBackClick != null) {
@@ -99,7 +98,6 @@ fun ScrollableScreenTemplate(
                         .offset(x = titleXOffset),
                     contentAlignment = BiasAlignment(titleBiasX, titleBiasY)
                 ) {
-                    // 🔥 [해결] 글자가 잘리지 않도록 상자 높이를 60dp로 키웁니다.
                     Box(
                         modifier = Modifier
                             .height(60.dp)
@@ -109,25 +107,25 @@ fun ScrollableScreenTemplate(
                         Text(
                             text = title,
                             fontSize = titleSize,
-                            lineHeight = titleSize, // 줄 간격 강제 조절
+                            lineHeight = titleSize,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
-                            overflow = TextOverflow.Visible, // 잘림 대신 보이기 허용
+                            overflow = TextOverflow.Visible,
                             color = Color.Black,
-                            style = androidx.compose.ui.text.TextStyle(
-                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(
-                                    includeFontPadding = false // 불필요한 위아래 패딩 제거
+                            style = TextStyle(
+                                platformStyle = PlatformTextStyle(
+                                    includeFontPadding = false
                                 )
                             )
                         )
                     }
                 }
 
-                // [C] 액션 버튼 (타이틀 60dp 상자와 중앙을 맞추기 위해 높이 지정)
+                // [C] 액션 버튼
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .height(60.dp), // 타이틀 상자 높이와 통일하여 수직 중앙 정렬
+                        .height(60.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     actions()
