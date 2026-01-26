@@ -2,6 +2,8 @@ package com.backend.backend.domain.mapping.service;
 
 import com.backend.backend.domain.auth.entity.Account;
 import com.backend.backend.domain.mapping.dto.AddMappingItemRequest;
+import com.backend.backend.domain.mapping.dto.ApplyMappingSetResponse;
+import com.backend.backend.domain.mapping.dto.ApplyMappingResponse;
 import com.backend.backend.domain.mapping.dto.MappingCreateRequest;
 import com.backend.backend.domain.mapping.dto.MappingDetailItemResponse;
 import com.backend.backend.domain.mapping.dto.MappingDetailResponse;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @Service

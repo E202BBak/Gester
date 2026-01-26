@@ -11,7 +11,7 @@ import java.time.OffsetDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ApplyMappingPresetResponse {
+public class ApplyMappingSetResponse {
     private ApplyMappingResponse appliedPreset;
     private ApplyMappingResponse previousPreset;
     private OffsetDateTime appliedAt;
