@@ -29,7 +29,9 @@ import java.util.concurrent.Executors
 fun CameraPage(
     navController: NavController,
     modifier: Modifier = Modifier,
-    cameraViewModel: CameraViewModel = viewModel()
+    cameraViewModel: CameraViewModel = viewModel(),
+    // 26.01.26 백수연(AI) 뷰모델 주입 (BluetoothManager 필요)
+    aiViewModel: AiViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val state by cameraViewModel.state.collectAsState()

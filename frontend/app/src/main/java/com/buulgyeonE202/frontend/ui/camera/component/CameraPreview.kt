@@ -46,7 +46,10 @@ fun CameraPreview(
     onAppliedZoomChanged: (current: Float) -> Unit,
     onVideoSaved: (Uri) -> Unit,
     onRecordingError: (Throwable) -> Unit,
-    onRecordingFinalize: () -> Unit
+    onRecordingFinalize: () -> Unit,
+
+    // 26.01.26 백수연(AI) 관련 코드 추가
+    onResults: (GestureRecognizerResult) -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -85,6 +88,8 @@ fun CameraPreview(
         }, executor)
 
         onDispose {
+            // 26.01.26 백수연(AI) 관련 코드 추가
+            helper.clear()
             runCatching {
                 providerFuture.get().unbindAll()
                 camera?.cameraInfo?.zoomState?.removeObserver(zoomObserver)

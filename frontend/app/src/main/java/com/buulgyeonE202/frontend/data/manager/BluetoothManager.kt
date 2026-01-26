@@ -73,6 +73,26 @@ class BluetoothManager @Inject constructor() {
         }
     }
 
+    // 26.01.26 백수연(AI) 제스처 액션 전송 기능 추가
+    suspend fun sendAction(action: String) {
+        withContext(Dispatchers.IO) {
+            try {
+                // 연결 상태 확인: 스트림이 없거나 소켓이 끊겼으면 중단
+                if (outputStream == null || socket?.isConnected == false) return@withContext
+
+                // 메시지 끝에 줄바꿈(\n)을 추가하여 수신측(라즈베리파이 등)에서 데이터의 끝을 알 수 있게 함
+                val message = "$action\n"
+                outputStream?.write(message.toByteArray())
+                outputStream?.flush() // 버퍼 비우기
+
+                Log.d("BluetoothManager", "액션 전송 성공: $action")
+            } catch (e: IOException) {
+                Log.e("BluetoothManager", "액션 전송 실패: ${e.message}")
+                disconnect() // 통신 에러 발생 시 안전하게 연결 해제
+            }
+        }
+    }
+
     fun disconnect() {
         try {
             outputStream?.close()
@@ -84,4 +104,5 @@ class BluetoothManager @Inject constructor() {
         outputStream = null
         _connectionState.value = false // 🔴 연결 끊김
     }
+
 }

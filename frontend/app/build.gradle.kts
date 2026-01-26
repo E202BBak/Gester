@@ -72,6 +72,18 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+
+    // MediaPipe 라이브러리가 중복될 경우를 대비한 설정
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+//            pickFirsts += "lib/x86_64/libmediapipe_tasks_vision_jni.so"
+        }
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
 
 dependencies {
