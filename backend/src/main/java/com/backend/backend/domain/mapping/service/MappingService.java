@@ -136,4 +136,53 @@ public class MappingService {
                 .items(items)
                 .build();
     }
+
+    @Transactional
+    public ApplyMappingSetResponse applyMappingSet(Long presetId) {
+        Mapping mapping = mappingMapper.findById(presetId);
+        if (mapping == null) {
+            throw new CustomException(ErrorCode.MAPPING_PRESET_NOT_FOUND);
+        }
+
+        if (mapping.getIsActive()) {
+            throw new CustomException(ErrorCode.MAPPING_PRESET_ALREADY_ACTIVE);
+        }
+
+        Long accountId = mapping.getAccount().getId();
+        Mapping previousMapping = mappingMapper.findActiveByAccountId(accountId);
+
+        ApplyMappingResponse previousPreset = null;
+        if (previousMapping != null) {
+            previousPreset = ApplyMappingResponse.builder()
+                    .mappingId(previousMapping.getId())
+                    .title(previousMapping.getName())
+                    .build();
+        }
+
+        mappingMapper.deactivateAllByAccountId(accountId);
+
+        Mapping activatedMapping = Mapping.builder()
+                .id(presetId)
+                .account(mapping.getAccount())
+                .name(mapping.getName())
+                .isActive(true)
+                .changeType(Mapping.ChangeType.APPLY_PRESET)
+                .note(mapping.getNote())
+                .createdAt(mapping.getCreatedAt())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        mappingMapper.update(activatedMapping);
+
+        ApplyMappingResponse appliedPreset = ApplyMappingResponse.builder()
+                .mappingId(activatedMapping.getId())
+                .title(activatedMapping.getName())
+                .build();
+
+        return ApplyMappingSetResponse.builder()
+                .appliedPreset(appliedPreset)
+                .previousPreset(previousPreset)
+                .appliedAt(OffsetDateTime.now())
+                .build();
+    }
 }
