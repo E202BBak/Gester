@@ -10,10 +10,8 @@ import com.buulgyeonE202.frontend.ui.gesture.model.GestureActionItem
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureOption
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -23,107 +21,116 @@ class GestureHomeViewModel @Inject constructor(
     private val authRepository: AuthRepository
 ) : ViewModel() {
 
-    // 1. [핵심 변경] 서버 데이터를 변수에 담는 게 아니라, DB를 실시간으로 구독합니다.
-    // repository.getAllPresets()는 DB가 바뀌면 자동으로 UI에 새 데이터를 줍니다.
-    val serverPresets: StateFlow<List<PresetSaveRequest>> = repository.getAllPresets()
-        .map { dbList ->
-            // DB 데이터(GesturePreset) -> UI 데이터(PresetSaveRequest) 변환
-            dbList.map { entity ->
-                PresetSaveRequest(
-                    // var로 변경한 변수들에 값 채워넣기
-                    id = entity.id.toString(),
-                    name = entity.name,
-                    gestureId = entity.iconName, // iconName을 gestureId로 사용
-                    actionTitle = "저장된 액션", // DB에 없는 경우 기본값
-                    actionDescription = entity.description,
-                    isRepresentative = entity.isFavorite
-                )
-            }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+    // 1. 서버 프리셋 목록 상태 관리
+    // UI(HomeScreen, DetailScreen)에서 이 변수를 구독하여 화면을 그립니다.
+    private val _serverPresets = MutableStateFlow<List<PresetSaveRequest>>(emptyList())
+    val serverPresets: StateFlow<List<PresetSaveRequest>> = _serverPresets.asStateFlow()
 
-    // 2. 기능 및 제스처 목록 (이건 기존 유지)
+    // 2. 메타데이터 목록 (기능 선택 및 제스처 선택용)
     private val _actionList = MutableStateFlow<List<GestureActionItem>>(emptyList())
     val actionList: StateFlow<List<GestureActionItem>> = _actionList
 
     private val _gestureList = MutableStateFlow<List<GestureOption>>(emptyList())
     val gestureList: StateFlow<List<GestureOption>> = _gestureList
 
-    // 3. 초기 데이터 로드
+    /**
+     * 초기 데이터 로드
+     * 화면 진입 시 필요한 모든 정보를 한 번에 불러옵니다.
+     */
     fun loadInitialData() {
         fetchActions()
         fetchGestures()
         fetchUserPresets()
     }
 
-    // 4. [수정됨] 이제 이 함수는 데이터를 리턴받지 않습니다!
-    // 단지 "서버에서 새거 가져와서 DB 업데이트해줘"라고 요청만 합니다.
+    /**
+     * 서버에서 프리셋 목록을 가져와 상태(StateFlow)를 업데이트합니다.
+     */
     fun fetchUserPresets() {
         viewModelScope.launch {
-            Log.d("GestureDEBUG", "🔄 목록 새로고침 요청")
-            repository.refreshPresets()
-            // 💡 refreshPresets가 끝나면 DB가 업데이트되고,
-            // 위의 serverPresets가 자동으로 감지해서 화면을 바꿉니다.
+            Log.d("GestureDEBUG", "🔄 서버 프리셋 갱신 요청")
+            // Repository에서 API를 통해 데이터를 직접 가져옵니다.
+            val presets = repository.getPresetsFromApi()
+            _serverPresets.value = presets
         }
     }
 
-    // 5. 저장 로직
-    fun updateGestureAssignment(
+    /**
+     * 새로운 제스처 프리셋을 서버에 저장합니다.
+     */
+    fun savePreset(
         presetName: String,
         actionTitle: String,
         actionDescription: String,
-        gestureId: Int,
+        gestureId: String,
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
-            // 저장 요청
-            val isSuccess = repository.savePreset(
-                presetName = presetName,
+            val request = PresetSaveRequest(
+                name = presetName,
                 actionTitle = actionTitle,
                 actionDescription = actionDescription,
-                gestureId = gestureId.toString()
+                gestureId = gestureId
             )
 
+            val isSuccess = repository.savePreset(request)
             if (isSuccess) {
                 Log.d("GestureDEBUG", "✅ 서버 저장 성공")
+                fetchUserPresets() // 저장 후 목록을 즉시 갱신하여 UI를 동기화합니다.
                 onSuccess()
             } else {
                 Log.e("GestureDEBUG", "❌ 서버 저장 실패")
-                onSuccess()
             }
         }
     }
 
-    // --- 기존 목록 조회 로직 ---
+    /**
+     * 서버에 등록된 기능(Action) 목록을 조회합니다.
+     */
     fun fetchActions() {
         viewModelScope.launch {
             val response = authRepository.getActions()
-            if (response.isSuccessful) _actionList.value = response.body()?.result ?: emptyList()
+            if (response.isSuccessful) {
+                _actionList.value = response.body()?.result ?: emptyList()
+            }
         }
     }
 
+    /**
+     * 서버에 등록된 제스처(Gesture) 종류 목록을 조회합니다.
+     */
     fun fetchGestures() {
         viewModelScope.launch {
             val response = authRepository.getGestures()
-            if (response.isSuccessful) _gestureList.value = response.body()?.result ?: emptyList()
+            if (response.isSuccessful) {
+                _gestureList.value = response.body()?.result ?: emptyList()
+            }
         }
     }
 
-    // 대표 설정
+    /**
+     * 특정 프리셋을 대표 제스처로 설정합니다.
+     */
     fun setRepresentative(id: String) {
         viewModelScope.launch {
-            repository.setRepresentative(id)
+            val success = repository.setRepresentative(id)
+            if (success) {
+                Log.d("GestureDEBUG", "✅ 대표 설정 성공")
+                fetchUserPresets() // 상태 동기화
+            }
         }
     }
 
-    // 삭제 기능
+    /**
+     * 특정 프리셋을 삭제합니다.
+     */
     fun deletePreset(id: Long) {
         viewModelScope.launch {
-            repository.deletePreset(id)
+            val success = repository.deletePreset(id)
+            if (success) {
+                Log.d("GestureDEBUG", "✅ 삭제 성공")
+                fetchUserPresets() // 삭제 후 목록 갱신
+            }
         }
     }
 }
