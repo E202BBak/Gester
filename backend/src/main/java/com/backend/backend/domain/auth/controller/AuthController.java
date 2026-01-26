@@ -6,7 +6,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import com.backend.backend.domain.auth.dto.MessageResponse;
 import com.backend.backend.domain.auth.dto.SendCodeRequest;
@@ -66,7 +65,7 @@ public class AuthController {
     public ResponseEntity<Void> deleteAccount(HttpServletRequest request) {
         authService.deleteAccount(request);
         return ResponseEntity.ok().build();
-    private final AuthService authService;
+    }
 
     @PostMapping("/sendcode")
     public ResponseEntity<MessageResponse> sendCode(@Valid @RequestBody SendCodeRequest request) {

@@ -1,20 +1,31 @@
 package com.backend.backend.domain.auth.service;
 
-<<<<<<< backend/src/main/java/com/backend/backend/domain/auth/service/AuthService.java
+
+import com.backend.backend.domain.auth.config.AuthMailProperties;
+import com.backend.backend.domain.auth.config.OtpProperties;
 import com.backend.backend.domain.auth.dto.*;
 import com.backend.backend.domain.auth.entity.Account;
 import com.backend.backend.domain.auth.mapper.AccountMapper;
 import com.backend.backend.global.config.JwtTokenUtil;
 import com.backend.backend.global.config.RedisConfig;
+import com.backend.backend.global.exception.CustomException;
+import com.backend.backend.global.exception.ErrorCode;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -27,11 +38,21 @@ public class AuthService {
     private final RedisConfig redisTemplate;
     private final PasswordEncoder passwordEncoder;
 
+    private final StringRedisTemplate stringRedisTemplate;
+    private final JavaMailSender javaMailSender;
+    private final OtpProperties otpProperties;
+    private final AuthMailProperties authMailProperties;
+    private final SecureRandom secureRandom = new SecureRandom();
+
     @Value("${jwt.token.access-expiration}")
     private Long accessExpiration;
 
     @Value("${jwt.token.refresh-expiration}")
     private Long refreshExpiration;
+
+    private static final String OTP_KEY_PREFIX = "auth:otp:";
+    private static final String VERIFICATION_TOKEN_KEY_PREFIX = "auth:verification-token:";
+    private static final String OTP_EMAIL_SUBJECT = "[E202] 이메일 인증번호";
 
     private static final String REFRESH_TOKEN_PREFIX = "RT:";
 
@@ -126,15 +147,7 @@ public class AuthService {
         accountMapper.delete(id);
     }
 
-    private static final String OTP_KEY_PREFIX = "auth:otp:";
-    private static final String VERIFICATION_TOKEN_KEY_PREFIX = "auth:verification-token:";
-    private static final String OTP_EMAIL_SUBJECT = "[E202] 이메일 인증번호";
 
-    private final StringRedisTemplate stringRedisTemplate;
-    private final JavaMailSender javaMailSender;
-    private final OtpProperties otpProperties;
-    private final AuthMailProperties authMailProperties;
-    private final SecureRandom secureRandom = new SecureRandom();
 
     public void sendCode(SendCodeRequest request) {
         String email = request.getEmail();
