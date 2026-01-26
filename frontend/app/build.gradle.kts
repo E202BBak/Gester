@@ -38,6 +38,14 @@ android {
         buildConfigField("String", "BASE_URL", "\"${localProperties.getProperty("SERVER_URL")}\"")
         buildConfigField("String", "AWS_REGION", "\"${localProperties.getProperty("AWS_REGION")}\"")
         buildConfigField("String", "S3_BUCKET_NAME", "\"${localProperties.getProperty("S3_BUCKET_NAME")}\"")
+
+        // 26.01.26 백수연(AI) 관련 설정 추가
+        // 에뮬레이터(x86_64)에서도 MediaPipe가 잘 돌아가도록 지원 아키텍처를 명시합니다.
+        ndk {
+            abiFilters.add("armeabi-v7a")
+            abiFilters.add("arm64-v8a")
+            abiFilters.add("x86_64") // 에뮬레이터 필수
+        }
     }
 
     buildFeatures {
@@ -64,6 +72,18 @@ android {
     // 코틀린 JVM 타겟 17
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+
+    // MediaPipe 라이브러리가 중복될 경우를 대비한 설정
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+//            pickFirsts += "lib/x86_64/libmediapipe_tasks_vision_jni.so"
+        }
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 }
 
@@ -126,4 +146,7 @@ dependencies {
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
+
+    // 26.01.26 백수연(AI) 관련 Compose와 LiveData를 이어주는 다리
+    implementation("androidx.compose.runtime:runtime-livedata:1.5.4")
 }

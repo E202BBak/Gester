@@ -1,5 +1,8 @@
 package com.buulgyeonE202.frontend.ui.ai // 이 파일이 저장된 주소
 
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+
 // 개발자 디버깅용 log
 import android.util.Log
 
@@ -23,7 +26,12 @@ import android.graphics.PointF // 손가락 좌표
 import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
 import kotlin.collections.ArrayDeque
 
-class AiViewModel(
+// 데이터 송신용
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class AiViewModel @Inject constructor(
     private val bluetoothManager: BluetoothManager
 ) : ViewModel() {
 
@@ -73,7 +81,10 @@ class AiViewModel(
     }
 
     // 버퍼 업데이트용
-    private fun updateBuffers(label: String, landmarks: List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark>) {
+    private fun updateBuffers(
+        label: String,
+        landmarks: List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark>
+    ) {
         if (gestureBuffer.size >= frameLen) gestureBuffer.removeFirst()
         gestureBuffer.addLast(label)
 
@@ -88,7 +99,10 @@ class AiViewModel(
     }
 
     // 거리, 각도 계산 후 최종 label 추출용
-    private fun processHybridLogic(smoothedGesture: String, landmarks: List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark>): String {
+    private fun processHybridLogic(
+        smoothedGesture: String,
+        landmarks: List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark>
+    ): String {
         // 기본값 설정
         var actionId = "ID_${smoothedGesture.uppercase()}"
 
@@ -96,7 +110,8 @@ class AiViewModel(
         if (smoothedGesture == "Victory" || smoothedGesture == "Victory_90") {
             val dist = GestureClassifier.getDistance(landmarks[8], landmarks[12])
             if (dist < distThreshold) {
-                actionId = if (smoothedGesture == "Victory") "ID_CHOPSTICKS_HORIZONTAL" else "ID_CHOPSTICKS_VERTICAL"
+                actionId =
+                    if (smoothedGesture == "Victory") "ID_CHOPSTICKS_HORIZONTAL" else "ID_CHOPSTICKS_VERTICAL"
             }
         }
 
@@ -104,7 +119,12 @@ class AiViewModel(
         if (coordinateBuffer.size == frameLen) {
             val start = coordinateBuffer.first()
             val end = coordinateBuffer.last()
-            val angleDiff = GestureClassifier.calculateAngleDiff(start.first, start.second, end.first, end.second)
+            val angleDiff = GestureClassifier.calculateAngleDiff(
+                start.first,
+                start.second,
+                end.first,
+                end.second
+            )
 
             if (angleDiff >= angleThreshold) {
                 coordinateBuffer.clear() // 중복 인식 방지
@@ -124,8 +144,13 @@ class AiViewModel(
 
     // 블루투스 통신용
     private fun sendToReceiver(message: String) {
-        if (bluetoothManager.isConnected()) {
-            bluetoothManager.sendMessage(message)
+        // 1. 코루틴을 열어서 비동기 작업 시작
+        viewModelScope.launch {
+            // 2. 블루투스 연결 상태 확인
+            if (bluetoothManager.isConnected) {
+                // 3. suspend 함수인 sendAction 호출
+                bluetoothManager.sendAction(message) // sendMessage -> sendAction 변경
+            }
         }
     }
 }

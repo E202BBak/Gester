@@ -22,6 +22,7 @@ import com.buulgyeonE202.frontend.ui.camera.viewmodel.CameraViewModel
 import kotlinx.coroutines.delay
 
 // 26.01.26 백수연(AI) 관련 Import 추가
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.buulgyeonE202.frontend.ui.ai.AiViewModel
 import com.buulgyeonE202.frontend.ui.ai.OverlayView
 import androidx.compose.ui.viewinterop.AndroidView
@@ -32,7 +33,7 @@ fun CameraPage(
     modifier: Modifier = Modifier,
     cameraViewModel: CameraViewModel = viewModel(),
     // 26.01.26 백수연(AI) 뷰모델 주입 (BluetoothManager 필요)
-    aiViewModel: AiViewModel = viewModel()
+    aiViewModel: AiViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val state by cameraViewModel.state.collectAsState()

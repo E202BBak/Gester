@@ -39,6 +39,9 @@ import com.buulgyeonE202.frontend.ui.theme.LightGray
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
+// 26.01.26 백수연(AI) 테스트용 CameraPage 임포트 추가
+import com.buulgyeonE202.frontend.ui.camera.view.CameraPage
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
@@ -82,34 +85,37 @@ class MainActivity : ComponentActivity() {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     val navController = rememberNavController()
 
-                    NavHost(
-                        navController = navController,
-                        startDestination = "debug_menu"
-                    ) {
-                        composable("debug_menu") {
-                            DebugMenu(onGo = { route -> navController.navigate(route) })
-                        }
-
-                        composable("universal_test") {
-                            UniversalTestScreen()
-                        }
-
-                        composable("debug_login_error") {
-                            DebugLoginErrorScreen()
-                        }
-
-                        composable("debug_email_format_error") {
-                            DebugEmailFormatErrorScreen()
-                        }
-
-                        composable("debug_code_error") {
-                            DebugCodeErrorScreen()
-                        }
-
-                        composable("debug_password_error") {
-                            DebugPasswordErrorScreen()
-                        }
-                    }
+//                    NavHost(
+//                        navController = navController,
+//                        startDestination = "debug_menu"
+//                    ) {
+//                        composable("debug_menu") {
+//                            DebugMenu(onGo = { route -> navController.navigate(route) })
+//                        }
+//
+//                        composable("universal_test") {
+//                            UniversalTestScreen()
+//                        }
+//
+//                        composable("debug_login_error") {
+//                            DebugLoginErrorScreen()
+//                        }
+//
+//                        composable("debug_email_format_error") {
+//                            DebugEmailFormatErrorScreen()
+//                        }
+//
+//                        composable("debug_code_error") {
+//                            DebugCodeErrorScreen()
+//                        }
+//
+//                        composable("debug_password_error") {
+//                            DebugPasswordErrorScreen()
+//                        }
+//                    }
+                    // 26.01.26 백수연(AI) 테스트용
+                    // 테스트 안할 때는 주석처리 하고 위의 Nev 주석 다 풀 것
+                    CameraPage()
                 }
             }
         }

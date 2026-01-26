@@ -1,6 +1,9 @@
 package com.buulgyeonE202.frontend.utils
 
 import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
+import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
+import android.graphics.PointF
+
 import kotlin.math.*
 
 object GestureClassifier {
@@ -8,7 +11,7 @@ object GestureClassifier {
      * 1. 젓가락 판정용: 두 포인트 사이의 유클리드 거리 계산 (_get_distance 대응)
      */
     fun getDistance(p1: NormalizedLandmark, p2: NormalizedLandmark): Float {
-        return sqrt((p1.x() - p2.x()).pow(2) + (p1.y() - p2.y()).pow(2))
+        return sqrt((p1.x() - p2.x()).toDouble().pow(2.0) + (p1.y() - p2.y()).toDouble().pow(2.0)).toFloat()
     }
 
     /**
