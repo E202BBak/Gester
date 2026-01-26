@@ -31,6 +31,9 @@ public enum ErrorCode {
     OTP_EXPIRED(HttpStatus.BAD_REQUEST, "E400-004", "인증번호가 만료되었거나 존재하지 않습니다."),
     OTP_MISMATCH(HttpStatus.BAD_REQUEST, "E400-005", "인증번호가 일치하지 않습니다."),
 
+    VERIFICATION_TOKEN_EXPIRED(HttpStatus.BAD_REQUEST, "E400-006", "인증 토큰이 만료되었거나 존재하지 않습니다."),
+    VERIFICATION_TOKEN_MISMATCH(HttpStatus.BAD_REQUEST, "E400-007", "인증 토큰이 일치하지 않습니다."),
+
     // 500 Internal Server Error
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "E500-001", "서버 내부 오류가 발생했습니다."),
     DATABASE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "E500-002", "데이터베이스 오류가 발생했습니다."),

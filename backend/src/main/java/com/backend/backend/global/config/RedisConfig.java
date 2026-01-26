@@ -15,11 +15,13 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 @Configuration
 @EnableRedisRepositories(enableKeyspaceEvents = RedisKeyValueAdapter.EnableKeyspaceEvents.ON_STARTUP)
 public class RedisConfig {
-    @Value("${spring.data.redis.host}")
+<<<<<<< backend/src/main/java/com/backend/backend/global/config/RedisConfig.java
+    @Value("${redis.host}")
     private String host;
 
-    @Value("${spring.data.redis.port}")
+    @Value("${redis.port}")
     private int port;
+    
     @Bean
     public RedisConnectionFactory redisConnectionFactory() {
         RedisStandaloneConfiguration redisConfig = new RedisStandaloneConfiguration(host, port);

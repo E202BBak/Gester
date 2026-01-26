@@ -118,6 +118,8 @@ public class AuthService {
             throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다");
         }
 
+        validateAndConsumeVerificationToken(account.getEmail(), change.getVerificationToken());
+
         String encodedNewPassword = passwordEncoder.encode(change.getNewPassword());
         accountMapper.updatePassword(id, encodedNewPassword);
 
@@ -130,6 +132,8 @@ public class AuthService {
         if (account == null) {
             throw new IllegalArgumentException("존재하지 않는 이메일입니다");
         }
+
+        validateAndConsumeVerificationToken(request.getEmail(), request.getVerificationToken());
 
         String encodedNewPassword = passwordEncoder.encode(request.getNewPassword());
         accountMapper.updatePassword(account.getId(), encodedNewPassword);
@@ -190,6 +194,34 @@ public class AuthService {
         return verificationToken;
     }
 
+    @Transactional
+    public MessageResponse signup(SignupRequest request) {
+        Account existingAccount = accountMapper.findByEmail(request.getEmail());
+        if (existingAccount != null) {
+            throw new IllegalArgumentException("이미 사용 중인 이메일입니다");
+        }
+
+        validateAndConsumeVerificationToken(request.getEmail(), request.getVerificationToken());
+
+        String encodedPassword = passwordEncoder.encode(request.getPassword());
+        Account account = Account.builder()
+                .email(request.getEmail())
+                .username(request.getEmail())
+                .password(encodedPassword)
+                .deleteCheck(false)
+                .build();
+        accountMapper.insert(account);
+
+        return MessageResponse.builder().message("회원가입 성공").build();
+    }
+
+    public CheckEmailResponse checkEmailDuplicate(CheckEmailRequest request) {
+        boolean isDuplicate = accountMapper.findByEmail(request.getEmail()) != null;
+        return CheckEmailResponse.builder()
+                .duplicate(isDuplicate)
+                .build();
+    }
+
     private String generateOtp(int length) {
         StringBuilder builder = new StringBuilder(length);
         for (int i = 0; i < length; i++) {
@@ -210,6 +242,21 @@ public class AuthService {
         } catch (MessagingException e) {
             throw new CustomException(ErrorCode.EMAIL_SEND_FAIL);
         }
+    }
+
+    private void validateAndConsumeVerificationToken(String email, String verificationToken) {
+        String verificationKey = VERIFICATION_TOKEN_KEY_PREFIX + email;
+        String storedToken = stringRedisTemplate.opsForValue().get(verificationKey);
+
+        if (storedToken == null) {
+            throw new CustomException(ErrorCode.VERIFICATION_TOKEN_EXPIRED);
+        }
+
+        if (!storedToken.equals(verificationToken)) {
+            throw new CustomException(ErrorCode.VERIFICATION_TOKEN_MISMATCH);
+        }
+
+        stringRedisTemplate.delete(verificationKey);
     }
 
     private String buildEmailBody(String otp, Duration expire) {

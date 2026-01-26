@@ -32,6 +32,10 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("v1/auth/login").permitAll()
+                        .requestMatchers("v1/auth/signup").permitAll()
+                        .requestMatchers("v1/auth/signup/checkemail").permitAll()
+                        .requestMatchers("v1/auth/sendcode").permitAll()
+                        .requestMatchers("v1/auth/verifycode").permitAll()
                         .requestMatchers("v1/auth/find/reset").permitAll()
 
                         .anyRequest().authenticated()
@@ -48,3 +52,4 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 }
+
