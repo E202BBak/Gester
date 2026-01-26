@@ -28,8 +28,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-<<<<<<< Updated upstream
-=======
 
         // [AWS 키 설정] 따옴표(\") 처리 및 null 방지
         val awsAccessKey = localProperties.getProperty("AWS_ACCESS_KEY_ID") ?: ""
@@ -45,7 +43,6 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
->>>>>>> Stashed changes
     }
 
     buildTypes {
