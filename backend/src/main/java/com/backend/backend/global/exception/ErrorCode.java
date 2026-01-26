@@ -28,6 +28,12 @@ public enum ErrorCode {
     DUPLICATE_MAPPING_ITEM(HttpStatus.CONFLICT, "E409-003", "동일한 제스처-기능 조합이 이미 존재합니다."),
     MAPPING_CONFLICT(HttpStatus.CONFLICT, "E409-004", "매핑 항목이 충돌합니다."),
 
+    // 409
+    MAPPING_PRESET_ALREADY_ACTIVE(HttpStatus.CONFLICT, "MAPPING_PRESET_ALREADY_ACTIVE", "이미 대표 매핑셋으로 적용되어 있습니다."),
+
+    // 404
+    MAPPING_PRESET_NOT_FOUND(HttpStatus.NOT_FOUND, "MAPPING_PRESET_NOT_FOUND", "존재하지 않는 매핑셋입니다."),
+
     // 500 Internal Server Error
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "E500-001", "서버 내부 오류가 발생했습니다."),
     DATABASE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "E500-002", "데이터베이스 오류가 발생했습니다.");
