@@ -21,4 +21,6 @@ public interface MappingMapper {
     int delete(@Param("id") Long id);
 
     int deactivateAllByAccountId(@Param("accountId") Long accountId);
+
+    Mapping findActiveByAccountId(@Param("accountId") Long accountId);
 }
