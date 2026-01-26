@@ -21,14 +21,25 @@ import com.buulgyeonE202.frontend.ui.camera.viewmodel.CameraIntent
 import com.buulgyeonE202.frontend.ui.camera.viewmodel.CameraViewModel
 import kotlinx.coroutines.delay
 
+// 26.01.26 백수연(AI) 관련 Import 추가
+import com.buulgyeonE202.frontend.ui.ai.AiViewModel
+import com.buulgyeonE202.frontend.ui.ai.OverlayView
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.runtime.livedata.observeAsState
+
 @Composable
 fun CameraPage(
     modifier: Modifier = Modifier,
-    cameraViewModel: CameraViewModel = viewModel()
+    cameraViewModel: CameraViewModel = viewModel(),
+    // 26.01.26 백수연(AI) 뷰모델 주입 (BluetoothManager 필요)
+    aiViewModel: AiViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val state by cameraViewModel.state.collectAsState()
     val recorderController = rememberCameraRecorderController()
+
+    // 26.01.26 백수연(AI) 시각화 오버레이 뷰 객체 생성
+    val overlayView = remember { OverlayView(context, null) }
 
     // 🚨 [추가] 룰러 표시 상태 및 타이머 관리
     var showRuler by remember { mutableStateOf(false) }
@@ -47,6 +58,17 @@ fun CameraPage(
     fun triggerRuler() {
         showRuler = true
         lastInteractionTime = System.currentTimeMillis()
+    }
+
+    // 26.01.26 백수연(AI) 제스처 -> 카메라 줌 연동 로직
+    // 사실상 나중에 필요 없음, 그냥 테스트용
+    val aiAction by aiViewModel.gestureLog.observeAsState()
+    LaunchedEffect(aiAction) {
+        if (aiAction == "ID_DIAL_TURN") {
+            // 다이얼 제스처 감지 시 줌 확대 (기존 핀치 줌 로직 활용)
+            cameraViewModel.onIntent(CameraIntent.OnZoomPinch(1.1f))
+            triggerRuler() // 룰러도 같이 띄워줌
+        }
     }
 
     var hasCameraPermission by remember { mutableStateOf(false) }
@@ -104,9 +126,21 @@ fun CameraPage(
                     },
                     onRecordingError = { t ->
                         cameraViewModel.onIntent(CameraIntent.OnRecordingError(t))
+                    },
+                    // 26.01.26 백수연(AI) 분석 결과 통로 연결
+                    onResults = { result ->
+                        aiViewModel.onGestureDetected(result) // AI 연산 수행
+                        // 나중에 시각화 필요 없으면 주석처리 할 것, 렌더링 부하 생길 수 있음
+                        overlayView.setResults(result)        // 화면에 랜드마크 그리기
                     }
                 )
             }
+
+            // 26.01.26 백수연(AI) 카메라 위에 투명한 시각화 레이어 얹기
+            AndroidView(
+                factory = { overlayView },
+                modifier = Modifier.fillMaxSize()
+            )
 
             CameraControlsBar(
                 isRecording = state.isRecording,
