@@ -5,7 +5,6 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-<<<<<<< HEAD
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -24,7 +23,6 @@ import com.buulgyeonE202.frontend.ui.auth.flow.component.PasswordStep
 import com.buulgyeonE202.frontend.ui.auth.view.LoginContent
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import com.buulgyeonE202.frontend.ui.theme.LightGray
-=======
 import androidx.activity.result.contract.ActivityResultContracts
 import com.buulgyeonE202.frontend.data.manager.BluetoothManager
 import com.buulgyeonE202.frontend.data.manager.HidControlManager
@@ -32,7 +30,6 @@ import com.buulgyeonE202.frontend.ui.remote.view.UniversalTestScreen
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
->>>>>>> 2b339deb5feb644df88e151ada8ef4765828b0b9
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -71,7 +68,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             FrontendTheme {
-<<<<<<< HEAD
+
                 Surface(color = MaterialTheme.colorScheme.background) {
                     val navController = rememberNavController()
 
@@ -271,7 +268,7 @@ private fun DebugPasswordErrorScreen() {
         )
     }
 }
-=======
+
                 // 통합 테스트 화면 표시
                 UniversalTestScreen()
             }
@@ -284,4 +281,4 @@ private fun DebugPasswordErrorScreen() {
         hidControlManager.restoreName()
     }
 }
->>>>>>> 2b339deb5feb644df88e151ada8ef4765828b0b9
+
