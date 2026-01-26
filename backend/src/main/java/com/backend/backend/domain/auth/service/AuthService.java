@@ -79,6 +79,7 @@ public class AuthService {
         );
 
         return LoginResponse.builder()
+                .message("로그인 성공")
                 .accessToken(accessToken)
                 .build();
     }
@@ -94,14 +95,15 @@ public class AuthService {
         return new TokenResponse(token);
     }
 
-    public void logout(HttpServletRequest request) {
+    public MessageResponse logout(HttpServletRequest request) {
         String accessToken = jwtTokenUtil.resolveAccessToken(request);
         String userId = jwtTokenUtil.getclaims(accessToken).getSubject();
         redisTemplate.redisTemplate().delete(REFRESH_TOKEN_PREFIX + userId);
+        return MessageResponse.builder().message("로그아웃 성공").build();
     }
 
     @Transactional
-    public void changePassword(HttpServletRequest request, PasswordChangeRequest change) {
+    public MessageResponse changePassword(HttpServletRequest request, PasswordChangeRequest change) {
         String accessToken = jwtTokenUtil.resolveAccessToken(request);
 
         String userId = jwtTokenUtil.getclaims(accessToken).getSubject();
@@ -118,10 +120,12 @@ public class AuthService {
 
         String encodedNewPassword = passwordEncoder.encode(change.getNewPassword());
         accountMapper.updatePassword(id, encodedNewPassword);
+
+        return MessageResponse.builder().message("비밀번호 변경 성공").build();
     }
 
     @Transactional
-    public void resetPassword(PasswordResetRequest request) {
+    public MessageResponse resetPassword(PasswordResetRequest request) {
         Account account = accountMapper.findByEmail(request.getEmail());
         if (account == null) {
             throw new IllegalArgumentException("존재하지 않는 이메일입니다");
@@ -129,10 +133,12 @@ public class AuthService {
 
         String encodedNewPassword = passwordEncoder.encode(request.getNewPassword());
         accountMapper.updatePassword(account.getId(), encodedNewPassword);
+
+        return MessageResponse.builder().message("비밀번호 재설정 성공").build();
     }
 
     @Transactional
-    public void deleteAccount(HttpServletRequest request) {
+    public MessageResponse deleteAccount(HttpServletRequest request) {
         String accessToken = jwtTokenUtil.resolveAccessToken(request);
         String userId = jwtTokenUtil.getclaims(accessToken).getSubject();
         Long id = Long.parseLong(userId);
@@ -145,6 +151,7 @@ public class AuthService {
 
         redisTemplate.redisTemplate().delete(REFRESH_TOKEN_PREFIX + userId);
         accountMapper.delete(id);
+        return MessageResponse.builder().message("회원 탈퇴 성공").build();
     }
 
 
