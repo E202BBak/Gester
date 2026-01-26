@@ -35,9 +35,6 @@ fun GestureActionSelectionScreen(
         viewModel.fetchActions()
     }
 
-    // ❌ [삭제] 기존 하드코딩 리스트 제거
-    // val actionList = listOf(...)
-
     // ✅ 4. 카테고리별 그룹화 (서버 데이터 기준)
     val groupedActions = remember(actionList) {
         actionList.groupBy { it.category }
@@ -103,39 +100,53 @@ fun ActionSelectionCard(
     showDivider: Boolean,
     onClick: () -> Unit
 ) {
-    // 카드 전체 배경색과 클릭 효과를 Surface 하나로 통합
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            // 🔥 [수정] 카드 최소 높이를 96dp로 설정하여 통일감 부여
+            .heightIn(min = 96.dp),
         color = Color.White,
-        shape = shape, // 바깥쪽 라운드 적용
-        onClick = onClick // Surface 자체에 클릭 적용
+        shape = shape,
+        onClick = onClick
     ) {
         Column {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 25.dp, end = 15.dp)
+            ) {
+                // 🔥 [수정] 상단 여백 24dp 적용
+                Spacer(modifier = Modifier.height(24.dp))
+
                 Text(
-                    text = action.title,
-                    fontSize = 16.sp,
+                    text = action.title, // 이제 서버에서 title을 보내주므로 정상 표시됨
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.Black,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+
+                // 🔥 [수정] 텍스트 간 여백 7dp 적용
+                Spacer(modifier = Modifier.height(7.dp))
+
                 Text(
-                    text = action.description,
-                    fontSize = 11.sp,
+                    text = action.description, // 서버에서 description을 추가해야 나옵니다.
+                    fontSize = 12.sp,
                     color = Color.Gray,
-                    lineHeight = 20.sp,
-                    maxLines = 2,
+                    lineHeight = 18.sp,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+
+                // 🔥 [수정] 하단 여백 26dp 적용
+                Spacer(modifier = Modifier.height(26.dp))
             }
 
-            // 아이템 사이의 구분선 (간격을 줄이기 위해 thickness와 색상 조절)
             if (showDivider) {
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 20.dp),
-                    thickness = 0.8.dp,
+                    thickness = 0.5.dp,
                     color = Color(0xFFF0F0F0)
                 )
             }

@@ -75,19 +75,24 @@ fun ScrollableScreenTemplate(
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 4.dp)
             ) {
-                // [A] 뒤로가기 버튼
-                if (onBackClick != null) {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = Color.Black
-                        )
+// [A] 뒤로가기 버튼 수정 버전
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart) // Box 내부에서의 위치
+                        .height(60.dp),                // 액션 버튼과 높이 통일
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (onBackClick != null) {
+                        IconButton(
+                            onClick = onBackClick,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = Color.Black
+                            )
+                        }
                     }
                 }
 

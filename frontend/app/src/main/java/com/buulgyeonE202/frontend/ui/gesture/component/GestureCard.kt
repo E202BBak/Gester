@@ -39,7 +39,7 @@ fun GestureCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(140.dp)
+            .height(100.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(Color.White)
             .border(2.dp, borderColor, RoundedCornerShape(24.dp))
@@ -51,7 +51,6 @@ fun GestureCard(
             )
             .padding(16.dp)
     ) {
-        // ... (내부 코드는 그대로 두시면 됩니다) ...
 
         if (isEditMode) {
             Icon(
