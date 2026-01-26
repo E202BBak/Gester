@@ -2,10 +2,12 @@ package com.buulgyeonE202.frontend.di
 
 import com.buulgyeonE202.frontend.BuildConfig
 import com.buulgyeonE202.frontend.data.api.AuthService
+import com.buulgyeonE202.frontend.data.manager.TokenManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import javax.inject.Singleton
@@ -21,13 +23,36 @@ object NetworkModule {
         return BuildConfig.BASE_URL
     }
 
-    // 2. Retrofit 객체를 만듭니다. (서버와 통신하는 기계)
     @Provides
     @Singleton
-    fun provideRetrofit(baseUrl: String): Retrofit {
+    fun provideOkHttpClient(tokenManager: TokenManager): OkHttpClient {
+        return OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val request = chain.request()
+                val path = request.url.encodedPath
+
+                // 로그인, 회원가입, 인증번호 관련 요청일 때는 토큰을 붙이지 않음
+                if (path.contains("/auth/")) {
+                    return@addInterceptor chain.proceed(request)
+                }
+
+                val token = tokenManager.getAccessToken()
+                val newRequest = request.newBuilder()
+                if (token != null) {
+                    newRequest.addHeader("Authorization", "Bearer $token")
+                }
+                chain.proceed(newRequest.build())
+            }
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideRetrofit(baseUrl: String, okHttpClient: OkHttpClient): Retrofit { // okHttpClient 주입
         return Retrofit.Builder()
-            .baseUrl(baseUrl) // 위에서 가져온 주소 사용
-            .addConverterFactory(GsonConverterFactory.create()) // JSON을 코틀린 객체로 변환
+            .baseUrl(baseUrl)
+            .client(okHttpClient) // 이 줄이 핵심입니다!
+            .addConverterFactory(GsonConverterFactory.create())
             .build()
     }
 

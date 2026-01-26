@@ -2,14 +2,14 @@ package com.buulgyeonE202.frontend.data.model.response
 
 import com.google.gson.annotations.SerializedName
 
-data class PresetResponse(
-    val id: Long, // 서버 DB의 고유 ID
-    val name: String,
-    val gestureId: String?, // 아이콘 식별자 (null 가능성 대비)
-    val actionTitle: String?,
-    val actionDescription: String?,
 
-    // JSON에서 "representative" 또는 "isRepresentative"로 올 수 있으므로 매핑
-    @SerializedName("isRepresentative")
-    val isRepresentative: Boolean
+data class PresetResponse(
+    // 🔥 [수정] 서버의 "presetId"를 id 필드에 매핑
+    @SerializedName("presetId") val id: Long,
+    // 🔥 [수정] 서버의 "title"을 title 필드에 매핑
+    @SerializedName("title") val title: String?,
+    @SerializedName("gestureId") val gestureId: String?,
+    @SerializedName("actionTitle") val actionTitle: String?,
+    @SerializedName("actionDescription") val actionDescription: String?,
+    @SerializedName("isRepresentative") val isRepresentative: Boolean
 )
