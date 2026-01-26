@@ -19,6 +19,8 @@ import java.time.LocalDateTime;
 public class JwtFilter extends OncePerRequestFilter {
     private final JwtTokenUtil jwtTokenUtil;
     private final RedisConfig redisConfig;
+
+    private static final String REFRESH_TOKEN_PREFIX = "RT:";
     private Long expireTimeMs = 1000*60*60L;
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
@@ -36,8 +38,8 @@ public class JwtFilter extends OncePerRequestFilter {
             logger.info(diff.toString());
         }
         else {
-            String no1 = jwtTokenUtil.getclaims(AccessToken).getSubject();
-            String refreshToken = redisConfig.redisTemplate().opsForValue().get(no1);
+            String accountId = jwtTokenUtil.getclaims(AccessToken).getSubject();
+            String refreshToken = redisConfig.redisTemplate().opsForValue().get(REFRESH_TOKEN_PREFIX+accountId);
             if(refreshToken == null){
                 logger.error("토큰도만료 리스레스 토큰도 없거나 만료");
             }
