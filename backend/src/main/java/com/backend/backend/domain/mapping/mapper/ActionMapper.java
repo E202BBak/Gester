@@ -1,0 +1,13 @@
+package com.backend.backend.domain.mapping.mapper;
+
+import com.backend.backend.domain.mapping.dto.ActionResponse;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import java.util.List;
+
+@Mapper
+public interface ActionMapper {
+
+    List<ActionResponse> findNotUseMapping(@Param("mappingId") int mappingId);
+
+}
