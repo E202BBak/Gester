@@ -18,6 +18,10 @@ fun AuthEmailPage(
     flowType: AuthFlowType,
     email: String,
     onEmailChange: (String) -> Unit,
+
+    // ✅ 추가: 이메일 형식 에러 파라미터
+    emailError: String? = null,
+
     onBack: () -> Unit,
     onNext: () -> Unit
 ) {
@@ -38,9 +42,10 @@ fun AuthEmailPage(
         Spacer(modifier = Modifier.height(24.dp))
 
         EmailStep(
-            mainTitle = texts.mainTitle,   // ✅ 2번 방식: Step이 타이틀 그림
+            mainTitle = texts.mainTitle,
             email = email,
-            onEmailChange = onEmailChange
+            onEmailChange = onEmailChange,
+            errorMessage = emailError // ✅ 전달
         )
 
         Spacer(modifier = Modifier.weight(1f))
@@ -60,8 +65,9 @@ private fun AuthEmailPagePreview_SignUp() {
     FrontendTheme {
         AuthEmailPage(
             flowType = AuthFlowType.SIGN_UP,
-            email = "",
+            email = "abc",
             onEmailChange = {},
+            emailError = "이메일 형식이 올바르지 않습니다.",
             onBack = {},
             onNext = {}
         )

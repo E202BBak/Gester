@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.remote
+package com.buulgyeonE202.frontend.ui.remote.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
