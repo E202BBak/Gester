@@ -91,11 +91,25 @@ class MainActivity : ComponentActivity() {
                             CameraPage(navController = navController)
                         }
 
-                        // 5. 설정 페이지 (새로 추가됨)
                         composable("setting") {
-                            SettingsPage(navController = navController)
+                            SettingsPage(
+                                email = "parksh@ssafy.com", // 뷰모델의 이메일 데이터 연결
+                                onPasswordChangeClick = { /* 비밀번호 변경 화면 이동 */ },
+                                onLogoutClick = {
+                                    // 로그아웃 로직 수행 후 로그인 화면으로 이동
+                                    navController.navigate("login") {
+                                        popUpTo(0) { inclusive = true }
+                                    }
+                                },
+                                onWithdrawClick = { /* 회원 탈퇴 로직 */ },
+                                gimbalStatusText = "연결됨", // 실제 뷰모델 상태값 연결
+                                pcStatusText = "미연결",
+                                gimbalConnected = true,
+                                pcConnected = false,
+                                onGimbalClick = { /* 짐벌 연결 설정 이동 */ },
+                                onPcClick = { /* PC 연결 설정 이동 */ }
+                            )
                         }
-
                         // 6. 프리셋 상세 화면
                         composable(
                             route = "detail/{presetName}",
