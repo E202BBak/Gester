@@ -14,59 +14,117 @@ import androidx.lifecycle.ViewModel
 
 // 프로젝트 전용 데이터 및 관리
 // BluetoothManager: 블루투스 쏴주는 매니저
+// GestureClassifier: 각도, 거리 등 연동 제스처 계산기
 import com.buulgyeonE202.frontend.data.manager.BluetoothManager
+import com.buulgyeonE202.frontend.utils.GestureClassifier
 
 // 데이터 저장 및 계산
-import java.util.*
+import android.graphics.PointF // 손가락 좌표
+import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
 import kotlin.collections.ArrayDeque
 
 class AiViewModel(
-    private val bluetoothManager: BluetoothManager //
+    private val bluetoothManager: BluetoothManager
 ) : ViewModel() {
+
+    // 제스처 판정 임계값
+    private val frameLen = 5
+    private val angleThreshold = 30.0
+    private val distThreshold = 0.05f
 
     // 디버깅 및 로그용 LiveData
     private val _gestureLog = MutableLiveData<String>()
     val gestureLog: LiveData<String> get() = _gestureLog
 
-    // 5프레임 스무딩 버퍼 (String 타입으로 변경)
-    private val gestureBuffer = ArrayDeque<String>(5)
+    // 1. 제스처 레이블 버퍼(최빈값 추출)
+    private val gestureBuffer = ArrayDeque<String>(frameLen)
+
+    // 2. 좌표 버퍼(각도 계산용)
+    private val coordinateBuffer = ArrayDeque<Pair<PointF, PointF>>(frameLen)
     private var lastSentGesture = ""
 
     /**
      * MediaPipe에서 인식된 클래스명(Label)을 받아 처리
      */
-    fun onGestureDetected(label: String) {
-        // 1. 버퍼 업데이트 (5프레임 유지)
-        if (gestureBuffer.size >= 5) {
-            gestureBuffer.removeFirst()
-        }
-        gestureBuffer.addLast(label)
+    fun onGestureDetected(result: GestureRecognizerResult) {
 
-        // 2. 5개 프레임이 가득 찼을 때만 판정
-        if (gestureBuffer.size == 5) {
-            val mostFrequentGesture = calculateMode(gestureBuffer)
+        // result.landmarks().firstOrNull(): 화면에서 감지된 첫 번째 손의 21개 마디 좌표 리스트
+        // result.gestures().firstOrNull(): 첫 번째 손이 취하고 있는 제스처 후보들의 리스트
+        val landmarks = result.landmarks().firstOrNull() ?: return
+        val label = result.gestures().firstOrNull()?.firstOrNull()?.categoryName() ?: "None"
 
-            // 3. 이전 전송값과 다를 때만 전송 (중복 전송 방지)
-            // 테스트 해보고 수정할 필요 있음
-            if (mostFrequentGesture != lastSentGesture && mostFrequentGesture != "None") {
-                _gestureLog.postValue(mostFrequentGesture) // 로그용 데이터 업데이트
-                sendToRobot(mostFrequentGesture)
-                lastSentGesture = mostFrequentGesture
+        // 버퍼 업데이트
+        updateBuffers(label, landmarks)
 
-                Log.d("AiViewModel", "Final Gesture Sent: $mostFrequentGesture")
+        // frameLen에 따라 로직 실행
+        if (gestureBuffer.size == frameLen) {
+            val smoothedGesture = calculateMode(gestureBuffer) // 최빈값 계산
+
+            // 기하학 분석
+            val finalActionId = processHybridLogic(smoothedGesture, landmarks)
+
+            if (finalActionId != lastSentGesture && finalActionId != "ID_NONE") {
+                _gestureLog.postValue(finalActionId)
+                sendToReceiver(finalActionId)
+                lastSentGesture = finalActionId
+                Log.d("AiViewModel", "Final Action Sent: $finalActionId")
             }
         }
     }
 
-    // 프래임 내 최빈값 추출
-    private fun calculateMode(buffer: List<String>): String {
-        return buffer.groupBy { it } // 같은 제스처끼리 그룹으로 묶기
-            .maxByOrNull { it.value.size } // 개수가 가장 많은 그룹 찾기
-            ?.key ?: "None" // 그 그룹 이름을 가져오는데 없으면 None
+    // 버퍼 업데이트용
+    private fun updateBuffers(label: String, landmarks: List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark>) {
+        if (gestureBuffer.size >= frameLen) gestureBuffer.removeFirst()
+        gestureBuffer.addLast(label)
+
+        if (coordinateBuffer.size >= frameLen) coordinateBuffer.removeFirst()
+        // Wrist(0)와 Index Tip(8) 좌표 저장
+        coordinateBuffer.addLast(
+            Pair(
+                PointF(landmarks[0].x(), landmarks[0].y()),
+                PointF(landmarks[8].x(), landmarks[8].y())
+            )
+        )
     }
 
-    private fun sendToRobot(message: String) {
-        if (bluetoothManager.isConnected()) { //
+    // 거리, 각도 계산 후 최종 label 추출용
+    private fun processHybridLogic(smoothedGesture: String, landmarks: List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark>): String {
+        // 기본값 설정
+        var actionId = "ID_${smoothedGesture.uppercase()}"
+
+        // A. 젓가락 제스처 (Victory 형태일 때 거리 추가 체크)
+        if (smoothedGesture == "Victory" || smoothedGesture == "Victory_90") {
+            val dist = GestureClassifier.getDistance(landmarks[8], landmarks[12])
+            if (dist < distThreshold) {
+                actionId = if (smoothedGesture == "Victory") "ID_CHOPSTICKS_HORIZONTAL" else "ID_CHOPSTICKS_VERTICAL"
+            }
+        }
+
+        // B. 다이얼 제스처 (버퍼가 꽉 찼을 때 각도 변화량 체크)
+        if (coordinateBuffer.size == frameLen) {
+            val start = coordinateBuffer.first()
+            val end = coordinateBuffer.last()
+            val angleDiff = GestureClassifier.calculateAngleDiff(start.first, start.second, end.first, end.second)
+
+            if (angleDiff >= angleThreshold) {
+                coordinateBuffer.clear() // 중복 인식 방지
+                return "ID_DIAL_TURN"
+            }
+        }
+
+        return actionId
+    }
+
+    // 최빈값 계산용
+    private fun calculateMode(buffer: List<String>): String {
+        return buffer.groupBy { it }
+            .maxByOrNull { it.value.size }
+            ?.key ?: "None"
+    }
+
+    // 블루투스 통신용
+    private fun sendToReceiver(message: String) {
+        if (bluetoothManager.isConnected()) {
             bluetoothManager.sendMessage(message)
         }
     }
