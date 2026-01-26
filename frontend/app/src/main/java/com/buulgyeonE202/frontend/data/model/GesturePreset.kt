@@ -11,7 +11,7 @@ data class GesturePreset(
     val iconName: String, // 아이콘 식별자
     val description: String = "",
 
-    // 순서를 저장할 필드 (기본값 0)
+    // 🔥 [이게 빠져있어서 에러가 난 겁니다] 순서 저장 필드 추가!
     val orderIndex: Int = 0,
 
     val isFavorite: Boolean = false

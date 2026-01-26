@@ -16,6 +16,8 @@ import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import com.buulgyeonE202.frontend.ui.theme.LightGray
 import com.buulgyeonE202.frontend.ui.theme.Primary500
 import com.buulgyeonE202.frontend.ui.theme.White
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 
 @Composable
 fun EmailStep(
@@ -49,6 +51,9 @@ fun EmailStep(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
+
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+
             placeholder = {
                 Text(
                     text = "example@example.com",

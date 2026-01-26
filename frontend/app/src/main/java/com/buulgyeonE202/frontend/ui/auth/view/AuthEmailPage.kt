@@ -1,7 +1,7 @@
 package com.buulgyeonE202.frontend.ui.auth.view
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Scaffold // ✅ 추가
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -18,44 +18,50 @@ fun AuthEmailPage(
     flowType: AuthFlowType,
     email: String,
     onEmailChange: (String) -> Unit,
-
-    // ✅ 추가: 이메일 형식 에러 파라미터
     emailError: String? = null,
-
     onBack: () -> Unit,
     onNext: () -> Unit
 ) {
     val texts = textsFor(flowType, AuthStep.EMAIL)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LightGray)
-            .padding(horizontal = 20.dp)
-    ) {
-        AuthTopBar(
-            title = "",
-            progressText = "1/3",
-            onBack = onBack
-        )
+    // ✅ 1. Scaffold 적용
+    Scaffold(
+        containerColor = LightGray,
+        topBar = {
+            // ✅ 2. TopBar 이동
+            AuthTopBar(
+                title = "",
+                progressText = "1/3",
+                onBack = onBack
+            )
+        }
+    ) { innerPadding ->
 
-        Spacer(modifier = Modifier.height(24.dp))
+        // ✅ 3. innerPadding 적용 (필수)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding) // 상단바 영역만큼 띄움
+                .padding(horizontal = 20.dp)
+        ) {
+            Spacer(modifier = Modifier.height(24.dp))
 
-        EmailStep(
-            mainTitle = texts.mainTitle,
-            email = email,
-            onEmailChange = onEmailChange,
-            errorMessage = emailError // ✅ 전달
-        )
+            EmailStep(
+                mainTitle = texts.mainTitle,
+                email = email,
+                onEmailChange = onEmailChange,
+                errorMessage = emailError
+            )
 
-        Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(1f))
 
-        PrimaryButton(
-            text = texts.buttonText,
-            onClick = onNext
-        )
+            PrimaryButton(
+                text = texts.buttonText,
+                onClick = onNext
+            )
 
-        Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+        }
     }
 }
 

@@ -13,6 +13,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import com.buulgyeonE202.frontend.ui.component.MainBottomBar
 import com.buulgyeonE202.frontend.ui.camera.component.CameraControlsBar
 import com.buulgyeonE202.frontend.ui.camera.component.CameraPreview
@@ -23,6 +24,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun CameraPage(
+    navController: NavController, // 🔥 1. NavController 추가
     modifier: Modifier = Modifier,
     cameraViewModel: CameraViewModel = viewModel()
 ) {
@@ -68,7 +70,22 @@ fun CameraPage(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.navigationBars,
-        bottomBar = { MainBottomBar("camera", {}) }
+        bottomBar = {
+            // 2. MainBottomBar에 이동 로직 연결
+            MainBottomBar(
+                currentRoute = "camera", // 현재 탭을 camera로 표시
+                onNavigate = { route ->
+                    if (route != "camera") { // 다른 탭을 눌렀을 때만 이동
+                        navController.navigate(route) {
+                            // 백스택 관리 (홈으로 돌아갈 때 스택 쌓임 방지)
+                            popUpTo("gesture_home") { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                }
+            )
+        }
     ) { innerPadding ->
 
         Box(
