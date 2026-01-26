@@ -2,8 +2,10 @@ package com.backend.backend.domain.mapping.controller;
 
 import com.backend.backend.domain.mapping.dto.AddMappingItemRequest;
 import com.backend.backend.domain.mapping.dto.AddMappingItemResponse;
+import com.backend.backend.domain.mapping.dto.ApiResponse;
 import com.backend.backend.domain.mapping.dto.MappingCreateRequest;
 import com.backend.backend.domain.mapping.dto.MappingCreateResponse;
+import com.backend.backend.domain.mapping.dto.MappingDetailResponse;
 import com.backend.backend.domain.mapping.entity.Mapping;
 import com.backend.backend.domain.mapping.entity.MappingItem;
 import com.backend.backend.domain.mapping.service.MappingService;
@@ -39,5 +41,19 @@ public class MappingController {
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(AddMappingItemResponse.success(item.getId()));
+    }
+
+    @GetMapping("/{mappingId}")
+    public ResponseEntity<ApiResponse<MappingDetailResponse>> getMappingDetail(
+            @PathVariable Long mappingId) {
+
+        MappingDetailResponse detail = mappingService.getMappingDetail(mappingId);
+
+        return ResponseEntity.ok(ApiResponse.<MappingDetailResponse>builder()
+                .isSuccess(true)
+                .code("COMMON200")
+                .message("매핑셋 상세 조회 성공")
+                .data(detail)
+                .build());
     }
 }
