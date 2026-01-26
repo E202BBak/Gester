@@ -3,6 +3,7 @@ package com.backend.backend.domain.mapping.controller;
 import com.backend.backend.domain.mapping.dto.AddMappingItemRequest;
 import com.backend.backend.domain.mapping.dto.AddMappingItemResponse;
 import com.backend.backend.domain.mapping.dto.ApiResponse;
+import com.backend.backend.domain.mapping.dto.ApplyMappingSetResponse;
 import com.backend.backend.domain.mapping.dto.MappingCreateRequest;
 import com.backend.backend.domain.mapping.dto.MappingCreateResponse;
 import com.backend.backend.domain.mapping.dto.MappingDetailResponse;
@@ -54,6 +55,20 @@ public class MappingController {
                 .code("COMMON200")
                 .message("매핑셋 상세 조회 성공")
                 .data(detail)
+                .build());
+    }
+
+    @PostMapping("/{presetId}/apply")
+    public ResponseEntity<ApiResponse<ApplyMappingSetResponse>> applyMappingSet(
+            @PathVariable Long presetId) {
+
+        ApplyMappingSetResponse response = mappingService.applyMappingSet(presetId);
+
+        return ResponseEntity.ok(ApiResponse.<ApplyMappingSetResponse>builder()
+                .isSuccess(true)
+                .code("COMMON200")
+                .message("대표 매핑셋 적용 성공")
+                .data(response)
                 .build());
     }
 }
