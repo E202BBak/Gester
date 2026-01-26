@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val navController = rememberNavController()
 
-<<<<<<< HEAD
+
                     // ✅ [테스트 설정] 카메라 페이지로 시작 고정
                     NavHost(navController = navController, startDestination = "camera") {
                         composable("camera") { CameraPage(navController = navController) }
@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
                         composable("setting") { }
                         composable("login") { }
                     }
-=======
+
 //                    NavHost(
 //                        navController = navController,
 //                        startDestination = "debug_menu"
@@ -93,8 +93,8 @@ class MainActivity : ComponentActivity() {
 //                    }
                     // 26.01.26 백수연(AI) 테스트용
                     // 테스트 안할 때는 주석처리 하고 위의 Nev 주석 다 풀 것
-                    CameraPage()
->>>>>>> feature/AI-16-android-AI
+//                    CameraPage()
+
                 }
             }
         }

@@ -23,6 +23,9 @@ import androidx.core.content.ContextCompat
 import com.buulgyeonE202.frontend.ui.camera.CameraConstants
 import com.buulgyeonE202.frontend.ui.camera.model.LensFacing
 
+// 27.01.27 백수연(AI) 관련 import 추가
+import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
+
 class CameraRecorderController {
     internal var start: (() -> Unit)? = null
     internal var stop: (() -> Unit)? = null
@@ -88,8 +91,6 @@ fun CameraPreview(
         }, executor)
 
         onDispose {
-            // 26.01.26 백수연(AI) 관련 코드 추가
-            helper.clear()
             runCatching {
                 providerFuture.get().unbindAll()
                 camera?.cameraInfo?.zoomState?.removeObserver(zoomObserver)
