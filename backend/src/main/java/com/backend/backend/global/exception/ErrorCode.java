@@ -28,9 +28,13 @@ public enum ErrorCode {
     DUPLICATE_MAPPING_ITEM(HttpStatus.CONFLICT, "E409-003", "동일한 제스처-기능 조합이 이미 존재합니다."),
     MAPPING_CONFLICT(HttpStatus.CONFLICT, "E409-004", "매핑 항목이 충돌합니다."),
 
+    OTP_EXPIRED(HttpStatus.BAD_REQUEST, "E400-004", "인증번호가 만료되었거나 존재하지 않습니다."),
+    OTP_MISMATCH(HttpStatus.BAD_REQUEST, "E400-005", "인증번호가 일치하지 않습니다."),
+
     // 500 Internal Server Error
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "E500-001", "서버 내부 오류가 발생했습니다."),
-    DATABASE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "E500-002", "데이터베이스 오류가 발생했습니다.");
+    DATABASE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "E500-002", "데이터베이스 오류가 발생했습니다."),
+    EMAIL_SEND_FAIL(HttpStatus.INTERNAL_SERVER_ERROR, "E500-003", "이메일 발송에 실패했습니다.");
 
     private final HttpStatus status;
     private final String code;
