@@ -25,7 +25,6 @@ public class MappingService {
             throw new CustomException(ErrorCode.MAPPING_NOT_FOUND);
         }
 
-
         return mappingList;
     }
 
