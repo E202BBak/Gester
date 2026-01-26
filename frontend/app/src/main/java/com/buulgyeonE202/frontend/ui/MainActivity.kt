@@ -1,68 +1,70 @@
 package com.buulgyeonE202.frontend.ui
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Box
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.buulgyeonE202.frontend.ui.auth.LoginScreen
+import com.buulgyeonE202.frontend.data.manager.BluetoothManager
+import com.buulgyeonE202.frontend.data.manager.HidControlManager
+import com.buulgyeonE202.frontend.ui.camera.view.CameraPage
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject lateinit var hidControlManager: HidControlManager
+    @Inject lateinit var bluetoothManager: BluetoothManager
+
+    private val requestPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (permissions.values.all { it }) {
+            try { hidControlManager.initialize() } catch (e: Exception) { e.printStackTrace() }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+        } else {
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        requestPermissionLauncher.launch(bluetoothPermissions)
+        try { hidControlManager.initialize() } catch (e: Exception) { e.printStackTrace() }
+
         setContent {
             FrontendTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(), // 화면 전체 채우기
-                    color = MaterialTheme.colorScheme.background // 배경색 적용
-                ) {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val navController = rememberNavController()
 
-                    // 네비게이션 호스트
-                    NavHost(
-                        navController = navController,
-                        startDestination = "login"
-                    ) {
-                        // 1. 로그인 화면
-                        composable("login") {
-                            LoginScreen(navController = navController)
-                        }
+                    // ✅ [테스트 설정] 카메라 페이지로 시작 고정
+                    NavHost(navController = navController, startDestination = "camera") {
+                        composable("camera") { CameraPage(navController = navController) }
 
-                        // 2. 회원가입 화면 (임시)
-                        composable("signup") {
-                            PlaceholderScreen("회원가입 화면")
-                        }
-
-                        // 3. 메인 홈 화면 (임시)
-                        composable("gesture_home") {
-                            PlaceholderScreen("제스처 홈 화면")
-                        }
+                        // 🚨 [크래시 방지] 탭바 이동 시 앱 종료 방지용 빈 화면
+                        composable("gesture_home") { }
+                        composable("setting") { }
+                        composable("login") { }
                     }
                 }
             }
         }
     }
-}
 
-// 빈 화면용 컴포넌트
-@Composable
-fun PlaceholderScreen(text: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = text)
+    override fun onDestroy() {
+        super.onDestroy()
+        hidControlManager.restoreName()
     }
 }
