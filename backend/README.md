@@ -289,3 +289,4 @@ Authorization: Bearer {accessToken}
 - 검증 성공 시 Redis에 저장된 토큰을 즉시 삭제하여 재사용이 불가능하도록 처리했습니다.
 - **이메일 중복 체크**는 `accounts` 테이블에서 동일 이메일 존재 여부를 확인해 `isDuplicate` 응답을 반환합니다.
 - **내 정보 조회**는 JWT의 `accountId`(subject)로 계정을 조회하고 이메일만 응답합니다.
+=======

@@ -30,6 +30,7 @@ public enum ErrorCode {
 
     OTP_EXPIRED(HttpStatus.BAD_REQUEST, "E400-004", "인증번호가 만료되었거나 존재하지 않습니다."),
     OTP_MISMATCH(HttpStatus.BAD_REQUEST, "E400-005", "인증번호가 일치하지 않습니다."),
+
     VERIFICATION_TOKEN_EXPIRED(HttpStatus.BAD_REQUEST, "E400-006", "인증 토큰이 만료되었거나 존재하지 않습니다."),
     VERIFICATION_TOKEN_MISMATCH(HttpStatus.BAD_REQUEST, "E400-007", "인증 토큰이 일치하지 않습니다."),
 

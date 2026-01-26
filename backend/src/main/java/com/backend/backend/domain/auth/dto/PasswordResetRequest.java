@@ -19,4 +19,5 @@ public class PasswordResetRequest {
 
     @NotBlank(message = "인증 토큰은 필수입니다")
     private String verificationToken;
+
 }

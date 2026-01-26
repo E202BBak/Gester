@@ -1,5 +1,6 @@
 package com.backend.backend.domain.auth.controller;
 
+<<<<<<< backend/src/main/java/com/backend/backend/domain/auth/controller/AuthController.java
 import com.backend.backend.domain.auth.dto.CheckEmailRequest;
 import com.backend.backend.domain.auth.dto.CheckEmailResponse;
 import com.backend.backend.domain.auth.dto.LoginRequest;
@@ -12,12 +13,24 @@ import com.backend.backend.domain.auth.dto.SignupRequest;
 import com.backend.backend.domain.auth.dto.TokenResponse;
 import com.backend.backend.domain.auth.dto.VerifyCodeRequest;
 import com.backend.backend.domain.auth.dto.VerifyCodeResponse;
+
+import com.backend.backend.domain.auth.dto.*;
 import com.backend.backend.domain.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.*;
+import com.backend.backend.domain.auth.dto.MessageResponse;
+import com.backend.backend.domain.auth.dto.SendCodeRequest;
+import com.backend.backend.domain.auth.dto.VerifyCodeRequest;
+import com.backend.backend.domain.auth.dto.VerifyCodeResponse;
+import com.backend.backend.domain.auth.service.AuthService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+>>>>>>> backend/src/main/java/com/backend/backend/domain/auth/controller/AuthController.java
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
