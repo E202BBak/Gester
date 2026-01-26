@@ -3,6 +3,8 @@ package com.backend.backend.domain.mapping.service;
 import com.backend.backend.domain.auth.entity.Account;
 import com.backend.backend.domain.mapping.dto.AddMappingItemRequest;
 import com.backend.backend.domain.mapping.dto.MappingCreateRequest;
+import com.backend.backend.domain.mapping.dto.MappingDetailItemResponse;
+import com.backend.backend.domain.mapping.dto.MappingDetailResponse;
 import com.backend.backend.domain.mapping.dto.MappingListResponse;
 import com.backend.backend.domain.mapping.entity.Mapping;
 import com.backend.backend.domain.mapping.entity.MappingItem;
@@ -114,5 +116,21 @@ public class MappingService {
 
         mappingItemMapper.deleteByMappingId(mappingId);
         mappingMapper.delete(mappingId);
+    }
+
+    @Transactional(readOnly = true)
+    public MappingDetailResponse getMappingDetail(Long mappingId) {
+        Mapping mapping = mappingMapper.findById(mappingId);
+        if (mapping == null) {
+            throw new CustomException(ErrorCode.MAPPING_NOT_FOUND);
+        }
+
+        List<MappingDetailItemResponse> items = mappingItemMapper.findDetailByMappingId(mappingId);
+
+        return MappingDetailResponse.builder()
+                .presetId(mapping.getId())
+                .title(mapping.getName())
+                .items(items)
+                .build();
     }
 }
