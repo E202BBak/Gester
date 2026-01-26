@@ -1,81 +1,110 @@
 import cv2
-import mediapipe as mp
 import time
-from mediapipe.tasks import python # modelpipe python 쑬 때
-from mediapipe.tasks.python import vision # modelpipe 중 vision 작업할 때
+import json
+import mediapipe as mp
+from mediapipe.tasks import python
+from mediapipe.tasks.python import vision
 from configs.settings import POSE_MODEL
 
-
-# 전역 변수: 최신 결과를 저장
+# 1. 전역 변수 및 결과 저장소
 latest_pose_landmarks = None
+request_start_times = {}
 
+def calculate_center_all(landmarks, indices):
+    """지정한 인덱스들의 중심 좌표 반환 (가시성 상관없이 좌표 계산)"""
+    if not landmarks: return 0.0, 0.0
+    
+    target_points = [landmarks[i] for i in indices]
+    avg_x = sum([p.x for p in target_points]) / len(target_points)
+    avg_y = sum([p.y for p in target_points]) / len(target_points)
+    return round(avg_x, 4), round(avg_y, 4)
 
-"""
-콜백 함수 정의
-"""
+# 2. 비동기 콜백 함수
 def pose_callback(result: vision.PoseLandmarkerResult, output_image: mp.Image, timestamp_ms: int):
     global latest_pose_landmarks
-    # pose_landmarks 속성에서 감지된 랜드마크 리스트를 가져옴
     if result.pose_landmarks:
-        latest_pose_landmarks = result.pose_landmarks
+        latest_pose_landmarks = result.pose_landmarks[0]
 
-"""
-모델 설정
-"""
+# 3. Pose Landmarker 설정
 base_options = mp.tasks.BaseOptions
-
-body_options = vision.PoseLandmarkerOptions(
-    base_options = base_options(
-        model_asset_path = POSE_MODEL,
-        delegate = python.BaseOptions.Delegate.GPU
+pose_options = vision.PoseLandmarkerOptions(
+    base_options=base_options(
+        model_asset_path= POSE_MODEL,
+        delegate=python.BaseOptions.Delegate.GPU
     ),
-    running_mode = vision.RunningMode.LIVE_STREAM,
-    result_callback = pose_callback
+    running_mode=vision.RunningMode.LIVE_STREAM,
+    result_callback=pose_callback
 )
 
-body_landmarker = vision.PoseLandmarker.create_from_options(body_options)
-
+pose_landmarker = vision.PoseLandmarker.create_from_options(pose_options)
 cap = cv2.VideoCapture(0)
 
-if not cap.isOpened():
-    raise RuntimeError('웹캠을 열 수 없습니다.')
+print("--- Multi-Point Tracking Started ---")
 
 while cap.isOpened():
     ret, frame = cap.read()
-    if not ret:
-        break
+    if not ret: break
 
-    # 화면 설정
     h, w, _ = frame.shape
-    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(frame,cv2.COLOR_BGR2RGB)) # 색 변환, opencv로 불러오는거라 BGR로 불러오기 때문
-
-    # 비동기 추론 호출 (타임스탬프는 밀리초 단위 정수여야 함)
+    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+    
     timestamp_ms = int(time.time() * 1000)
-    body_landmarker.detect_async(mp_image, timestamp_ms)
+    request_start_times[timestamp_ms] = timestamp_ms
+    pose_landmarker.detect_async(mp_image, timestamp_ms)
 
-    # 몸(어깨 랜드마크 표시)
+    # 시각화용 가이드라인 (1/3, 2/3 지점)
+    cv2.line(frame, (w // 3, 0), (w // 3, h), (200, 200, 200), 1)
+    cv2.line(frame, (2 * w // 3, 0), (2 * w // 3, h), (200, 200, 200), 1)
+
+    # 4. 세 가지 중심점 동시 계산 및 JSON 생성
     if latest_pose_landmarks:
-        for landmarks in latest_pose_landmarks:
-            # 1. 모든 랜드마크(0~32번) 그리기
-            for i, lm in enumerate(landmarks):
-                cx, cy = int(lm.x * w), int(lm.y * h)
-                # 가시성(visibility)이 높은 경우만 그리기
-                if lm.presence > 0.5:
-                    cv2.circle(frame, (cx, cy), 3, (0, 255, 0), -1)
-                    # 랜드마크 번호 표시 (디버깅용)
-                    # cv2.putText(frame, str(i), (cx, cy), cv2.FONT_HERSHEY_SIMPLEX, 0.3, (255, 255, 255), 1)
+        # 각 부위별 중심점 좌표 추출
+        ex, ey = calculate_center_all(latest_pose_landmarks, [2, 5])          # Eyes
+        sx, sy = calculate_center_all(latest_pose_landmarks, [11, 12])        # Shoulders
+        tx, ty = calculate_center_all(latest_pose_landmarks, [11, 12, 23, 24]) # Torso
+        
+        # 픽셀 기준으로 임계값 설정 (실수 오차 방지)
+        w_1_3 = w // 3
+        w_2_3 = (w * 2) // 3
 
-            # 2. 어깨(11, 12) 중앙점 시각화 (트래킹 기준점)
-            l_sh, r_sh = landmarks[11], landmarks[12]
-            center_x = int(((l_sh.x + r_sh.x) / 2) * w)
-            center_y = int(((l_sh.y + r_sh.y) / 2) * h)
-            cv2.circle(frame, (center_x, center_y), 7, (0, 0, 255), -1) # 빨간색 중앙점
+        # 각 부위의 x 좌표를 실제 픽셀 위치로 변환
+        ex_px, sx_px, tx_px = ex * w, sx * w, tx * w
 
-    cv2.imshow('Tracking Test', frame)
+        # 방향 판정 로직: 어느 하나라도 경계를 벗어나면 발동!
+        direction = "CENTER"
+        if ex_px < w_1_3 or sx_px < w_1_3 or tx_px < w_1_3:
+            direction = "LEFT"
+        elif ex_px > w_2_3 or sx_px > w_2_3 or tx_px > w_2_3:
+            direction = "RIGHT"
+
+        # 요청하신 JSON 형식 ({} 안만 수정)
+        # e: eyes, s: shoulders, t: torso
+        json_string = f'{{"ex":{ex},"ey":{ey},"sx":{sx},"sy":{sy},"tx":{tx},"ty":{ty}}}\n'
+        print(json_string, end="", flush=True)
+
+        # 6. 시각화 (각 점을 다른 색상으로 표시)
+        cv2.line(frame, (w_1_3, 0), (w_1_3, h), (100, 100, 100), 1)
+        cv2.line(frame, (w_2_3, 0), (w_2_3, h), (100, 100, 100), 1)
+
+        cv2.circle(frame, (int(ex * w), int(ey * h)), 8, (255, 0, 0), -1)   # Eyes: Blue
+        cv2.circle(frame, (int(sx * w), int(sy * h)), 8, (0, 255, 0), -1)   # Shoulders: Green
+        cv2.circle(frame, (int(tx * w), int(ty * h)), 8, (0, 0, 255), -1)   # Torso: Red
+
+        # 좌표 텍스트 출력
+        cv2.putText(frame, f"E: {ex}, {ey}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 0, 0), 1)
+        cv2.putText(frame, f"S: {sx}, {sy}", (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+        cv2.putText(frame, f"T: {tx}, {ty}", (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1)
+
+        # 상태 출력
+        color = (0, 0, 255) if direction != "CENTER" else (0, 255, 0)
+        cv2.putText(frame, f"DIR: {direction}", (w // 2 - 70, 50), 
+                    cv2.FONT_HERSHEY_DUPLEX, 1.2, color, 2)
+
+    cv2.imshow('Multi-Point Redundant Tracking', frame)
+
     if cv2.waitKey(1) & 0xFF == ord('q'):
         break
 
-# 종료 시 자원 해제 필수
-body_landmarker.close()
+pose_landmarker.close()
 cap.release()
 cv2.destroyAllWindows()
