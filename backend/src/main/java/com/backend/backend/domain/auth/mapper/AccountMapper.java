@@ -15,4 +15,7 @@ public interface AccountMapper {
     int insert(Account account);
     int update(Account account);
     int delete(@Param("id") Long id);
+    int updatePassword(@Param("id") Long id, @Param("password") String password);
+    int hardDeleteByEmail(@Param("email") String email);
+    int hardDeleteById(@Param("id") Long id);
 }
