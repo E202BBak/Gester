@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class MappingListResponse {
     private Long presetId;
+    private int orderIndex;
     private String title;
     private Boolean isRepresentative;
     private Integer gestureCount;
