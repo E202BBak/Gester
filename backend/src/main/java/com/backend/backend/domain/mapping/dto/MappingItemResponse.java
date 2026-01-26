@@ -11,6 +11,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class MappingItemResponse {
     private Long mappingId;
-    private Long actionId;
     private Long gestureId;
+    private Long actionId;
 }

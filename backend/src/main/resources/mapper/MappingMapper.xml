@@ -18,8 +18,42 @@
         ORDER BY m.created_at;
     </select>
 
+    <select id="findById" resultMap="MappingResultMap">
+        SELECT mapping_id, account_id, mapping_name, is_active, change_type, note, created_at, updated_at
+        FROM mappings
+        WHERE mapping_id = #{id}
+    </select>
 
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO mappings (account_id, mapping_name, is_active, change_type, note, created_at, updated_at)
+        VALUES (#{account.id}, #{name}, #{isActive}, #{changeType}, #{note}, #{createdAt}, #{updatedAt})
+    </insert>
 
+    <update id="update">
+        UPDATE mappings
+        SET mapping_name = #{name}, is_active = #{isActive}, change_type = #{changeType}, note = #{note}, updated_at = #{updatedAt}
+        WHERE mapping_id = #{id}
+    </update>
 
+    <delete id="delete">
+        DELETE FROM mappings WHERE mapping_id = #{id}
+    </delete>
+
+    <update id="deactivateAllByAccountId">
+        UPDATE mappings SET is_active = false WHERE account_id = #{accountId}
+    </update>
+
+    <resultMap id="MappingResultMap" type="com.backend.backend.domain.mapping.entity.Mapping">
+        <id property="id" column="mapping_id"/>
+        <result property="name" column="mapping_name"/>
+        <result property="isActive" column="is_active"/>
+        <result property="changeType" column="change_type"/>
+        <result property="note" column="note"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <association property="account" javaType="com.backend.backend.domain.auth.entity.Account">
+            <id property="id" column="account_id"/>
+        </association>
+    </resultMap>
 
 </mapper>

@@ -1,19 +1,28 @@
 package com.backend.backend.domain.mapping.service;
 
+import com.backend.backend.domain.auth.entity.Account;
+import com.backend.backend.domain.mapping.dto.AddMappingItemRequest;
+import com.backend.backend.domain.mapping.dto.MappingCreateRequest;
 import com.backend.backend.domain.mapping.dto.MappingListResponse;
+import com.backend.backend.domain.mapping.entity.Mapping;
+import com.backend.backend.domain.mapping.entity.MappingItem;
+import com.backend.backend.domain.mapping.mapper.MappingItemMapper;
 import com.backend.backend.domain.mapping.mapper.MappingMapper;
 import com.backend.backend.domain.mapping.validator.MappingItemValidator;
 import com.backend.backend.global.exception.CustomException;
 import com.backend.backend.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class MappingService {
     private final MappingMapper mappingMapper;
+    private final MappingItemMapper mappingItemMapper;
     private final MappingItemValidator validator;
 
     public List<MappingListResponse> userMappingList(int accountId){
@@ -25,8 +34,91 @@ public class MappingService {
             throw new CustomException(ErrorCode.MAPPING_NOT_FOUND);
         }
 
-
         return mappingList;
     }
 
+    @Transactional
+    public Mapping createMapping(Long accountId, MappingCreateRequest request) {
+        if (request.getTitle() == null || request.getTitle().isBlank()) {
+            throw new CustomException(ErrorCode.MISSING_INPUT_VALUE);
+        }
+
+        Account account = Account.builder().id(accountId).build();//이거 빌더로 설정하지말고 ID는 MYBATIS SQL로 설정하기
+        Mapping mapping = Mapping.builder()
+                .account(account)
+                .name(request.getTitle())
+                .isActive(false)
+                .changeType(Mapping.ChangeType.CREATE)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        mappingMapper.insert(mapping);
+
+        return mapping;
+    }
+
+    @Transactional
+    public MappingItem addMappingItem(Long mappingId, AddMappingItemRequest request) {
+        Mapping mapping = mappingMapper.findById(mappingId);
+        if (mapping == null) {
+            throw new CustomException(ErrorCode.MAPPING_NOT_FOUND);
+        }
+
+        if (request.getActionId() == null || request.getGestureId() == null) {
+            throw new CustomException(ErrorCode.MISSING_INPUT_VALUE);
+        }
+
+        Integer maxSortOrder = mappingItemMapper.findMaxSortOrderByMappingId(mappingId);
+        int nextSortOrder = (maxSortOrder != null) ? maxSortOrder + 1 : 0;
+        //이거 SORTOrder없으니까 그 정렬하는건 CREATEDATE로 정렬하면되니까 이거 지우기
+
+        //이거 매핑도 ID값은 mybatis코드로
+        MappingItem item = MappingItem.builder()
+                .mapping(mapping)
+                .gestureId(request.getGestureId())
+                .actionId(request.getActionId())
+                .sortOrder(nextSortOrder)
+                .build();
+
+        mappingItemMapper.insert(item);
+
+        return item;
+    }
+
+    @Transactional
+    public Mapping activateMapping(Long mappingId) {
+        Mapping mapping = mappingMapper.findById(mappingId);
+        if (mapping == null) {
+            throw new CustomException(ErrorCode.MAPPING_NOT_FOUND);
+        }
+
+        Long accountId = mapping.getAccount().getId();
+        mappingMapper.deactivateAllByAccountId(accountId);
+
+        Mapping activatedMapping = Mapping.builder()
+                .id(mappingId)
+                .account(mapping.getAccount())
+                .name(mapping.getName())
+                .isActive(true)
+                .changeType(Mapping.ChangeType.APPLY_PRESET)
+                .note(mapping.getNote())
+                .createdAt(mapping.getCreatedAt())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        mappingMapper.update(activatedMapping);
+        return activatedMapping;
+    }
+
+    @Transactional
+    public void deleteMapping(Long mappingId) {
+        Mapping mapping = mappingMapper.findById(mappingId);
+        if (mapping == null) {
+            throw new CustomException(ErrorCode.MAPPING_NOT_FOUND);
+        }
+
+        mappingItemMapper.deleteByMappingId(mappingId);
+        mappingMapper.delete(mappingId);
+    }
 }
