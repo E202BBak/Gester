@@ -22,6 +22,10 @@ import androidx.core.content.ContextCompat
 import com.buulgyeonE202.frontend.ui.camera.CameraConstants
 import com.buulgyeonE202.frontend.ui.camera.model.LensFacing // ✅ Enum Import 필수
 
+// 26.01.26 백수연(AI) 관련 Import 추가
+import com.buulgyeonE202.frontend.ui.ai.GestureRecognizerHelper
+import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
+
 // Controller 코드는 그대로 유지
 class CameraRecorderController {
     internal var start: (() -> Unit)? = null
@@ -49,10 +53,16 @@ fun CameraPreview(
     onAppliedZoomChanged: (current: Float) -> Unit,
     onVideoSaved: (Uri) -> Unit,
     onRecordingError: (Throwable) -> Unit,
-    onRecordingFinalize: () -> Unit
+    onRecordingFinalize: () -> Unit,
+
+    // 26.01.26 백수연(AI) 관련 코드 추가
+    onResults: (GestureRecognizerResult) -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    // 26.01.26 백수연(AI) 관련 코드 추가
+    val helper = remember { GestureRecognizerHelper(context, onResults) }
 
     val previewView = remember {
         androidx.camera.view.PreviewView(context).apply {
@@ -85,6 +95,16 @@ fun CameraPreview(
                 val recorder = Recorder.Builder().build()
                 val vc = VideoCapture.withOutput(recorder)
 
+                // 26.01.26 백수연(AI) 관련 코드 추가
+                val analyzer = androidx.camera.core.ImageAnalysis.Builder()
+                    .setBackpressureStrategy(androidx.camera.core.ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .build()
+                    .also {
+                        it.setAnalyzer(executor) { imageProxy ->
+                            helper.recognizeLiveStream(imageProxy) // 프레임 가로채기
+                        }
+                    }
+
                 // 🚨 [수정 3] 여기서만 .value(Int)를 꺼내서 카메라 선택
                 val selector = CameraSelector.Builder()
                     .requireLensFacing(lensFacing.value)
@@ -92,7 +112,8 @@ fun CameraPreview(
 
                 provider.unbindAll()
 
-                val boundCamera = provider.bindToLifecycle(lifecycleOwner, selector, preview, vc)
+                // 26.01.26 백수연(AI) 관련 코드: boundCamera 인자 리스트 제일 끝에 , analyzer 만 추가
+                val boundCamera = provider.bindToLifecycle(lifecycleOwner, selector, preview, vc, analyzer)
                 camera = boundCamera
                 videoCapture = vc
 
@@ -103,6 +124,8 @@ fun CameraPreview(
         }, executor)
 
         onDispose {
+            // 26.01.26 백수연(AI) 관련 코드 추가
+            helper.clear()
             runCatching {
                 val provider = providerFuture.get()
                 provider.unbindAll()
