@@ -69,16 +69,10 @@ public class MappingService {
             throw new CustomException(ErrorCode.MISSING_INPUT_VALUE);
         }
 
-        Integer maxSortOrder = mappingItemMapper.findMaxSortOrderByMappingId(mappingId);
-        int nextSortOrder = (maxSortOrder != null) ? maxSortOrder + 1 : 0;
-        //이거 SORTOrder없으니까 그 정렬하는건 CREATEDATE로 정렬하면되니까 이거 지우기
-
-        //이거 매핑도 ID값은 mybatis코드로
         MappingItem item = MappingItem.builder()
                 .mapping(mapping)
                 .gestureId(request.getGestureId())
                 .actionId(request.getActionId())
-                .sortOrder(nextSortOrder)
                 .build();
 
         mappingItemMapper.insert(item);

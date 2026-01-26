@@ -5,19 +5,15 @@
 
 <mapper namespace="com.backend.backend.domain.mapping.mapper.MappingItemMapper">
     <select id="findByMappingId" resultMap="MappingItemResultMap">
-        SELECT mapping_item_id, mapping_id, gesture_id, action_id, sort_order
+        SELECT mapping_item_id, mapping_id, gesture_id, action_id
         FROM mapping_items
         WHERE mapping_id = #{mappingId}
-        ORDER BY sort_order
-    </select>
-
-    <select id="findMaxSortOrderByMappingId" resultType="java.lang.Integer">
-        SELECT MAX(sort_order) FROM mapping_items WHERE mapping_id = #{mappingId}
+        ORDER BY created_at
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO mapping_items (mapping_id, gesture_id, action_id, sort_order)
-        VALUES (#{mapping.id}, #{gestureId}, #{actionId}, #{sortOrder})
+        INSERT INTO mapping_items (mapping_id, gesture_id, action_id)
+        VALUES (#{mapping.id}, #{gestureId}, #{actionId})
     </insert>
 
     <delete id="deleteItem">
@@ -38,7 +34,6 @@
         <id property="id" column="mapping_item_id"/>
         <result property="gestureId" column="gesture_id"/>
         <result property="actionId" column="action_id"/>
-        <result property="sortOrder" column="sort_order"/>
         <association property="mapping" javaType="com.backend.backend.domain.mapping.entity.Mapping">
             <id property="id" column="mapping_id"/>
         </association>
