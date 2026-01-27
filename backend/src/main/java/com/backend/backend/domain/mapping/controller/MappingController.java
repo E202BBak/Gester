@@ -111,6 +111,16 @@ public class MappingController {
                 .build());
     }
 
+    @DeleteMapping("/{mappingId}")
+    public ResponseEntity<DeleteMappingResponse> deleteMapping(
+            HttpServletRequest request,
+            @PathVariable Long mappingId) {
+
+        Long deletedMappingId = mappingService.deleteMapping(request, mappingId);
+
+        return ResponseEntity.ok(DeleteMappingResponse.success(deletedMappingId));
+    }
+
     @GetMapping("/active")
     public ResponseEntity<List<MappingListResponse>> useMapping(HttpServletRequest request){
         List<MappingListResponse> mappingListResponses = mappingService.userMappingList(request);

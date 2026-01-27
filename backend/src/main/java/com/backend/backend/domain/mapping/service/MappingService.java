@@ -146,14 +146,31 @@ public class MappingService {
     }
 
     @Transactional
-    public void deleteMapping(Long mappingId) {
+    public Long deleteMapping(HttpServletRequest request, Long mappingId) {
+        // 토큰에서 accountId 추출
+        String accessToken = tokenUtil.resolveAccessToken(request);
+        Long accountId = Long.parseLong(tokenUtil.getClaims(accessToken).getSubject());
+
+        // 매핑셋 존재 여부 확인
         Mapping mapping = mappingMapper.findById(mappingId);
         if (mapping == null) {
-            throw new CustomException(ErrorCode.MAPPING_NOT_FOUND);
+            throw new CustomException(ErrorCode.MAPPING_DELETE_NOT_FOUND);
+        }
+
+        // 권한 확인 (본인 매핑셋인지)
+        if (!mapping.getAccount().getId().equals(accountId)) {
+            throw new CustomException(ErrorCode.DELETE_FORBIDDEN);
+        }
+
+        // 대표 매핑셋인지 확인
+        if (mapping.getIsActive()) {
+            throw new CustomException(ErrorCode.CANNOT_DELETE_ACTIVE_MAPPING);
         }
 
         mappingItemMapper.deleteByMappingId(mappingId);
         mappingMapper.delete(mappingId);
+
+        return mappingId;
     }
 
     @Transactional(readOnly = true)
