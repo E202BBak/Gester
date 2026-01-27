@@ -18,4 +18,8 @@
         );
     </select>
 
+    <select id="existsById" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM actions WHERE action_id = #{actionId})
+    </select>
+
 </mapper>

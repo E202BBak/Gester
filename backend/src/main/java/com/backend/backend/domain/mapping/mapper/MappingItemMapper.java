@@ -8,7 +8,17 @@ import java.util.List;
 @Mapper
 public interface MappingItemMapper {
 
+    List<MappingItem> findByMappingId(@Param("mappingId") Long mappingId);
+
+    int insert(MappingItem mappingItem);
+
     int deleteItem(@Param("itemId") int itemId);
 
-    int changeItem(@Param("itemId") int itemId,@Param("gestureId") int gestureId,@Param("actionId") int actionId);
+    int deleteByMappingId(@Param("mappingId") Long mappingId);
+
+    int changeItem(@Param("itemId") int itemId, @Param("gestureId") int gestureId, @Param("actionId") int actionId);
+
+    boolean existsByMappingIdAndGestureId(@Param("mappingId") Long mappingId, @Param("gestureId") Long gestureId);
+
+    boolean existsByMappingIdAndActionId(@Param("mappingId") Long mappingId, @Param("actionId") Long actionId);
 }
