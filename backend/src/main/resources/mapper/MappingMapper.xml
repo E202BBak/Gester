@@ -43,6 +43,12 @@
         UPDATE mappings SET is_active = false WHERE account_id = #{accountId}
     </update>
 
+    <select id="findActiveByAccountId" resultMap="MappingResultMap">
+        SELECT mapping_id, account_id, mapping_name, is_active, change_type, note, created_at, updated_at
+        FROM mappings
+        WHERE account_id = #{accountId} AND is_active = true
+    </select>
+
     <resultMap id="MappingResultMap" type="com.backend.backend.domain.mapping.entity.Mapping">
         <id property="id" column="mapping_id"/>
         <result property="name" column="mapping_name"/>

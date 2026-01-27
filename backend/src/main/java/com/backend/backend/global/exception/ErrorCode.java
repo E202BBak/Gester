@@ -30,7 +30,11 @@ public enum ErrorCode {
     DUPLICATE_ACTION(HttpStatus.CONFLICT, "E409-002", "동일한 기능이 이미 매핑에 존재합니다."),
     DUPLICATE_MAPPING_ITEM(HttpStatus.CONFLICT, "E409-003", "동일한 제스처-기능 조합이 이미 존재합니다."),
     MAPPING_CONFLICT(HttpStatus.CONFLICT, "E409-004", "매핑 항목이 충돌합니다."),
+    // 409
+    MAPPING_PRESET_ALREADY_ACTIVE(HttpStatus.CONFLICT, "MAPPING_PRESET_ALREADY_ACTIVE", "이미 대표 매핑셋으로 적용되어 있습니다."),
 
+    // 404
+    MAPPING_PRESET_NOT_FOUND(HttpStatus.NOT_FOUND, "MAPPING_PRESET_NOT_FOUND", "존재하지 않는 매핑셋입니다."),
     OTP_EXPIRED(HttpStatus.BAD_REQUEST, "E400-004", "인증번호가 만료되었거나 존재하지 않습니다."),
     OTP_MISMATCH(HttpStatus.BAD_REQUEST, "E400-005", "인증번호가 일치하지 않습니다."),
 

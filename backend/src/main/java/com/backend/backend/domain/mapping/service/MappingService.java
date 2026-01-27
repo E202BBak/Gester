@@ -2,6 +2,8 @@ package com.backend.backend.domain.mapping.service;
 
 import com.backend.backend.domain.auth.entity.Account;
 import com.backend.backend.domain.mapping.dto.AddMappingItemRequest;
+import com.backend.backend.domain.mapping.dto.ApplyMappingSetResponse;
+import com.backend.backend.domain.mapping.dto.ApplyMappingResponse;
 import com.backend.backend.domain.mapping.dto.MappingCreateRequest;
 import com.backend.backend.domain.mapping.dto.MappingDetailItemResponse;
 import com.backend.backend.domain.mapping.dto.MappingDetailResponse;
@@ -22,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @Service
@@ -162,6 +165,55 @@ public class MappingService {
                 .presetId(mapping.getId())
                 .title(mapping.getName())
                 .items(items)
+                .build();
+    }
+
+    @Transactional
+    public ApplyMappingSetResponse applyMappingSet(Long presetId) {
+        Mapping mapping = mappingMapper.findById(presetId);
+        if (mapping == null) {
+            throw new CustomException(ErrorCode.MAPPING_PRESET_NOT_FOUND);
+        }
+
+        if (mapping.getIsActive()) {
+            throw new CustomException(ErrorCode.MAPPING_PRESET_ALREADY_ACTIVE);
+        }
+
+        Long accountId = mapping.getAccount().getId();
+        Mapping previousMapping = mappingMapper.findActiveByAccountId(accountId);
+
+        ApplyMappingResponse previousPreset = null;
+        if (previousMapping != null) {
+            previousPreset = ApplyMappingResponse.builder()
+                    .mappingId(previousMapping.getId())
+                    .title(previousMapping.getName())
+                    .build();
+        }
+
+        mappingMapper.deactivateAllByAccountId(accountId);
+
+        Mapping activatedMapping = Mapping.builder()
+                .id(presetId)
+                .account(mapping.getAccount())
+                .name(mapping.getName())
+                .isActive(true)
+                .changeType(Mapping.ChangeType.APPLY_PRESET)
+                .note(mapping.getNote())
+                .createdAt(mapping.getCreatedAt())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        mappingMapper.update(activatedMapping);
+
+        ApplyMappingResponse appliedPreset = ApplyMappingResponse.builder()
+                .mappingId(activatedMapping.getId())
+                .title(activatedMapping.getName())
+                .build();
+
+        return ApplyMappingSetResponse.builder()
+                .appliedPreset(appliedPreset)
+                .previousPreset(previousPreset)
+                .appliedAt(OffsetDateTime.now())
                 .build();
     }
 }
