@@ -11,6 +11,21 @@
         ORDER BY mapping_item_id
     </select>
 
+    <select id="findDetailByMappingId" resultType="com.backend.backend.domain.mapping.dto.MappingDetailItemResponse">
+        SELECT
+            mi.mapping_item_id AS mappingId,
+            mi.action_id AS actionId,
+            a.action_name AS actionName,
+            mi.gesture_id AS gestureId,
+            g.gesture_name AS gestureName
+        FROM mapping_items mi
+        LEFT JOIN actions a ON mi.action_id = a.action_id
+        LEFT JOIN gestures g ON mi.gesture_id = g.gesture_id
+        WHERE mi.mapping_id = #{mappingId}
+        ORDER BY mi.mapping_item_id
+
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO mapping_items (mapping_id, gesture_id, action_id)
         VALUES (#{mapping.id}, #{gestureId}, #{actionId})
