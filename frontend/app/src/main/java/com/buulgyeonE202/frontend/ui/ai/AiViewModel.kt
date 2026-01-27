@@ -71,12 +71,7 @@ class AiViewModel @Inject constructor(
             // 기하학 분석
             val finalActionId = processHybridLogic(smoothedGesture, landmarks)
 
-            if (finalActionId != lastSentGesture && finalActionId != "ID_NONE") {
-                _gestureLog.postValue(finalActionId)
-                sendToReceiver(finalActionId)
-                lastSentGesture = finalActionId
-                Log.d("AiViewModel", "Final Action Sent: $finalActionId")
-            }
+            Log.d("AiViewModel", "Final Action Sent: $finalActionId")
         }
     }
 

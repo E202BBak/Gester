@@ -20,6 +20,7 @@ import com.buulgyeonE202.frontend.ui.component.MainBottomBar
 import com.buulgyeonE202.frontend.ui.camera.component.CameraControlsBar
 import com.buulgyeonE202.frontend.ui.camera.component.CameraPreview
 import com.buulgyeonE202.frontend.ui.camera.component.rememberCameraRecorderController
+import com.buulgyeonE202.frontend.ui.camera.model.LensFacing
 import com.buulgyeonE202.frontend.ui.camera.viewmodel.CameraIntent
 import com.buulgyeonE202.frontend.ui.camera.viewmodel.CameraViewModel
 import kotlinx.coroutines.delay
@@ -76,6 +77,8 @@ fun CameraPage(
     // 🔥 [핵심] 현재 녹화 중인지 상태를 최신 값으로 유지하는 변수
     // (analyzer 내부에서 실시간으로 접근하기 위함)
     val isRecordingState = rememberUpdatedState(state.isRecording)
+    // 🔥 전면/후면 카메라 상태 (AI 회전 보정용)
+    val currentLensFacing = rememberUpdatedState(state.lensFacing)
 
     // --------------------------------------------------------------
     // 🤖 [AI 팀원 구역] 녹화 버튼을 눌러야만 작동하는 AI 분석기
@@ -97,8 +100,9 @@ fun CameraPage(
                         // 👇👇👇 팀원: 여기에 AI 모델 코드 작성 👇👇👇
                         // (여기 들어왔다는 건 녹화 버튼을 눌렀다는 뜻!)
 
-                        // 26.01.27 백수연(AI) 관련 내용 추가
-                        gestureRecognizerHelper.recognizeLiveStream(imageProxy)
+                        // 26.01.27 백수연(AI) 관련 내용 추가 (전면 카메라 여부 전달)
+                        val isFrontCamera = currentLensFacing.value == LensFacing.FRONT
+                        gestureRecognizerHelper.recognizeLiveStream(imageProxy, isFrontCamera)
 
                         Log.d("AI_TEST", "녹화 중... 실시간 분석 및 좌표 전송 중")
                     } catch (e: Exception) {
@@ -174,7 +178,12 @@ fun CameraPage(
                 AndroidView(
                     factory = { ctx -> OverlayView(ctx, null) },
                     modifier = Modifier.fillMaxSize(),
-                    update = { view -> latestResult?.let {view.setResults(it)}}
+                    update = { view ->
+                        latestResult?.let {
+                            val isFront = state.lensFacing == LensFacing.FRONT
+                            view.setResults(it, isFront)
+                        }
+                    }
                 )
             }
             CameraControlsBar(
