@@ -24,6 +24,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.buulgyeonE202.frontend.ui.auth.viewmodel.AuthViewModel
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
+import com.buulgyeonE202.frontend.ui.theme.LightGray // ✅ 배경색 임포트 확인 (없으면 추가)
 
 // 실제 기능 (Hilt)
 @Composable
@@ -32,7 +33,7 @@ fun LoginScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val loginState by viewModel.loginState.collectAsState()
-    val loginError by viewModel.loginError.collectAsState() // ✅ 추가
+    val loginError by viewModel.loginError.collectAsState()
 
     LaunchedEffect(loginState) {
         if (loginState == "SUCCESS") {
@@ -51,8 +52,8 @@ fun LoginScreen(
         },
         isAutoLoginChecked = false,
         onAutoLoginChange = {},
-        loginError = loginError, // ✅ 추가
-        onInputChange = { viewModel.clearLoginError() } // ✅ 재입력 시 에러 해제
+        loginError = loginError,
+        onInputChange = { viewModel.clearLoginError() }
     )
 }
 
@@ -63,8 +64,6 @@ fun LoginContent(
     onSignupClick: () -> Unit,
     isAutoLoginChecked: Boolean,
     onAutoLoginChange: (Boolean) -> Unit,
-
-    // ✅ 추가
     loginError: String? = null,
     onInputChange: () -> Unit = {}
 ) {
@@ -76,13 +75,15 @@ fun LoginContent(
         .width(355.dp)
         .height(49.dp)
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
+    // ✅ 1. Scaffold로 감싸서 배경색 및 구조 통일
+    Scaffold(
+        containerColor = LightGray // 다른 페이지와 동일한 배경색
+    ) { innerPadding ->
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(innerPadding) // ✅ Scaffold 패딩 적용
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
@@ -109,14 +110,18 @@ fun LoginContent(
                 value = email,
                 onValueChange = {
                     email = it
-                    onInputChange() // ✅ 재입력 시 에러 해제
+                    onInputChange()
                 },
                 placeholder = {
                     Text("이메일", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
                 },
                 modifier = componentModifier,
                 shape = RoundedCornerShape(30.dp),
-                isError = loginError != null, // ✅ 추가
+                isError = loginError != null,
+
+                // ✅ 2. 이메일 전용 키보드 설정 (영문 우선)
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White,
@@ -134,7 +139,7 @@ fun LoginContent(
                 value = password,
                 onValueChange = {
                     password = it
-                    onInputChange() // ✅ 재입력 시 에러 해제
+                    onInputChange()
                 },
                 placeholder = {
                     Text("비밀번호", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
@@ -143,7 +148,7 @@ fun LoginContent(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = componentModifier,
                 shape = RoundedCornerShape(30.dp),
-                isError = loginError != null, // ✅ 추가
+                isError = loginError != null,
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White,
@@ -154,7 +159,7 @@ fun LoginContent(
                 singleLine = true
             )
 
-            // ✅ 로그인 에러 메시지
+            // 로그인 에러 메시지
             if (loginError != null) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
@@ -167,7 +172,7 @@ fun LoginContent(
                 )
             }
 
-            // 원형 체크박스
+            // 원형 체크박스 및 찾기 링크
             Row(
                 modifier = Modifier
                     .width(355.dp)
@@ -175,62 +180,53 @@ fun LoginContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // 원형 체크박스 + 텍스트 묶음
                 Row(
-                    modifier = Modifier
-                        .width(355.dp)
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier.clickable {
+                        isAutoLogin = !isAutoLogin
+                        onAutoLoginChange(isAutoLogin)
+                    }
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable {
-                            isAutoLogin = !isAutoLogin
-                            onAutoLoginChange(isAutoLogin)
-                        }
-                    ) {
-                        if (isAutoLogin) {
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .background(
-                                        color = MaterialTheme.colorScheme.primary,
-                                        shape = CircleShape
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = "선택됨",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .border(width = 1.dp, color = Color.Gray, shape = CircleShape)
+                    if (isAutoLogin) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "선택됨",
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
                             )
                         }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Text(
-                            text = "자동로그인",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.Gray
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .border(width = 1.dp, color = Color.Gray, shape = CircleShape)
                         )
                     }
 
+                    Spacer(modifier = Modifier.width(8.dp))
+
                     Text(
-                        text = "아이디/비밀번호 찾기",
+                        text = "자동로그인",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray,
-                        modifier = Modifier.clickable { }
+                        color = Color.Gray
                     )
                 }
+
+                Text(
+                    text = "아이디/비밀번호 찾기",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.Gray,
+                    modifier = Modifier.clickable { }
+                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))

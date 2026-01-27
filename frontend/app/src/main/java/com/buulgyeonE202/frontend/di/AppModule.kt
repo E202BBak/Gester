@@ -1,6 +1,7 @@
 package com.buulgyeonE202.frontend.di
 
 import com.buulgyeonE202.frontend.data.api.AuthService
+import com.buulgyeonE202.frontend.data.api.GestureService
 import com.buulgyeonE202.frontend.data.manager.BluetoothManager
 import com.buulgyeonE202.frontend.utils.Constants
 import dagger.Module
@@ -15,16 +16,16 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object AppModule {
 
-    @Provides
-    @Singleton
-    fun provideAuthService(retrofit: Retrofit): AuthService {
-        return retrofit.create(AuthService::class.java)
-    }
-
     // 4. BluetoothManager (라즈베리파이 통신 매니저) [추가된 부분]
     @Provides
     @Singleton
     fun provideBluetoothManager(): BluetoothManager {
         return BluetoothManager()
+    }
+
+    @Provides
+    @Singleton
+    fun provideGestureService(retrofit: Retrofit): GestureService {
+        return retrofit.create(GestureService::class.java)
     }
 }

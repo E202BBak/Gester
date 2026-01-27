@@ -1,47 +1,50 @@
 package com.buulgyeonE202.frontend.ui.gesture.view
 
-import android.R
-import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import androidx.compose.ui.res.painterResource
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 
-// 커스텀 템플릿 & 모델 Import
+// 데이터 모델 (사용자님이 주신 뷰모델에 맞춤: PresetSaveRequest)
+import com.buulgyeonE202.frontend.data.model.request.PresetSaveRequest
+import com.buulgyeonE202.frontend.ui.gesture.model.GestureItem
+
+// 뷰모델 (gesture 패키지)
+import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureHomeViewModel
+
+// 컴포넌트
 import com.buulgyeonE202.frontend.ui.component.ScrollableScreenTemplate
 import com.buulgyeonE202.frontend.ui.component.MainBottomBar
 import com.buulgyeonE202.frontend.ui.component.EditBottomBar
-import com.buulgyeonE202.frontend.data.model.GesturePreset // DB 모델 사용
-import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureHomeViewModel
 import com.buulgyeonE202.frontend.ui.component.CustomPopupMenu
 import com.buulgyeonE202.frontend.ui.component.CustomPopupMenuItem
-
-// 드래그 라이브러리 Import
-import org.burnoutcrew.reorderable.ReorderableItem
-import org.burnoutcrew.reorderable.detectReorder
-import org.burnoutcrew.reorderable.rememberReorderableLazyGridState
-import org.burnoutcrew.reorderable.reorderable
+import com.buulgyeonE202.frontend.ui.gesture.component.GestureCard
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -49,248 +52,235 @@ fun GestureHomeScreen(
     navController: NavController,
     viewModel: GestureHomeViewModel = hiltViewModel()
 ) {
-    val localPresets = remember { mutableStateListOf<GesturePreset>() }
+    // 1. 서버 데이터 구독 (초기값 설정으로 에러 방지)
+    val serverPresets by viewModel.serverPresets.collectAsState(initial = emptyList())
 
-    val dbPresets by viewModel.presets.collectAsState()
+    // 2. UI 갱신용 로컬 리스트
+    var uiPresets by remember { mutableStateOf<List<PresetSaveRequest>>(emptyList()) }
 
-    LaunchedEffect(dbPresets) {
-        // 로그를 통해 데이터가 실제로 넘어오는지 확인
-        Log.d("GestureHome", "DB 데이터 변경 감지: ${dbPresets.size}개")
-
-        if (dbPresets.isNotEmpty()) {
-            localPresets.clear()
-            localPresets.addAll(dbPresets)
-        }
+    LaunchedEffect(serverPresets) {
+        uiPresets = serverPresets.distinctBy { it.name }
     }
 
-    // 3. 상태 변수들
+    // 상태 관리
     var isEditMode by remember { mutableStateOf(false) }
     var isMenuExpanded by remember { mutableStateOf(false) }
 
-    // 선택된 아이템의 ID (하나만 선택 가능)
-    var selectedId by remember { mutableStateOf<Long?>(null) }
+    // 🔥 [핵심] 단일 선택 변수
+    var selectedPreset by remember { mutableStateOf<PresetSaveRequest?>(null) }
 
-    // 뒤로가기 핸들러 (편집 모드일 땐 모드만 종료)
-    BackHandler(enabled = isEditMode) {
-        isEditMode = false
-        selectedId = null
+    // ==========================================
+    // ✋ 드래그 앤 드롭 상태 관리
+    // ==========================================
+    val gridState = rememberLazyGridState()
+    var draggingItemIndex by remember { mutableStateOf<Int?>(null) }
+    var draggingItemOffset by remember { mutableStateOf(Offset.Zero) }
+
+    val scrollChannel = remember { Channel<Float>(Channel.UNLIMITED) }
+    LaunchedEffect(scrollChannel) {
+        scrollChannel.receiveAsFlow().collectLatest { scrollAmount ->
+            gridState.scrollBy(scrollAmount)
+        }
     }
 
-    // 4. 드래그 앤 드롭 상태 관리
-    val reorderState = rememberReorderableLazyGridState(
-        onMove = { from, to ->
-            // 화면상에서 리스트 순서 즉시 변경 (애니메이션)
-            localPresets.apply { add(to.index, removeAt(from.index)) }
-        },
-        onDragEnd = { _, _ ->
-            // 손 뗐을 때 -> DB에 변경된 순서 저장 요청
-            // (주의: localPresets는 이미 GesturePreset 타입이므로 map 변환 불필요)
-            viewModel.onReorderFinished(localPresets)
+    fun moveItem(from: Int, to: Int) {
+        val fromItem = uiPresets.getOrNull(from) ?: return
+        val toItem = uiPresets.getOrNull(to) ?: return
+        if (fromItem == toItem) return
 
-            // 드래그 후 편집 모드는 끌지 유지할지 결정 (여기선 유지)
-            // isEditMode = false
-        }
-    )
+        val newList = uiPresets.toMutableList()
+        newList.removeAt(from)
+        newList.add(to, fromItem)
+        uiPresets = newList
+    }
 
-    // 5. 화면 템플릿 적용
+    // 편집 모드 종료 시 초기화
+    BackHandler(enabled = isEditMode) {
+        isEditMode = false
+        selectedPreset = null
+    }
+
+    // 데이터 로드
+    LaunchedEffect(Unit) {
+        viewModel.fetchUserPresets()
+    }
+
     ScrollableScreenTemplate(
         title = "Gesture",
-        onBackClick = null, // 메인 화면이라 뒤로가기 없음
-
-        // 상단 액션 버튼
+        onBackClick = null,
         actions = {
             if (!isEditMode) {
-                IconButton(onClick = {
-                    navController.navigate("gesture_name_input")
-                }) {
+                IconButton(onClick = { navController.navigate("gesture_name_input") }) {
                     Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.Black)
                 }
-
-                // 🔥 [수정] 커스텀 팝업 메뉴 적용
                 Box {
                     IconButton(onClick = { isMenuExpanded = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = "More", tint = Color.Black)
                     }
-
                     CustomPopupMenu(
                         expanded = isMenuExpanded,
                         onDismissRequest = { isMenuExpanded = false },
-                        offset = androidx.compose.ui.unit.DpOffset(x = 0.dp, y = 40.dp) // 버튼 아래로 위치 조정
+                        offset = androidx.compose.ui.unit.DpOffset(x = 0.dp, y = 40.dp)
                     ) {
                         CustomPopupMenuItem(
                             text = "편집",
-                            icon = Icons.Default.Edit, // 아이콘 추가 가능 (선택사항)
-                            onClick = {
-                                isEditMode = true
-                                isMenuExpanded = false
-                            }
+                            icon = Icons.Default.Edit,
+                            onClick = { isEditMode = true; isMenuExpanded = false }
                         )
-                        // 필요 시 추가 메뉴 아이템 (예: 설정, 삭제 등)
-                        // CustomPopupMenuItem(text = "삭제", color = Color.Red, ...)
                     }
                 }
             }
         },
-
-        // 하단바
         bottomBar = {
             if (isEditMode) {
                 EditBottomBar(
-                    // [1번 버튼: 선택/저장]
                     onSelectClick = {
-                        selectedId?.let { id ->
-                            // 1. [DB 저장] 실제 데이터 변경 (대표 제스처 설정)
-                            viewModel.setRepresentative(id)
-
-                            // 2. [UI 갱신] 편집 모드 끄기
+                        // 'Save' 버튼 클릭 시
+                        selectedPreset?.let { preset ->
+                            preset.id?.let { id -> viewModel.setRepresentative(id) }
                             isEditMode = false
-
-                            // 3. [상태 초기화] 선택된 ID 비우기
-                            selectedId = null
+                            selectedPreset = null
                         }
                     },
-                    // [2번 버튼: 취소]
-                    {
-                        // 취소 로직
-                    },
-                    // [3번 버튼: 삭제/닫기]
-                    {
-                        isEditMode = false
-                        selectedId = null
-                    }
+                    onRenameClick = { },
+                    onDeleteClick = { isEditMode = false; selectedPreset = null }
                 )
             } else {
-                MainBottomBar("gesture_home", {})
+                MainBottomBar(currentRoute = "gesture_home", onNavigate = { route ->
+                    if (route != "gesture_home") {
+                        navController.navigate(route) {
+                            popUpTo("gesture_home") { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                })
             }
         }
     ) { paddingValues ->
 
-        // 6. 그리드 컨텐츠
         Column(
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
+                .background(Color(0xFFF5F5F5))
         ) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                state = reorderState.gridState,
-                modifier = Modifier
-                    .reorderable(reorderState)
-                    .padding(horizontal = 16.dp)
-                    .fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(top = 0.dp, bottom = 16.dp)
-            ) {
-                items(localPresets, key = { it.id }) { item ->
-                    ReorderableItem(
-                        reorderableState = reorderState,
-                        key = item.id
-                    ) { isDragging ->
-                        val isSelected = (selectedId == item.id)
-                        val borderColor = if (isEditMode && isSelected) Color(0xFF7C4DFF) else Color.Transparent
+            if (uiPresets.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "등록된 제스처가 없습니다.\n+ 버튼을 눌러 추가해보세요!",
+                        color = Color.Gray,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+            } else {
+                LazyVerticalGrid(
+                    state = gridState,
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
+                ) {
+                    items(uiPresets, key = { it.name }) { item ->
+                        val count = serverPresets.count { it.name == item.name }
+                        val isSelected = (selectedPreset?.name == item.name)
+
+                        val isDragging = (uiPresets.indexOf(item) == draggingItemIndex)
+                        val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp)
+                        val scale by animateFloatAsState(if (isDragging) 1.05f else 1f)
+
+                        // 🔥 [핵심] 편집 모드일 때만 '꾹 눌러서 드래그' 감지
+                        val dragModifier = if (isEditMode) {
+                            Modifier.pointerInput(Unit) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        draggingItemIndex = uiPresets.indexOf(item)
+                                        draggingItemOffset = Offset.Zero
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        draggingItemOffset += dragAmount
+
+                                        val currentDraggingIndex = draggingItemIndex ?: return@detectDragGesturesAfterLongPress
+                                        val currentItem = gridState.layoutInfo.visibleItemsInfo.find { it.index == currentDraggingIndex } ?: return@detectDragGesturesAfterLongPress
+
+                                        val centerX = currentItem.offset.x + draggingItemOffset.x + currentItem.size.width / 2f
+                                        val centerY = currentItem.offset.y + draggingItemOffset.y + currentItem.size.height / 2f
+
+                                        val targetItem = gridState.layoutInfo.visibleItemsInfo.find { item ->
+                                            centerX.toInt() in item.offset.x..(item.offset.x + item.size.width) &&
+                                                    centerY.toInt() in item.offset.y..(item.offset.y + item.size.height)
+                                        }
+
+                                        if (targetItem != null && targetItem.index != currentDraggingIndex) {
+                                            moveItem(currentDraggingIndex, targetItem.index)
+                                            draggingItemIndex = targetItem.index
+                                            draggingItemOffset = Offset.Zero
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        draggingItemIndex = null
+                                        draggingItemOffset = Offset.Zero
+                                        // TODO: 뷰모델에 순서 저장 함수가 있다면 여기서 호출하세요.
+                                        // viewModel.onReorderFinished(uiPresets)
+                                    },
+                                    onDragCancel = {
+                                        draggingItemIndex = null
+                                        draggingItemOffset = Offset.Zero
+                                    }
+                                )
+                            }
+                        } else Modifier
 
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(140.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(Color.White)
-                                .border(2.dp, borderColor, RoundedCornerShape(24.dp))
-                                .combinedClickable(
-                                    onClick = {
-                                        if (isEditMode) {
-                                            selectedId = item.id
-                                        } else {
-                                            navController.navigate("detail/${item.name}")
-                                        }
-                                    },
-                                    onLongClick = {
-                                        if (!isEditMode) {
-                                            isEditMode = true
-                                            selectedId = item.id
-                                        }
+                                .graphicsLayer {
+                                    scaleX = scale
+                                    scaleY = scale
+                                    if (isDragging) {
+                                        translationX = draggingItemOffset.x
+                                        translationY = draggingItemOffset.y
                                     }
-                                )
-                                .padding(16.dp)
-                        ) {
-                            // [A] 상단 아이콘 (편집 모드 / 대표 설정)
-                            if (isEditMode) {
-                                Icon(
-                                    imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Outlined.Circle,
-                                    contentDescription = "Select",
-                                    tint = if (isSelected) Color(0xFF7C4DFF) else Color.Gray,
-                                    modifier = Modifier.align(Alignment.TopStart).size(24.dp)
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.UnfoldMore,
-                                    contentDescription = "Move",
-                                    tint = Color.Gray,
-                                    modifier = Modifier.align(Alignment.TopEnd).size(24.dp).then(Modifier.detectReorder(reorderState))
-                                )
-                            } else {
-                                if (item.isFavorite) {
-                                    Icon(
-                                        imageVector = Icons.Default.Star,
-                                        contentDescription = "Representative",
-                                        tint = Color(0xFF7C4DFF),
-                                        modifier = Modifier.align(Alignment.TopEnd)
-                                    )
                                 }
-                            }
-
-                            // [B] 중앙 텍스트 (프리셋 이름)
-                            Text(
-                                text = item.name,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
-                                ),
-                                modifier = Modifier.align(Alignment.CenterStart)
+                                .zIndex(if (isDragging) 1f else 0f)
+                                .shadow(elevation, RoundedCornerShape(24.dp))
+                                .animateItemPlacement()
+                        ) {
+                            val gestureItem = GestureItem(
+                                id = item.id?.hashCode() ?: 0,
+                                title = item.name,
+                                count = count,
+                                isFavorite = item.isRepresentative,
+                                isSelected = isSelected
                             )
 
-                            // [C] 하단 정보 (수정된 부분: 실시간 데이터 반영)
-                            Row(
-                                modifier = Modifier.align(Alignment.BottomStart),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                // 🔥 DB의 iconName 값에 따라 아이콘 결정
-                                val gestureIcon = when (item.iconName) {
-                                    "1" -> R.drawable.ic_menu_camera
-                                    "2" -> R.drawable.ic_menu_gallery
-                                    "3" -> R.drawable.ic_menu_manage
-                                    "4" -> R.drawable.ic_menu_send
-                                    else -> null
-                                }
-
-                                if (gestureIcon != null) {
-                                    Icon(
-                                        painter = painterResource(id = gestureIcon), // 임포트 필요: androidx.compose.ui.res.painterResource
-                                        contentDescription = null,
-                                        tint = Color(0xFF7C4DFF),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "제스처 설정됨",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.Black
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Default.WavingHand,
-                                        contentDescription = null,
-                                        tint = Color.Gray,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "미설정",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.Gray
-                                    )
-                                }
-                            }
+                            // 카드 호출
+                            GestureCard(
+                                item = gestureItem,
+                                isEditMode = isEditMode,
+                                onClick = {
+                                    if (isEditMode) {
+                                        // 편집 모드: 클릭 시 선택 토글 (이미 선택된 것 누르면 해제)
+                                        selectedPreset = if (isSelected) null else item
+                                    } else {
+                                        navController.navigate("detail/${item.name}")
+                                    }
+                                },
+                                // 🔥 [핵심] 편집 모드에서는 롱클릭 이벤트를 꺼야(null) 드래그 감지기가 작동함
+                                onLongClick = if (isEditMode) null else {
+                                    {
+                                        isEditMode = true
+                                        selectedPreset = null // 편집 모드 진입 시 자동 선택 안 함
+                                    }
+                                },
+                                onFavoriteClick = {
+                                    item.id?.let { id -> viewModel.setRepresentative(id) }
+                                },
+                                dragModifier = dragModifier // 카드 전체에 드래그 감지기 적용
+                            )
                         }
                     }
                 }

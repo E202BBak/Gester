@@ -11,33 +11,43 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface GestureDao {
-    // 1. 데이터 가져오기
+    // 1. 모든 데이터 가져오기 (순서대로)
     @Query("SELECT * FROM gesture_presets ORDER BY orderIndex ASC")
     fun getAllPresets(): Flow<List<GesturePreset>>
 
-    // 2. 데이터 넣기
+    // 2. 데이터 추가 (단건)
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPreset(preset: GesturePreset)
 
-    // 3. 순서 업데이트 (리스트 통째로 갱신)
+    // 🔥 [추가 1] 리스트 통째로 추가 (서버에서 받은 목록 저장용)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPresets(presets: List<GesturePreset>)
+
+    // 3. 순서 업데이트
     @Update
     suspend fun updatePresets(presets: List<GesturePreset>)
 
-    // 4. 모든 제스처의 별을 해제 (초기화)
+    // 🔥 [추가 2] 모든 데이터 삭제 (서버 목록으로 새로고침 할 때 사용)
+    @Query("DELETE FROM gesture_presets")
+    suspend fun clearAllPresets()
+
+    // 🔥 [추가 3] 특정 아이디 삭제 (삭제 기능용)
+    @Query("DELETE FROM gesture_presets WHERE id = :id")
+    suspend fun deletePresetById(id: Long)
+
+    // 4. 대표 제스처 설정 (Transaction)
     @Query("UPDATE gesture_presets SET isFavorite = 0")
     suspend fun clearAllFavorites()
 
-    // 5. 특정 제스처만 별 달기
     @Query("UPDATE gesture_presets SET isFavorite = 1 WHERE id = :id")
     suspend fun setFavorite(id: Long)
 
-    // 이 두 개를 묶어서 실행하는 Transaction 함수
     @Transaction
     suspend fun updateRepresentative(id: Long) {
         clearAllFavorites()
         setFavorite(id)
     }
 
-    @Query("UPDATE gesture_presets SET iconName = :gestureId WHERE name = :actionTitle")
-    suspend fun updateGestureForAction(actionTitle: String, gestureId: String)
+    @Query("UPDATE gesture_presets SET iconName = :iconName WHERE description = :actionTitle")
+    suspend fun updateGestureForAction(actionTitle: String, iconName: String)
 }
