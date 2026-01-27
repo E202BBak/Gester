@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.backend.backend.domain.mapping.mapper.MappingMapper">
+    <select id="findUserMappingList" resultType="com.backend.backend.domain.mapping.dto.MappingListResponse">
+        SELECT
+            m.mapping_id as presetId,
+            m.mapping_name as title,
+            m.is_active as isRepresentative,
+            COUNT(mi.mapping_item_id) AS gestureCount
+        FROM mappings m
+                 LEFT JOIN mapping_items mi ON mi.mapping_id = m.mapping_id
+        WHERE m.account_id = #{accountId}
+        GROUP BY m.mapping_id, m.mapping_name, m.is_active;
+    </select>
+
+
+
+
+
+</mapper>
