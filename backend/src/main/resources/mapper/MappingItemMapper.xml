@@ -8,7 +8,7 @@
         SELECT mapping_item_id, mapping_id, gesture_id, action_id
         FROM mapping_items
         WHERE mapping_id = #{mappingId}
-        ORDER BY created_at
+        ORDER BY mapping_item_id
     </select>
 
     <select id="findDetailByMappingId" resultType="com.backend.backend.domain.mapping.dto.MappingDetailItemResponse">
@@ -22,7 +22,7 @@
         LEFT JOIN actions a ON mi.action_id = a.action_id
         LEFT JOIN gestures g ON mi.gesture_id = g.gesture_id
         WHERE mi.mapping_id = #{mappingId}
-        ORDER BY mi.created_at
+        ORDER BY mi.mapping_item_id
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
