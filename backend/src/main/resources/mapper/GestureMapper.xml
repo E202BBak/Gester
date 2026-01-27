@@ -19,4 +19,8 @@
         );
     </select>
 
+    <select id="existsById" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM gestures WHERE gesture_id = #{gestureId})
+    </select>
+
 </mapper>

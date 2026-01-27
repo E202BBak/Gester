@@ -6,16 +6,14 @@
 <mapper namespace="com.backend.backend.domain.mapping.mapper.MappingMapper">
     <select id="findUserMappingList" resultType="com.backend.backend.domain.mapping.dto.MappingListResponse">
         SELECT
-            m.mapping_id AS presetId,
-            ROW_NUMBER() OVER (ORDER BY m.created_at) AS orderIndex,
-            m.mapping_name AS title,
-            m.is_active AS isRepresentative,
+            m.mapping_id as presetId,
+            m.mapping_name as title,
+            m.is_active as isRepresentative,
             COUNT(mi.mapping_item_id) AS gestureCount
         FROM mappings m
                  LEFT JOIN mapping_items mi ON mi.mapping_id = m.mapping_id
         WHERE m.account_id = #{accountId}
-        GROUP BY m.mapping_id, m.mapping_name, m.is_active, m.created_at
-        ORDER BY m.created_at;
+        GROUP BY m.mapping_id, m.mapping_name, m.is_active;
     </select>
 
     <select id="findById" resultMap="MappingResultMap">

@@ -8,6 +8,8 @@ import com.backend.backend.domain.mapping.dto.MappingDetailResponse;
 import com.backend.backend.domain.mapping.dto.MappingListResponse;
 import com.backend.backend.domain.mapping.entity.Mapping;
 import com.backend.backend.domain.mapping.entity.MappingItem;
+import com.backend.backend.domain.mapping.mapper.ActionMapper;
+import com.backend.backend.domain.mapping.mapper.GestureMapper;
 import com.backend.backend.domain.mapping.mapper.MappingItemMapper;
 import com.backend.backend.domain.mapping.mapper.MappingMapper;
 import com.backend.backend.domain.mapping.validator.MappingItemValidator;
@@ -25,6 +27,8 @@ import java.util.List;
 public class MappingService {
     private final MappingMapper mappingMapper;
     private final MappingItemMapper mappingItemMapper;
+    private final GestureMapper gestureMapper;
+    private final ActionMapper actionMapper;
     private final MappingItemValidator validator;
 
     public List<MappingListResponse> userMappingList(int accountId){
@@ -62,13 +66,33 @@ public class MappingService {
 
     @Transactional
     public MappingItem addMappingItem(Long mappingId, AddMappingItemRequest request) {
+        // 매핑셋 존재 여부 확인
         Mapping mapping = mappingMapper.findById(mappingId);
         if (mapping == null) {
-            throw new CustomException(ErrorCode.MAPPING_NOT_FOUND);
+            throw new CustomException(ErrorCode.SET_NOT_FOUND);
         }
 
+        // 필수 입력값 확인
         if (request.getActionId() == null || request.getGestureId() == null) {
             throw new CustomException(ErrorCode.MISSING_INPUT_VALUE);
+        }
+
+        // gesture/action 유효성 확인
+        if (!gestureMapper.existsById(request.getGestureId())) {
+            throw new CustomException(ErrorCode.MAPPING_INVALID);
+        }
+        if (!actionMapper.existsById(request.getActionId())) {
+            throw new CustomException(ErrorCode.MAPPING_INVALID);
+        }
+
+        // 중복 체크 - 같은 gesture가 이미 매핑에 존재하는지
+        if (mappingItemMapper.existsByMappingIdAndGestureId(mappingId, request.getGestureId())) {
+            throw new CustomException(ErrorCode.DUPLICATE_GESTURE);
+        }
+
+        // 중복 체크 - 같은 action이 이미 매핑에 존재하는지
+        if (mappingItemMapper.existsByMappingIdAndActionId(mappingId, request.getActionId())) {
+            throw new CustomException(ErrorCode.DUPLICATE_ACTION);
         }
 
         MappingItem item = MappingItem.builder()

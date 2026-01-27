@@ -20,6 +20,7 @@ public class RedisConfig {
 
     @Value("${redis.port}")
     private int port;
+    
     @Bean
     public RedisConnectionFactory redisConnectionFactory() {
         RedisStandaloneConfiguration redisConfig = new RedisStandaloneConfiguration(host, port);
