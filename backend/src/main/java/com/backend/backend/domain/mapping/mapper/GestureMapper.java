@@ -10,4 +10,6 @@ import java.util.List;
 public interface GestureMapper {
 
     List<GestureResponse> findNotUseMapping(@Param("mappingId")int mappingId);
+
+    boolean existsById(@Param("gestureId") Long gestureId);
 }
