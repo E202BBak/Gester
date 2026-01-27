@@ -54,11 +54,13 @@ public class MappingService {
 
 
     @Transactional
-    public Mapping createMapping(Long accountId, MappingCreateRequest request) {
+    public Mapping createMapping(HttpServletRequest userRequest, MappingCreateRequest request) {
         if (request.getTitle() == null || request.getTitle().isBlank()) {
             throw new CustomException(ErrorCode.MISSING_INPUT_VALUE);
         }
 
+        String accessToken = tokenUtil.resolveAccessToken(userRequest);
+        long accountId = Long.parseLong(tokenUtil.getClaims(accessToken).getSubject());
         Account account = Account.builder().id(accountId).build();//이거 빌더로 설정하지말고 ID는 MYBATIS SQL로 설정하기
         Mapping mapping = Mapping.builder()
                 .account(account)
