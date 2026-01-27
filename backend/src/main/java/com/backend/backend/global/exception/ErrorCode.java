@@ -10,6 +10,7 @@ public enum ErrorCode {
     INVALID_INPUT_VALUE(HttpStatus.BAD_REQUEST, "E400-001", "입력값이 올바르지 않습니다."),
     INVALID_TYPE_VALUE(HttpStatus.BAD_REQUEST, "E400-002", "입력 타입이 올바르지 않습니다."),
     MISSING_INPUT_VALUE(HttpStatus.BAD_REQUEST, "E400-003", "필수 입력값이 누락되었습니다."),
+    MAPPING_INVALID(HttpStatus.BAD_REQUEST, "E400-004", "허용되지 않은 gesture 또는 action이 포함되어 있습니다."),
 
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "E401-001", "인증이 필요합니다."),
     INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "E401-002", "유효하지 않은 토큰입니다."),
@@ -20,6 +21,7 @@ public enum ErrorCode {
     ACTION_NOT_FOUND(HttpStatus.NOT_FOUND, "E404-003", "기능을 찾을 수 없습니다."),
     MAPPING_NOT_FOUND(HttpStatus.NOT_FOUND, "E404-004", "매핑을 찾을 수 없습니다."),
     MAPPING_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "E404-005", "매핑 항목을 찾을 수 없습니다."),
+    SET_NOT_FOUND(HttpStatus.NOT_FOUND, "E404-006", "매핑셋을 찾을 수 없습니다."),
 
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "E405-001", "허용되지 않은 HTTP 메서드입니다."),
 
