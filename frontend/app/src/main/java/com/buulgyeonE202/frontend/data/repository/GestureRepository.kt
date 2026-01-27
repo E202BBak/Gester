@@ -1,8 +1,10 @@
 package com.buulgyeonE202.frontend.data.repository
 
 import android.util.Log
+import com.buulgyeonE202.frontend.data.api.CreatePresetResponse
 import com.buulgyeonE202.frontend.data.api.GestureService
-import com.buulgyeonE202.frontend.data.model.request.PresetSaveRequest
+import com.buulgyeonE202.frontend.data.api.MappingUpdateRequest
+import com.buulgyeonE202.frontend.data.model.request.auth.PresetSaveRequest
 import javax.inject.Inject
 
 class GestureRepository @Inject constructor(
@@ -10,7 +12,6 @@ class GestureRepository @Inject constructor(
 ) {
     /**
      * 1. [조회] 서버 API를 호출하여 프리셋 목록을 가져옵니다.
-     * 반환 타입을 UI에서 바로 사용하는 PresetSaveRequest로 변경하여 로직을 단순화합니다.
      */
     suspend fun getPresetsFromApi(): List<PresetSaveRequest> {
         return try {
@@ -20,10 +21,8 @@ class GestureRepository @Inject constructor(
                 serverList.map { dto ->
                     PresetSaveRequest(
                         id = dto.id.toString(),
-                        // 🔥 [수정] dto.title(서버의 명칭)을 name 필드에 넣음
                         name = dto.title ?: "이름 없음",
                         gestureId = dto.gestureId ?: "POINT",
-                        // 🔥 [수정] 서버에서 actionTitle을 안 보내주면 name을 대신 사용함
                         actionTitle = dto.actionTitle ?: dto.title ?: "",
                         actionDescription = dto.actionDescription ?: "",
                         isRepresentative = dto.isRepresentative
@@ -34,20 +33,38 @@ class GestureRepository @Inject constructor(
     }
 
     /**
-     * 2. [저장]
+     * 2. [생성] 프리셋 이름만 먼저 서버에 등록하고 mappingId를 받아옵니다. (Step 5)
      */
-    suspend fun savePreset(request: PresetSaveRequest): Boolean {
+    suspend fun createPreset(title: String): CreatePresetResponse? {
         return try {
-            val response = gestureService.savePreset(request)
+            val response = gestureService.createPreset(mapOf("title" to title))
+            if (response.isSuccessful) {
+                response.body()?.result
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            Log.e("GestureRepo", "프리셋 생성 실패: ${e.message}")
+            null
+        }
+    }
+
+    /**
+     * 3. [수정/등록] 특정 mappingId에 기능(action)과 제스처를 매핑합니다. (Step 7)
+     */
+    suspend fun updateMapping(mappingId: Int, actionId: Int, gestureId: Int): Boolean {
+        return try {
+            val request = MappingUpdateRequest(actionId = actionId, gestureId = gestureId)
+            val response = gestureService.updateMapping(mappingId, request)
             response.isSuccessful
         } catch (e: Exception) {
-            Log.e("GestureRepo", "저장 실패: ${e.message}")
+            Log.e("GestureRepo", "매핑 업데이트 실패: ${e.message}")
             false
         }
     }
 
     /**
-     * 3. [삭제]
+     * 4. [삭제]
      */
     suspend fun deletePreset(id: Long): Boolean {
         return try {
@@ -60,7 +77,7 @@ class GestureRepository @Inject constructor(
     }
 
     /**
-     * 4. [대표 설정]
+     * 5. [대표 설정]
      */
     suspend fun setRepresentative(id: String): Boolean {
         return try {

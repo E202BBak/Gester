@@ -14,24 +14,32 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel // ✅ 추가
 import com.buulgyeonE202.frontend.ui.component.PrimaryButton
+import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureViewModel // ✅ 추가
 
 @Composable
 fun GestureNameInputScreen(
     onBackClick: () -> Unit,
-    onNextClick: (String) -> Unit
+    // 🔥 [수정] String(이름)이 아니라 Int(매핑ID)를 반환하도록 변경
+    onNextClick: (Int) -> Unit,
+    // ✅ [추가] 뷰모델 주입
+    viewModel: GestureViewModel = hiltViewModel()
 ) {
     var presetName by remember { mutableStateOf("") }
-    val isButtonEnabled = presetName.isNotBlank()
 
-    // 팀원 디자인 시안의 배경색 반영
+    // 버튼 중복 클릭 방지용 상태
+    var isLoading by remember { mutableStateOf(false) }
+
+    val isButtonEnabled = presetName.isNotBlank() && !isLoading
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF2F2F2)) // 시안의 연회색 배경
+            .background(Color(0xFFF2F2F2))
             .statusBarsPadding()
     ) {
-        // 1. [디자인 요소] 중앙 거대 타이틀
+        // ... (상단 타이틀 및 UI 코드는 기존과 동일하므로 유지) ...
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -40,13 +48,12 @@ fun GestureNameInputScreen(
         ) {
             Text(
                 text = "새 프리셋 추가",
-                fontSize = 42.sp, // 시안의 강조된 크기
+                fontSize = 42.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.Black
             )
         }
 
-        // 2. [디자인 요소] 좌측 정렬된 뒤로가기 버튼과 입력창
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -63,16 +70,11 @@ fun GestureNameInputScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // [디자인 요소] 둥글고 그림자 느낌 없는 깔끔한 흰색 TextField
             TextField(
                 value = presetName,
                 onValueChange = { presetName = it },
                 placeholder = {
-                    Text(
-                        "프리셋 이름",
-                        color = Color(0xFFBCBCBC),
-                        fontSize = 18.sp
-                    )
+                    Text("프리셋 이름", color = Color(0xFFBCBCBC), fontSize = 18.sp)
                 },
                 singleLine = true,
                 colors = TextFieldDefaults.colors(
@@ -80,9 +82,9 @@ fun GestureNameInputScreen(
                     unfocusedContainerColor = Color.White,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
-                    cursorColor = Color(0xFF635BFF) // 버튼색과 통일
+                    cursorColor = Color(0xFF635BFF)
                 ),
-                shape = RoundedCornerShape(30.dp), // 시안의 둥근 캡슐 모양
+                shape = RoundedCornerShape(30.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp)
@@ -91,16 +93,25 @@ fun GestureNameInputScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // 3. [디자인 요소] 하단 여백을 둔 보라색 버튼
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 32.dp, vertical = 60.dp)
         ) {
             PrimaryButton(
-                text = "다음",
+                text = if (isLoading) "생성 중..." else "다음",
                 enabled = isButtonEnabled,
-                onClick = { onNextClick(presetName) },
+                onClick = {
+                    if (!isLoading) {
+                        isLoading = true
+                        // 🔥 [핵심 수정] 서버에 이름을 보내고 ID를 받아옵니다.
+                        viewModel.createInitialPreset(presetName) { mappingId ->
+                            isLoading = false
+                            // 받아온 ID(Int)를 사용하여 네비게이션 이동
+                            onNextClick(mappingId)
+                        }
+                    }
+                },
                 modifier = Modifier.fillMaxWidth()
             )
         }

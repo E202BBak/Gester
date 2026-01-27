@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 
 // 데이터 모델 (사용자님이 주신 뷰모델에 맞춤: PresetSaveRequest)
-import com.buulgyeonE202.frontend.data.model.request.PresetSaveRequest
+import com.buulgyeonE202.frontend.data.model.request.auth.PresetSaveRequest
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureItem
 
 // 뷰모델 (gesture 패키지)
@@ -266,10 +266,17 @@ fun GestureHomeScreen(
                                         // 편집 모드: 클릭 시 선택 토글 (이미 선택된 것 누르면 해제)
                                         selectedPreset = if (isSelected) null else item
                                     } else {
-                                        navController.navigate("detail/${item.name}")
+                                        // 새로운 경로 (ID 기반 이동)
+                                        // item.id가 String? 타입이므로 안전하게 처리
+                                        item.id?.let { id ->
+                                            navController.navigate("gesture_detail/$id")
+                                        } ?: run {
+                                            // ID가 없는 경우에 대한 예외 처리 (로그 등)
+                                            android.util.Log.e("Navigation", "Error: Preset ID is null")
+                                        }
                                     }
                                 },
-                                // 🔥 [핵심] 편집 모드에서는 롱클릭 이벤트를 꺼야(null) 드래그 감지기가 작동함
+                                // 편집 모드에서는 롱클릭 이벤트를 꺼야(null) 드래그 감지기가 작동함
                                 onLongClick = if (isEditMode) null else {
                                     {
                                         isEditMode = true

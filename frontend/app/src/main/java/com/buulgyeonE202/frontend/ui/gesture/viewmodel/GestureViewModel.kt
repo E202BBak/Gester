@@ -3,7 +3,7 @@ package com.buulgyeonE202.frontend.ui.gesture.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.buulgyeonE202.frontend.data.model.request.PresetSaveRequest
+import com.buulgyeonE202.frontend.data.model.request.auth.PresetSaveRequest
 import com.buulgyeonE202.frontend.data.repository.AuthRepository
 import com.buulgyeonE202.frontend.data.repository.GestureRepository
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureActionItem
@@ -21,71 +21,65 @@ class GestureViewModel @Inject constructor(
     private val authRepository: AuthRepository
 ) : ViewModel() {
 
-    // 1. [수정] getAllPresets() 대신 직접 상태를 관리하는 변수를 사용합니다.
     private val _serverPresets = MutableStateFlow<List<PresetSaveRequest>>(emptyList())
     val serverPresets: StateFlow<List<PresetSaveRequest>> = _serverPresets.asStateFlow()
 
-    // 2. 메타데이터 목록
     private val _actionList = MutableStateFlow<List<GestureActionItem>>(emptyList())
     val actionList: StateFlow<List<GestureActionItem>> = _actionList
 
     private val _gestureList = MutableStateFlow<List<GestureOption>>(emptyList())
     val gestureList: StateFlow<List<GestureOption>> = _gestureList
 
-    // 3. 초기 데이터 로드
+    // 현재 작업 중인 mappingId 상태 관리
+    private val _currentMappingId = MutableStateFlow<Int?>(null)
+    val currentMappingId = _currentMappingId.asStateFlow()
+
     fun loadInitialData() {
         fetchActions()
         fetchGestures()
         fetchUserPresets()
     }
 
-    /**
-     * 4. [수정] 서버 API(getPresetsFromApi)를 호출하여 직접 상태를 갱신합니다.
-     * 이제 "Unresolved reference: refreshPresets" 에러가 사라집니다.
-     */
-    fun fetchUserPresets() {
+    // 프리셋 이름만 먼저 생성하여 mappingId 획득
+    fun createInitialPreset(name: String, onSuccess: (Int) -> Unit) {
         viewModelScope.launch {
-            Log.d("GestureDEBUG", "🔄 서버 프리셋 목록 갱신 요청")
-            // 레포지토리에 있는 실제 함수인 getPresetsFromApi()를 호출합니다.
-            val result = repository.getPresetsFromApi()
-            _serverPresets.value = result // 가져온 결과로 화면 갱신
-        }
-    }
-
-    /**
-     * 5. [수정] 레포지토리의 savePreset(request) 규격에 맞춰 호출합니다.
-     */
-    fun updateGestureAssignment(
-        presetName: String,
-        actionTitle: String,
-        actionDescription: String,
-        gestureId: Int,
-        onSuccess: () -> Unit
-    ) {
-        viewModelScope.launch {
-            // 저장용 객체 생성
-            val request = PresetSaveRequest(
-                name = presetName,
-                actionTitle = actionTitle,
-                actionDescription = actionDescription,
-                gestureId = gestureId.toString()
-            )
-
-            // 레포지토리의 savePreset(request) 호출
-            val isSuccess = repository.savePreset(request)
-
-            if (isSuccess) {
-                Log.d("GestureDEBUG", "✅ 서버 저장 성공")
-                fetchUserPresets() // 목록 갱신
-                onSuccess()
+            val response = repository.createPreset(name)
+            if (response != null) {
+                _currentMappingId.value = response.mappingId
+                onSuccess(response.mappingId)
             } else {
-                Log.e("GestureDEBUG", "❌ 서버 저장 실패")
-                onSuccess()
+                Log.e("GestureDEBUG", "❌ 프리셋 생성 실패")
             }
         }
     }
 
-    // --- 메타데이터 조회 (기존 유지) ---
+    //상세 뷰에서 기능과 제스처를 최종 등록/수정 (PATCH)*/
+    fun registerMapping(mappingId: Int, actionId: Int, gestureId: Int, onComplete: () -> Unit) {
+        viewModelScope.launch {
+            // ✅ 수정: 레포지토리 함수가 직접 Boolean을 반환함
+            val isSuccess = repository.updateMapping(mappingId, actionId, gestureId)
+
+            if (isSuccess) {
+                Log.d("GestureDEBUG", "✅ 매핑 등록/수정 성공: ID $mappingId")
+                fetchUserPresets() // 서버 목록 갱신
+                onComplete()
+            } else {
+                Log.e("GestureDEBUG", "❌ 매핑 등록 실패")
+            }
+        }
+    }
+
+    /**
+     * 서버 프리셋 목록 갱신
+     */
+    fun fetchUserPresets() {
+        viewModelScope.launch {
+            val result = repository.getPresetsFromApi()
+            _serverPresets.value = result
+        }
+    }
+
+    // --- 메타데이터 조회 ---
     fun fetchActions() {
         viewModelScope.launch {
             val response = authRepository.getActions()
@@ -100,14 +94,12 @@ class GestureViewModel @Inject constructor(
         }
     }
 
-    // 대표 설정 (레포지토리 함수명 확인)
     fun setRepresentative(id: String) {
         viewModelScope.launch {
             if (repository.setRepresentative(id)) fetchUserPresets()
         }
     }
 
-    // 삭제 기능 (레포지토리 함수명 확인)
     fun deletePreset(id: Long) {
         viewModelScope.launch {
             if (repository.deletePreset(id)) fetchUserPresets()

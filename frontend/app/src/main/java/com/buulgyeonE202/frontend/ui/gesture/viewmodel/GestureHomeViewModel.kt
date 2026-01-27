@@ -3,7 +3,7 @@ package com.buulgyeonE202.frontend.ui.gesture.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.buulgyeonE202.frontend.data.model.request.PresetSaveRequest
+import com.buulgyeonE202.frontend.data.model.request.auth.PresetSaveRequest
 import com.buulgyeonE202.frontend.data.repository.AuthRepository
 import com.buulgyeonE202.frontend.data.repository.GestureRepository
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureActionItem
@@ -22,11 +22,10 @@ class GestureHomeViewModel @Inject constructor(
 ) : ViewModel() {
 
     // 1. 서버 프리셋 목록 상태 관리
-    // UI(HomeScreen, DetailScreen)에서 이 변수를 구독하여 화면을 그립니다.
     private val _serverPresets = MutableStateFlow<List<PresetSaveRequest>>(emptyList())
     val serverPresets: StateFlow<List<PresetSaveRequest>> = _serverPresets.asStateFlow()
 
-    // 2. 메타데이터 목록 (기능 선택 및 제스처 선택용)
+    // 2. 메타데이터 목록 (필요 시 사용, 홈 화면에서는 잘 안 쓰일 수 있음)
     private val _actionList = MutableStateFlow<List<GestureActionItem>>(emptyList())
     val actionList: StateFlow<List<GestureActionItem>> = _actionList
 
@@ -35,11 +34,10 @@ class GestureHomeViewModel @Inject constructor(
 
     /**
      * 초기 데이터 로드
-     * 화면 진입 시 필요한 모든 정보를 한 번에 불러옵니다.
      */
     fun loadInitialData() {
-        fetchActions()
-        fetchGestures()
+        fetchActions() // 필요 없으면 주석 처리 가능
+        fetchGestures() // 필요 없으면 주석 처리 가능
         fetchUserPresets()
     }
 
@@ -49,40 +47,13 @@ class GestureHomeViewModel @Inject constructor(
     fun fetchUserPresets() {
         viewModelScope.launch {
             Log.d("GestureDEBUG", "🔄 서버 프리셋 갱신 요청")
-            // Repository에서 API를 통해 데이터를 직접 가져옵니다.
             val presets = repository.getPresetsFromApi()
             _serverPresets.value = presets
         }
     }
 
-    /**
-     * 새로운 제스처 프리셋을 서버에 저장합니다.
-     */
-    fun savePreset(
-        presetName: String,
-        actionTitle: String,
-        actionDescription: String,
-        gestureId: String,
-        onSuccess: () -> Unit
-    ) {
-        viewModelScope.launch {
-            val request = PresetSaveRequest(
-                name = presetName,
-                actionTitle = actionTitle,
-                actionDescription = actionDescription,
-                gestureId = gestureId
-            )
-
-            val isSuccess = repository.savePreset(request)
-            if (isSuccess) {
-                Log.d("GestureDEBUG", "✅ 서버 저장 성공")
-                fetchUserPresets() // 저장 후 목록을 즉시 갱신하여 UI를 동기화합니다.
-                onSuccess()
-            } else {
-                Log.e("GestureDEBUG", "❌ 서버 저장 실패")
-            }
-        }
-    }
+    // 생성 로직은 GestureViewModel의 createInitialPreset()과
+    // registerMapping()으로 이동했습니다.
 
     /**
      * 서버에 등록된 기능(Action) 목록을 조회합니다.
