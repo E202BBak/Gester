@@ -33,10 +33,10 @@ public class MappingController {
 
     @PostMapping("/create")
     public ResponseEntity<MappingCreateResponse> createMapping(
-            @RequestHeader("X-Account-Id") Long accountId,//이거 헤더말고 request로 받아오기
+            HttpServletRequest userRequest,
             @RequestBody MappingCreateRequest request) {
 
-        Mapping mapping = mappingService.createMapping(accountId, request);
+        Mapping mapping = mappingService.createMapping(userRequest, request);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(MappingCreateResponse.success(mapping.getId()));
