@@ -8,7 +8,7 @@
         SELECT mapping_item_id, mapping_id, gesture_id, action_id
         FROM mapping_items
         WHERE mapping_id = #{mappingId}
-        ORDER BY created_at
+        ORDER BY mapping_item_id
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
@@ -29,6 +29,20 @@
         SET gesture_id = #{gestureId}, action_id = #{actionId}
         WHERE mapping_item_id = #{itemId}
     </update>
+
+    <select id="existsByMappingIdAndGestureId" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1 FROM mapping_items
+            WHERE mapping_id = #{mappingId} AND gesture_id = #{gestureId}
+        )
+    </select>
+
+    <select id="existsByMappingIdAndActionId" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1 FROM mapping_items
+            WHERE mapping_id = #{mappingId} AND action_id = #{actionId}
+        )
+    </select>
 
     <resultMap id="MappingItemResultMap" type="com.backend.backend.domain.mapping.entity.MappingItem">
         <id property="id" column="mapping_item_id"/>
