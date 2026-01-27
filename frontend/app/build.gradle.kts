@@ -29,23 +29,22 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        // 1. BASE_URL 설정 (기존)
+        val baseUrl = localProperties.getProperty("BASE_URL") ?: "http://10.0.2.2:8000/"
+        buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
+
+        // 2. 🔥 [추가] S3_BUCKET_NAME 설정
+        // local.properties에서 읽어오고, 없으면 빈 문자열("") 또는 기본값 사용
+        val s3BucketName = localProperties.getProperty("S3_BUCKET_NAME") ?: ""
+
+        // BuildConfig에 String 타입으로 심어주기 (따옴표 이스케이프 \" 주의)
+        buildConfigField("String", "S3_BUCKET_NAME", "\"$s3BucketName\"")
         // [AWS 키 설정] 따옴표(\") 처리 및 null 방지
         val awsAccessKey = localProperties.getProperty("AWS_ACCESS_KEY_ID") ?: ""
         val awsSecretKey = localProperties.getProperty("AWS_SECRET_ACCESS_KEY") ?: ""
 
         buildConfigField("String", "AWS_ACCESS_KEY_ID", "\"$awsAccessKey\"")
         buildConfigField("String", "AWS_SECRET_ACCESS_KEY", "\"$awsSecretKey\"")
-        buildConfigField("String", "BASE_URL", "\"${localProperties.getProperty("SERVER_URL")}\"")
-        buildConfigField("String", "AWS_REGION", "\"${localProperties.getProperty("AWS_REGION")}\"")
-        buildConfigField("String", "S3_BUCKET_NAME", "\"${localProperties.getProperty("S3_BUCKET_NAME")}\"")
-
-        // 26.01.26 백수연(AI) 관련 설정 추가
-        // 에뮬레이터(x86_64)에서도 MediaPipe가 잘 돌아가도록 지원 아키텍처를 명시합니다.
-        ndk {
-            abiFilters.add("armeabi-v7a")
-            abiFilters.add("arm64-v8a")
-            abiFilters.add("x86_64") // 에뮬레이터 필수
-        }
     }
 
     buildFeatures {
@@ -115,11 +114,8 @@ dependencies {
     // 4. Retrofit & Hilt
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
-    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
-
-    // 3. Hilt
-    implementation("com.google.dagger:hilt-android:2.55")
-    ksp("com.google.dagger:hilt-android-compiler:2.55")
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
 
     // 5. 드래그 앤 드롭 라이브러리
@@ -147,6 +143,5 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
 
-    // 26.01.26 백수연(AI) 관련 Compose와 LiveData를 이어주는 다리
-    implementation("androidx.compose.runtime:runtime-livedata:1.5.4")
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
 }

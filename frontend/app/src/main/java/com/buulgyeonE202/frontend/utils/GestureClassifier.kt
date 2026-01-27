@@ -8,14 +8,14 @@ import kotlin.math.*
 
 object GestureClassifier {
     /**
-     * 1. 젓가락 판정용: 두 포인트 사이의 유클리드 거리 계산 (_get_distance 대응)
+     * 1. 젓가락 판정용: 두 포인트 사이의 유클리드 거리 계산
      */
     fun getDistance(p1: NormalizedLandmark, p2: NormalizedLandmark): Float {
         return sqrt((p1.x() - p2.x()).toDouble().pow(2.0) + (p1.y() - p2.y()).toDouble().pow(2.0)).toFloat()
     }
 
     /**
-     * 2. 다이얼 판정용: 두 프레임 사이의 각도 차이 계산 (_calculate_angle_diff 대응)
+     * 2. 다이얼 판정용: 두 프레임 사이의 각도 차이 계산
      */
     fun calculateAngleDiff(startWrist: PointF, startTip: PointF, endWrist: PointF, endTip: PointF): Double {
         fun getAngle(wrist: PointF, tip: PointF): Double {

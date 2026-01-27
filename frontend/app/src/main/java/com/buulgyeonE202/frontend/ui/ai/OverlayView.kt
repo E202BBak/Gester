@@ -7,13 +7,15 @@ import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
 import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
-import kotlin.math.max
 
 class OverlayView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
     private var results: GestureRecognizerResult? = null
     private var linePaint = Paint()
     private var pointPaint = Paint()
+
+    // 전면 카메라 여부 (좌표 변환용)
+    private var isFrontCamera: Boolean = true
 
     init {
         initPaints()
@@ -32,10 +34,11 @@ class OverlayView(context: Context, attrs: AttributeSet?) : View(context, attrs)
     }
 
     /**
-     * 분석 결과를 받아 화면을 다시 그립니다.
+     * 분석 결과와 카메라 방향을 받아 화면을 다시 그립니다.
      */
-    fun setResults(gestureRecognizerResult: GestureRecognizerResult) {
+    fun setResults(gestureRecognizerResult: GestureRecognizerResult, frontCamera: Boolean = true) {
         results = gestureRecognizerResult
+        isFrontCamera = frontCamera
         invalidate() // onDraw()를 강제로 호출
     }
 
@@ -46,7 +49,9 @@ class OverlayView(context: Context, attrs: AttributeSet?) : View(context, attrs)
             for (landmarks in gestureRecognizerResult.landmarks()) {
                 // 1. 점 그리기 (21개 랜드마크)
                 for (landmark in landmarks) {
-                    val x = landmark.x() * width
+                    // 정규화된 좌표(0~1)를 뷰 크기에 맞게 변환
+                    // 전면 카메라: CameraX 프리뷰가 미러링되어 있으므로 x 좌표 뒤집기
+                    val x = if (isFrontCamera) (1f - landmark.x()) * width else landmark.x() * width
                     val y = landmark.y() * height
                     canvas.drawPoint(x, y, pointPaint)
                 }
@@ -66,9 +71,12 @@ class OverlayView(context: Context, attrs: AttributeSet?) : View(context, attrs)
                 for (connection in connections) {
                     val start = landmarks[connection.first]
                     val end = landmarks[connection.second]
+                    // 전면 카메라일 경우 x 좌표 뒤집기
+                    val startX = if (isFrontCamera) (1f - start.x()) * width else start.x() * width
+                    val endX = if (isFrontCamera) (1f - end.x()) * width else end.x() * width
                     canvas.drawLine(
-                        start.x() * width, start.y() * height,
-                        end.x() * width, end.y() * height,
+                        startX, start.y() * height,
+                        endX, end.y() * height,
                         linePaint
                     )
                 }

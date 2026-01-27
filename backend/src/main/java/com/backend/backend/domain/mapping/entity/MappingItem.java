@@ -14,5 +14,4 @@ public class MappingItem {
     private Mapping mapping;
     private Long gestureId;
     private Long actionId;
-    private Integer sortOrder;
 }
