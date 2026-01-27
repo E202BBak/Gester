@@ -28,7 +28,8 @@ public class MappingItemService {
         return deletedCount;
     }
 
-    public int changeMappingItem(int itemId, MappingItemUpdateRequest request){
+    public int changeMappingItem(MappingItemUpdateRequest request){
+        int itemId = request.getItemId().intValue();
         int mappingId = request.getMappingId().intValue();
         int gestureId = request.getGestureId().intValue();
         int actionId = request.getActionId().intValue();

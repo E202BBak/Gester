@@ -5,13 +5,59 @@ spring:
     password: "ssafy1234"
     driver-class-name: com.mysql.cj.jdbc.Driver
 
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: "galaxyaippt@gmail.com"
+    password: "eoeuezuplqwiikel"
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.backend.backend.domain.*.dto
   configuration:
     map-underscore-to-camel-case: true
 
+app:
+  auth:
+    mail:
+      from: "galaxyaippt@gmail.com"
+    otp:
+      length: 4
+      expire: 3m
+      verification-token-expire: 10m
+
+jwt:
+  token:
+    secret: your-secret-key-must-be-at-least-256-bits-long-for-hs256-algorithm
+    access-expiration: 3600000
+    refresh-expiration: 86400000
 logging:
   level:
     com.backend.backend: DEBUG
     org.mybatis: DEBUG
+    # HTTP 요청 처리 중 발생하는 예외 로그를 ERROR 단계일 때만 표시 (WARN, INFO 숨김)
+    org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver: ERROR
+    org.springframework.web.servlet.handler.AbstractHandlerExceptionResolver: ERROR
+    # JSON 파싱 에러 로그 숨김
+    com.fasterxml.jackson: ERROR
+
+redis:
+  host: localhost
+  port: 6379
+  password:
+  lettuce:
+    pool:
+      max-active: 8
+      max-idle: 8
+      min-idle: 0
+      max-wait: 60s

@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class MappingItemUpdateRequest {
+    private Long itemId;
     private Long mappingId;
     private Long gestureId;
     private Long actionId;
