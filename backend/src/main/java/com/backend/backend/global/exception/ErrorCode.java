@@ -18,6 +18,7 @@ public enum ErrorCode {
     AUTH_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "AUTH_UNAUTHORIZED", "액세스 토큰이 유효하지 않습니다."),
 
     AUTH_FORBIDDEN(HttpStatus.FORBIDDEN, "AUTH_FORBIDDEN", "해당 매핑셋을 수정할 권한이 없습니다."),
+    DELETE_FORBIDDEN(HttpStatus.FORBIDDEN, "E403-001", "해당 매핑셋을 삭제할 권한이 없습니다."),
 
     ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "E404-001", "계정을 찾을 수 없습니다."),
     GESTURE_NOT_FOUND(HttpStatus.NOT_FOUND, "E404-002", "제스처를 찾을 수 없습니다."),
@@ -39,6 +40,10 @@ public enum ErrorCode {
     // 404
     MAPPING_PRESET_NOT_FOUND(HttpStatus.NOT_FOUND, "MAPPING_PRESET_NOT_FOUND", "존재하지 않는 매핑셋입니다."),
     MAPPING_SET_NOT_FOUND(HttpStatus.NOT_FOUND, "MAPPING_SET_NOT_FOUND", "존재하지 않는 매핑셋입니다."),
+    MAPPING_DELETE_NOT_FOUND(HttpStatus.NOT_FOUND, "E404-001", "존재하지 않는 매핑셋입니다."),
+
+    // 409 - delete
+    CANNOT_DELETE_ACTIVE_MAPPING(HttpStatus.CONFLICT, "E409-002", "대표 매핑셋은 삭제할 수 없습니다."),
 
     // 400
     INVALID_MAPPING_SET_NAME(HttpStatus.BAD_REQUEST, "COMMON400", "매핑셋 이름은 1자 이상 30자 이하로 입력해야 합니다."),
