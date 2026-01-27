@@ -23,4 +23,8 @@ public interface MappingMapper {
     int deactivateAllByAccountId(@Param("accountId") Long accountId);
 
     Mapping findActiveByAccountId(@Param("accountId") Long accountId);
+
+    boolean existsByAccountIdAndName(@Param("accountId") Long accountId, @Param("name") String name);
+
+    int updateName(@Param("id") Long id, @Param("name") String name);
 }
