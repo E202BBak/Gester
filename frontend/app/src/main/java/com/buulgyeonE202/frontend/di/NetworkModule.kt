@@ -26,12 +26,21 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(tokenManager: TokenManager): OkHttpClient {
+
+        // [1] 로그를 찍어주는 '인터셉터'
+        val logging = okhttp3.logging.HttpLoggingInterceptor().apply {
+            // Level.BODY로 설정하면 주고받는 모든 데이터(JSON)를 다 보여줍니다.
+            level = okhttp3.logging.HttpLoggingInterceptor.Level.BODY
+        }
+
         return OkHttpClient.Builder()
+            .addInterceptor(logging)
             .addInterceptor { chain ->
+
                 val request = chain.request()
                 val path = request.url.encodedPath
 
-                // 로그인, 회원가입, 인증번호 관련 요청일 때는 토큰을 붙이지 않음
+                // 로그인/회원가입 등은 토큰 없이 진행
                 if (path.contains("/auth/")) {
                     return@addInterceptor chain.proceed(request)
                 }
