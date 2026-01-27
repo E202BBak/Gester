@@ -48,15 +48,15 @@ class AuthViewModel @Inject constructor(
                 val response = repository.login(email, pw)
 
                 if (response.isSuccessful) {
-                    // 🔥 [수정 포인트] 포장지(Wrapper)를 먼저 받아서 확인
-                    val wrapper = response.body()
-                    val tokens = wrapper?.result // 진짜 토큰 데이터는 result 안에 있음!
+                    val loginData = response.body()
 
-                    if (tokens != null) {
-                        Log.d("LOGIN", "성공! AccessToken: ${tokens.accessToken}")
+                    if (loginData != null) {
+                        Log.d("LOGIN", "성공! AccessToken: ${loginData.accessToken}")
 
-                        // ✅ [추가] 토큰을 기기에 영구 저장 (이게 있어야 자동 로그인 됨)
-                        tokenManager.saveTokens(tokens.accessToken, tokens.refreshToken)
+                        val refreshToken = loginData.refreshToken
+
+                        // ✅ 토큰 저장
+                        tokenManager.saveTokens(loginData.accessToken, refreshToken)
 
                         _loginState.value = "SUCCESS"
                     } else {
@@ -67,7 +67,7 @@ class AuthViewModel @Inject constructor(
                 } else {
                     Log.e("LOGIN", "실패: ${response.code()}")
                     _loginState.value = "ERROR"
-                    _loginError.value = "이메일 또는 비밀번호가 올바르지 않습니다."
+                    _loginError.value = "로그인 실패 (코드를 확인해주세요)"
                 }
             } catch (e: Exception) {
                 Log.e("LOGIN", "에러 발생: ${e.message}")

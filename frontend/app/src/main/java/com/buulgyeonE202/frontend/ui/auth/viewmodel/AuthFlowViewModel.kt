@@ -64,6 +64,7 @@ class AuthFlowViewModel @Inject constructor(
 
             // 1️⃣ [이메일 단계]
             AuthStep.EMAIL -> {
+                // 1. 이메일 유효성 검사
                 if (currentState.email.isBlank()) {
                     _uiState.update { it.copy(emailError = "이메일을 입력해주세요.") }
                     return
@@ -76,30 +77,43 @@ class AuthFlowViewModel @Inject constructor(
 
                 viewModelScope.launch {
                     try {
-                        val response = repository.sendCode(currentState.email)
+                        // 1. 중복 확인 요청
+                        val checkResponse = repository.checkEmailDuplicate(currentState.email)
 
-                        if (response.isSuccessful) {
-                            _uiState.update {
-                                it.copy(
-                                    step = AuthStep.CODE,
-                                    code = "",
-                                    secondsLeft = 180,
-                                    codeError = null,
-                                    emailError = null
-                                )
+                        if (checkResponse.isSuccessful) {
+                            // 내용(isDuplicate)을 확인
+                            val result = checkResponse.body()
+                            val isDuplicate = result?.isDuplicate == true
+
+                            if (isDuplicate) {
+                                // 중복이면 여기서 멈춤
+                                _uiState.update { it.copy(emailError = "이미 가입된 이메일입니다.") }
+                            } else {
+                                // 중복이 아닐 때만(false) -> 인증번호 발송 진행
+                                val sendResponse = repository.sendCode(currentState.email)
+
+                                if (sendResponse.isSuccessful) {
+                                    _uiState.update {
+                                        it.copy(
+                                            step = AuthStep.CODE,
+                                            code = "",
+                                            secondsLeft = 180,
+                                            codeError = null,
+                                            emailError = null
+                                        )
+                                    }
+                                    startTimer()
+                                } else {
+                                    _uiState.update { it.copy(emailError = "인증번호 발송 실패") }
+                                }
                             }
-                            startTimer()
                         } else {
-                            val msg = when(response.code()) {
-                                409 -> "이미 가입된 이메일입니다."
-                                400 -> "잘못된 요청입니다."
-                                else -> "오류가 발생했습니다. (잠시 후 다시 시도해주세요)"
-                            }
-                            _uiState.update { it.copy(emailError = msg) }
+                            // HTTP 에러 (4xx, 5xx)
+                            _uiState.update { it.copy(emailError = "서버 오류: ${checkResponse.code()}") }
                         }
                     } catch (e: Exception) {
                         e.printStackTrace()
-                        _uiState.update { it.copy(emailError = "네트워크 연결을 확인해주세요.") }
+                        _uiState.update { it.copy(emailError = "네트워크 오류") }
                     }
                 }
             }
@@ -117,7 +131,20 @@ class AuthFlowViewModel @Inject constructor(
 
                         if (response.isSuccessful) {
                             stopTimer()
-                            _uiState.update { it.copy(step = AuthStep.PASSWORD, codeError = null) }
+
+                            // 🔥 [수정] 이제 verificationToken을 직접 꺼낼 수 있습니다!
+                            val token = response.body()?.verificationToken ?: ""
+
+                            // 로그로 토큰이 잘 들어왔는지 확인해보세요
+                            android.util.Log.d("AuthCheck", "받은 토큰: $token")
+
+                            _uiState.update {
+                                it.copy(
+                                    step = AuthStep.PASSWORD,
+                                    codeError = null,
+                                    verificationToken = token // ✅ 꽉 찬 토큰 저장 완료
+                                )
+                            }
                         } else {
                             _uiState.update { it.copy(codeError = "인증번호가 일치하지 않습니다.") }
                         }
@@ -127,7 +154,7 @@ class AuthFlowViewModel @Inject constructor(
                 }
             }
 
-            // 3️⃣ [비밀번호 단계] (로그인 후 포장지 까는 로직 적용됨)
+            // 3️⃣ [비밀번호 단계]
             AuthStep.PASSWORD -> {
                 if (currentState.password.length < 8) {
                     _uiState.update { it.copy(passwordError = "비밀번호는 8자 이상이어야 합니다.") }
@@ -143,22 +170,28 @@ class AuthFlowViewModel @Inject constructor(
 
                 viewModelScope.launch {
                     try {
-                        // 1. 회원가입 요청
-                        val signupResponse = repository.signup(currentState.email, currentState.password)
+                        // 🔥 [수정 2] 회원가입 요청 시 저장해둔 토큰(verificationToken)을 함께 전송
+                        // (repository.signup 함수 인자에 verificationToken 추가 필요)
+                        val signupResponse = repository.signup(
+                            email = currentState.email,
+                            password = currentState.password,
+                            verificationToken = currentState.verificationToken // ✅ 함께 전송
+                        )
 
                         if (signupResponse.isSuccessful) {
                             // 2. 가입 성공 시 -> 바로 로그인 시도! (자동 로그인)
                             val loginResponse = repository.login(currentState.email, currentState.password)
 
                             if (loginResponse.isSuccessful) {
-                                // 🔥 [핵심 수정] Wrapper(포장지)를 먼저 받고 -> 내용물(result)을 꺼냅니다.
-                                val wrapper = loginResponse.body()
-                                val tokenData = wrapper?.result
+                                // 🔥 [수정] 이제 wrapper(.result) 없이 바로 데이터가 들어있습니다.
+                                val loginData = loginResponse.body()
 
-                                // 3. 토큰이 있으면 기기에 저장!
-                                if (tokenData != null) {
-                                    tokenManager.saveTokens(tokenData.accessToken, tokenData.refreshToken)
-                                    println("💾 토큰 저장 완료: ${tokenData.accessToken}")
+                                if (loginData != null) {
+                                    // refreshToken이 없으면 빈 문자열("")로 처리
+                                    val refreshToken = loginData.refreshToken ?: ""
+
+                                    // 토큰 저장
+                                    tokenManager.saveTokens(loginData.accessToken, refreshToken)
 
                                     // 4. 홈 화면 이동 신호
                                     _uiState.update {

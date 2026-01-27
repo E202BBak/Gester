@@ -16,6 +16,9 @@ data class AuthFlowUiState(
     val secondsLeft: Int = 180,          // 타이머
     val codeError: String? = null,       // 인증번호 에러 메시지
 
+    // 서버에서 받은 인증 토큰을 임시 저장할 변수
+    val verificationToken: String? = null,
+
     val password: String = "",           // 비밀번호 입력값
     val passwordConfirm: String = "",    // 비밀번호 확인 입력값
     val passwordError: String? = null,   // 비밀번호 에러 메시지

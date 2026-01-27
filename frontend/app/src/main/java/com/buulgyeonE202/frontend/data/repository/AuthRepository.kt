@@ -1,9 +1,15 @@
 package com.buulgyeonE202.frontend.data.repository
 
 import com.buulgyeonE202.frontend.data.api.AuthService
-import com.buulgyeonE202.frontend.data.model.request.*
+import com.buulgyeonE202.frontend.data.model.request.auth.EmailRequest
+import com.buulgyeonE202.frontend.data.model.request.auth.EmailVerifyRequest
+import com.buulgyeonE202.frontend.data.model.request.auth.LoginRequest
+import com.buulgyeonE202.frontend.data.model.request.auth.PresetSaveRequest
+import com.buulgyeonE202.frontend.data.model.request.auth.SignupRequest
+import com.buulgyeonE202.frontend.data.model.response.auth.CheckEmailResponse
 import com.buulgyeonE202.frontend.data.model.response.CommonResponse
-import com.buulgyeonE202.frontend.data.model.response.LoginResponse
+import com.buulgyeonE202.frontend.data.model.response.auth.LoginResponse
+import com.buulgyeonE202.frontend.data.model.response.auth.VerifyResponse
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureActionItem
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureOption
 import retrofit2.Response
@@ -14,8 +20,13 @@ import javax.inject.Singleton
 class AuthRepository @Inject constructor(
     private val authService: AuthService
 ) {
+    // 0. 이메일 중복 체크
+    suspend fun checkEmailDuplicate(email: String): Response<CheckEmailResponse> {
+        return authService.checkEmailDuplicate(EmailRequest(email))
+    }
+
     // 1. 로그인
-    suspend fun login(email: String, password: String): Response<CommonResponse<LoginResponse>> {
+    suspend fun login(email: String, password: String): Response<LoginResponse> {
         return authService.login(LoginRequest(email, password))
     }
 
@@ -40,18 +51,24 @@ class AuthRepository @Inject constructor(
         )
     }
 
-    // 5. 인증코드 발송
+    // 5. [수정] 인증코드 발송 (OTP 파라미터 삭제! 이메일만 보냄)
     suspend fun sendCode(email: String): Response<Unit> {
+        // EmailRequest에 email만 담아서 보냄 (서버가 알아서 생성함)
         return authService.sendCode(EmailRequest(email))
     }
 
     // 6. 인증코드 검증
-    suspend fun verifyCode(email: String, code: String): Response<Unit> {
-        return authService.verifyCode(EmailVerifyRequest(email, code))
+    suspend fun verifyCode(email: String, code: String): Response<VerifyResponse> {
+        // request 변수명은 otp로 유지 (이전 단계에서 수정한 대로)
+        return authService.verifyCode(EmailVerifyRequest(email, otp = code))
     }
 
-    // 7. 회원가입
-    suspend fun signup(email: String, pw: String): Response<Unit> {
-        return authService.signup(SignupRequest(email, pw))
+    /**
+     * 7. [수정] 회원가입
+     * - verificationToken 파라미터 추가
+     * - SignupRequest 객체에도 토큰을 담아서 전송
+     */
+    suspend fun signup(email: String, password: String, verificationToken: String?): Response<Unit> {
+        return authService.signup(SignupRequest(email, password, verificationToken))
     }
 }
