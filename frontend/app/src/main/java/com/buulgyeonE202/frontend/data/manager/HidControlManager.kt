@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
-
 @Singleton
 class HidControlManager @Inject constructor(
     @ApplicationContext private val context: Context
@@ -92,6 +91,23 @@ class HidControlManager @Inject constructor(
         hidDevice?.sendReport(device, 0, byteArrayOf(modifier, 0, keyCode, 0, 0, 0, 0, 0))
         hidDevice?.sendReport(device, 0, byteArrayOf(0, 0, 0, 0, 0, 0, 0, 0))
     }
+
+    fun sendKeys(keyCodes: List<Byte>, modifier: Byte = 0) {
+        val device = connectedDevice ?: return
+
+        // 최대 6개 키까지 지원
+        val report = ByteArray(8)
+        report[0] = modifier  // Shift, Ctrl 등
+        report[1] = 0         // 예약
+
+        keyCodes.take(6).forEachIndexed { index, keyCode ->
+            report[2 + index] = keyCode
+        }
+
+        hidDevice?.sendReport(device, 0, report)
+        hidDevice?.sendReport(device, 0, ByteArray(8))  // 키 릴리즈
+    }
+
 
     // ★ [추가] 앱 꺼질 때 원래 이름 복구하는 함수
     @SuppressLint("MissingPermission")

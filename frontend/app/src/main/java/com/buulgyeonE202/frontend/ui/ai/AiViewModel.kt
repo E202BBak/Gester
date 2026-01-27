@@ -29,10 +29,13 @@ import kotlin.collections.ArrayDeque
 // 데이터 송신용
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import com.buulgyeonE202.frontend.data.manager.HidControlManager
+
+
 
 @HiltViewModel
 class AiViewModel @Inject constructor(
-    private val bluetoothManager: BluetoothManager
+    private val hidControlManager: HidControlManager
 ) : ViewModel() {
 
     // 제스처 판정 임계값
@@ -70,7 +73,7 @@ class AiViewModel @Inject constructor(
 
             // 기하학 분석
             val finalActionId = processHybridLogic(smoothedGesture, landmarks)
-
+            sendToReceiver(finalActionId)
             Log.d("AiViewModel", "Final Action Sent: $finalActionId")
         }
     }
@@ -137,15 +140,22 @@ class AiViewModel @Inject constructor(
             ?.key ?: "None"
     }
 
+    val gestureToKeyCode = mapOf(
+            "ID_THUMB_UP"              to 0x1E.toByte(),
+            "ID_VICTORY"               to 0x1F.toByte(),
+            "ID_CHOPSTICKS_HORIZONTAL" to 0x20.toByte(),
+            "ID_CHOPSTICKS_VERTICAL"   to 0x21.toByte(),
+            "ID_DIAL_TURN"             to 0x22.toByte(),
+    )//추후 연결 로직바뀔예정이다 : message값 -> 키보드 바이트값으로
+
     // 블루투스 통신용
     private fun sendToReceiver(message: String) {
-        // 1. 코루틴을 열어서 비동기 작업 시작
-        viewModelScope.launch {
-            // 2. 블루투스 연결 상태 확인
-            if (bluetoothManager.isConnected) {
-                // 3. suspend 함수인 sendAction 호출
-                bluetoothManager.sendAction(message) // sendMessage -> sendAction 변경
-            }
+        if (!hidControlManager.connectionState.value) {
+            Log.d("AiViewModel", "HID 연결 안됨")
+            return
         }
+
+        val keyCode = gestureToKeyCode[message] ?: return
+        hidControlManager.sendKey(keyCode)
     }
 }
