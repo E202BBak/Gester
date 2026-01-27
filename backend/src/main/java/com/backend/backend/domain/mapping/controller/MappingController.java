@@ -1,18 +1,19 @@
 package com.backend.backend.domain.mapping.controller;
 
-import com.backend.backend.domain.mapping.dto.AddMappingItemRequest;
-import com.backend.backend.domain.mapping.dto.AddMappingItemResponse;
-import com.backend.backend.domain.mapping.dto.ApiResponse;
-import com.backend.backend.domain.mapping.dto.MappingCreateRequest;
-import com.backend.backend.domain.mapping.dto.MappingCreateResponse;
-import com.backend.backend.domain.mapping.dto.MappingDetailResponse;
+import com.backend.backend.domain.mapping.dto.*;
 import com.backend.backend.domain.mapping.entity.Mapping;
 import com.backend.backend.domain.mapping.entity.MappingItem;
+import com.backend.backend.domain.mapping.service.ActionService;
+import com.backend.backend.domain.mapping.service.GestureService;
+import com.backend.backend.domain.mapping.service.MappingItemService;
 import com.backend.backend.domain.mapping.service.MappingService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/v1/mappings")
@@ -20,6 +21,9 @@ import org.springframework.web.bind.annotation.*;
 public class MappingController {
 
     private final MappingService mappingService;
+    private final MappingItemService mappingItemService;
+    private final GestureService gestureService;
+    private final ActionService actionService;
 
     @PostMapping("/create")
     public ResponseEntity<MappingCreateResponse> createMapping(
@@ -55,5 +59,32 @@ public class MappingController {
                 .message("매핑셋 상세 조회 성공")
                 .data(detail)
                 .build());
+    }
+
+    @GetMapping("/active")
+    public ResponseEntity<List<MappingListResponse>> useMapping(HttpServletRequest request){
+        List<MappingListResponse> mappingListResponses = mappingService.userMappingList(request);
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(mappingListResponses);
+    }
+
+    @PatchMapping("/meta/actions")
+    public ResponseEntity<String> changeMapping(@RequestBody MappingItemUpdateRequest request){
+        int mappingListResponses = mappingItemService.changeMappingItem(request);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body("수정 성공");
+    }
+
+    @GetMapping("/active/gestures/{mappingId}")
+    public ResponseEntity<List<GestureResponse>> useGesture(@PathVariable Long mappingId){
+        List<GestureResponse> notUseGesture = gestureService.findNotUseGesture(mappingId.intValue());
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(notUseGesture);
+    }
+
+    @GetMapping("/meta/actions/{mappingId}")
+    public ResponseEntity<List<ActionResponse>> useAction(@PathVariable Long mappingId){
+        List<ActionResponse> notUseAction = actionService.findNotUseAction(mappingId.intValue());
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(notUseAction);
     }
 }

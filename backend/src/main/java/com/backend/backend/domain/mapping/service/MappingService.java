@@ -13,8 +13,10 @@ import com.backend.backend.domain.mapping.mapper.GestureMapper;
 import com.backend.backend.domain.mapping.mapper.MappingItemMapper;
 import com.backend.backend.domain.mapping.mapper.MappingMapper;
 import com.backend.backend.domain.mapping.validator.MappingItemValidator;
+import com.backend.backend.global.config.JwtTokenUtil;
 import com.backend.backend.global.exception.CustomException;
 import com.backend.backend.global.exception.ErrorCode;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,8 +32,12 @@ public class MappingService {
     private final GestureMapper gestureMapper;
     private final ActionMapper actionMapper;
     private final MappingItemValidator validator;
+    private final JwtTokenUtil tokenUtil;
 
-    public List<MappingListResponse> userMappingList(int accountId){
+    public List<MappingListResponse> userMappingList(HttpServletRequest request){
+        String accessToken = tokenUtil.resolveAccessToken(request);
+        int accountId = Integer.parseInt(tokenUtil.getClaims(accessToken).getSubject());
+
         validator.validatePositiveId(accountId);
 
         List<MappingListResponse> mappingList = mappingMapper.findUserMappingList(accountId);
@@ -42,6 +48,7 @@ public class MappingService {
 
         return mappingList;
     }
+
 
     @Transactional
     public Mapping createMapping(Long accountId, MappingCreateRequest request) {
