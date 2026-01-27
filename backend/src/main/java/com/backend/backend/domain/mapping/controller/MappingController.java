@@ -1,6 +1,4 @@
 package com.backend.backend.domain.mapping.controller;
-
-<<<<<<< backend/src/main/java/com/backend/backend/domain/mapping/controller/MappingController.java
 import com.backend.backend.domain.mapping.dto.AddMappingItemRequest;
 import com.backend.backend.domain.mapping.dto.AddMappingItemResponse;
 import com.backend.backend.domain.mapping.dto.ApiResponse;
@@ -81,6 +79,7 @@ public class MappingController {
                 .message("대표 매핑셋 적용 성공")
                 .data(response)
                 .build());
+    }
 
     @GetMapping("/active")
     public ResponseEntity<List<MappingListResponse>> useMapping(HttpServletRequest request){
