@@ -30,6 +30,11 @@ import kotlin.collections.ArrayDeque
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 
+// 트래킹용
+import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
+import kotlin.math.pow
+import kotlin.math.sqrt
+
 @HiltViewModel
 class AiViewModel @Inject constructor(
     private val bluetoothManager: BluetoothManager
@@ -39,6 +44,13 @@ class AiViewModel @Inject constructor(
     private val frameLen = 5
     private val angleThreshold = 30.0
     private val distThreshold = 0.05f
+
+    // 트래킹용
+    private var prevTime: Long = 0
+    // 이전 좌표 저장용 (e:눈, s:어깨, t:몸통)
+    private val prevCoords = mutableMapOf<String, Pair<Float, Float>?>("e" to null, "s" to null, "t" to null)
+    // 현재 속도 저장용
+    private val speeds = mutableMapOf<String, Float>("e" to 0f, "s" to 0f, "t" to 0f)
 
     // 디버깅 및 로그용 LiveData
     private val _gestureLog = MutableLiveData<String>()
@@ -50,6 +62,120 @@ class AiViewModel @Inject constructor(
     // 2. 좌표 버퍼(각도 계산용)
     private val coordinateBuffer = ArrayDeque<Pair<PointF, PointF>>(frameLen)
     private var lastSentGesture = ""
+
+    /**
+     * Pose Tracking 결과 처리 함수
+     * Python 코드의 while 루프 내부 로직에 해당
+     */
+    fun onPoseDetected(result: PoseLandmarkerResult, width: Int, height: Int) {
+        val landmarks = result.landmarks().firstOrNull() ?: return
+
+        val currTime = System.currentTimeMillis()
+        // 첫 프레임이거나 시간차가 0이면 dt를 0.033(30fps 기준) 정도로 가정하거나 계산 스킵
+        val dt = if (prevTime == 0L) 0.033f else (currTime - prevTime) / 1000f // ms -> sec 변환
+        prevTime = currTime
+
+        // 1. 부위별 인덱스 설정 (Python 코드와 동일)
+        val partsConfig = mapOf(
+            "e" to listOf(2, 5),          // Eyes
+            "s" to listOf(11, 12),        // Shoulders
+            "t" to listOf(11, 12, 23, 24) // Torso
+        )
+
+        val currentPixels = mutableMapOf<String, Pair<Float, Float>?>()
+
+        // 2. 각 부위별 중심점 및 속도 계산
+        for ((key, indices) in partsConfig) {
+            // 중심점 계산 (가시성 체크 포함)
+            val center = calculateCenterAll(landmarks, indices)
+
+            if (center != null) {
+                // 정규화 좌표(0~1)를 픽셀 좌표로 변환
+                val px = center.first * width
+                val py = center.second * height
+                currentPixels[key] = Pair(px, py)
+
+                // 속도 계산
+                speeds[key] = calculateSpeed(prevCoords[key], Pair(px, py), dt)
+                prevCoords[key] = Pair(px, py)
+            } else {
+                currentPixels[key] = null
+                speeds[key] = 0f
+                prevCoords[key] = null
+            }
+        }
+
+        // 3. 방향 판정 로직
+        // 유효한 X 좌표들만 모음
+        val validXCoords = currentPixels.values.filterNotNull().map { it.first }
+        var direction = "CENTER"
+
+        val w1_3 = width / 3.0
+        val w2_3 = (width * 2) / 3.0
+
+        if (validXCoords.isNotEmpty()) {
+            // Python 로직: x < w/3 이면 RIGHT (카메라 반전 고려된 로직 추정)
+            if (validXCoords.any { it < w1_3 }) {
+                direction = "RIGHT"
+            } else if (validXCoords.any { it > w2_3 }) {
+                direction = "LEFT"
+            }
+        }
+
+        // 4. 블루투스 전송 (CENTER가 아닐 때만)
+        if (direction != "CENTER") {
+            val jsonOutput = buildJsonString(direction, currentPixels, speeds)
+            sendToReceiver(jsonOutput) // 기존 sendToReceiver 재활용
+        }
+    }
+
+    // [수연] Python의 calculate_center_all 이식
+    private fun calculateCenterAll(
+        landmarks: List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark>,
+        indices: List<Int>
+    ): Pair<Float, Float>? {
+        val targetPoints = indices.map { landmarks[it] }
+
+        // 가시성 평균 체크 (Python: 0.6 이하 drop)
+        val avgVis = targetPoints.map { it.visibility().orElse(0f) }.average()
+        if (avgVis <= 0.6) return null
+
+        val avgX = targetPoints.map { it.x() }.average().toFloat()
+        val avgY = targetPoints.map { it.y() }.average().toFloat()
+
+        return Pair(avgX, avgY)
+    }
+
+    // [수연] Python의 calculate_speed 이식
+    private fun calculateSpeed(p1: Pair<Float, Float>?, p2: Pair<Float, Float>, dt: Float): Float {
+        if (p1 == null || dt <= 0) return 0f
+        val dist = sqrt((p2.first - p1.first).pow(2) + (p2.second - p1.second).pow(2))
+        return (dist / dt) // 픽셀/초 단위
+    }
+
+    // [수연] JSON 문자열 생성 (Gson 없이 문자열 템플릿 사용)
+    private fun buildJsonString(
+        dir: String,
+        pixels: Map<String, Pair<Float, Float>?>,
+        speeds: Map<String, Float>
+    ): String {
+        // Python: {"dir": "...", "ex": 100, "ey": 200, "ev": 10 ...}
+        val ex = pixels["e"]?.first?.toInt() ?: 0
+        val ey = pixels["e"]?.second?.toInt() ?: 0
+        val ev = speeds["e"]?.toInt() ?: 0
+
+        val sx = pixels["s"]?.first?.toInt() ?: 0
+        val sy = pixels["s"]?.second?.toInt() ?: 0
+        val sv = speeds["s"]?.toInt() ?: 0
+
+        val tx = pixels["t"]?.first?.toInt() ?: 0
+        val ty = pixels["t"]?.second?.toInt() ?: 0
+        val tv = speeds["t"]?.toInt() ?: 0
+
+        return """
+            {"dir": "$dir", "ex": $ex, "ey": $ey, "ev": $ev, "sx": $sx, "sy": $sy, "sv": $sv, "tx": $tx, "ty": $ty, "tv": $tv}
+        """.trimIndent().replace("\n", "") // 한 줄로 보냄
+    }
 
     /**
      * MediaPipe에서 인식된 클래스명(Label)을 받아 처리
