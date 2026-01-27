@@ -95,6 +95,22 @@ public class MappingController {
                 .build());
     }
 
+    @PatchMapping("/{mappingId}/change-name")
+    public ResponseEntity<ApiResponse<ChangeMappingSetNameResponse>> changeMappingSetName(
+            HttpServletRequest request,
+            @PathVariable Long mappingId,
+            @RequestBody ChangeMappingSetNameRequest nameRequest) {
+
+        ChangeMappingSetNameResponse response = mappingService.changeMappingSetName(request, mappingId, nameRequest);
+
+        return ResponseEntity.ok(ApiResponse.<ChangeMappingSetNameResponse>builder()
+                .isSuccess(true)
+                .code("COMMON200")
+                .message("매핑셋 이름 변경 성공")
+                .data(response)
+                .build());
+    }
+
     @GetMapping("/active")
     public ResponseEntity<List<MappingListResponse>> useMapping(HttpServletRequest request){
         List<MappingListResponse> mappingListResponses = mappingService.userMappingList(request);
