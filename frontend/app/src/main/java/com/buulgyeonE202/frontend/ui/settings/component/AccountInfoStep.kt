@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.settings.flow.components
+package com.buulgyeonE202.frontend.ui.settings.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,9 +18,9 @@ private val CardHorizontalPadding = 22.dp
 
 /**
  * ✅ AccountInfoStep (설정 화면 - 계정 정보 카드)
- * - 이메일 / 비밀번호 변경 / 로그아웃 / 회원탈퇴 메뉴 구성
- * - 카드 내부 모든 텍스트 시작선(세로 라인) 동일하게 맞춤
- * - 하단 여백으로 아래 모서리 둥글게 유지
+ * - 순서: 이메일 / 비밀번호 변경 / 로그아웃 / 회원탈퇴
+ * - 이메일도 SettingsMenuItemStep(title/description)으로 통일
+ * - 메뉴 Row들은 "안쪽 Row 컨테이너"가 padding을 관리
  */
 @Composable
 fun AccountInfoStep(
@@ -48,64 +48,34 @@ fun AccountInfoStep(
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
 
-                // 이메일 영역
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = CardHorizontalPadding,
-                            end = CardHorizontalPadding,
-                            top = 18.dp,
-                            bottom = 12.dp
-                        )
-                ) {
-                    Text(
-                        text = "이메일",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = email,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f)
-                    )
-                }
-
-                // 비밀번호 변경
+                // 1) 이메일 (description이 있으면 2줄 표시)
                 SettingsMenuItemStep(
-                    text = "비밀번호 변경",
+                    title = "이메일",
+                    description = email,
+                    horizontalPadding = CardHorizontalPadding
+                )
+
+                // 2) 비밀번호 변경
+                SettingsMenuItemStep(
+                    title = "비밀번호 변경",
                     onClick = onPasswordChangeClick,
-                    modifier = Modifier.padding(
-                        start = CardHorizontalPadding,
-                        end = CardHorizontalPadding
-                    )
+                    horizontalPadding = CardHorizontalPadding
                 )
 
-                // 로그아웃
+                // 3) 로그아웃
                 SettingsMenuItemStep(
-                    text = "로그아웃",
+                    title = "로그아웃",
                     onClick = onLogoutClick,
-                    modifier = Modifier.padding(
-                        start = CardHorizontalPadding,
-                        end = CardHorizontalPadding
-                    )
+                    horizontalPadding = CardHorizontalPadding
                 )
 
-                // 회원탈퇴
+                // 4) 회원탈퇴
                 SettingsMenuItemStep(
-                    text = "회원탈퇴",
+                    title = "회원탈퇴",
                     onClick = onWithdrawClick,
-                    modifier = Modifier.padding(
-                        start = CardHorizontalPadding,
-                        end = CardHorizontalPadding
-                    )
+                    horizontalPadding = CardHorizontalPadding
                 )
 
-                // 하단 여백 (둥근 모서리 유지)
-                Spacer(modifier = Modifier.height(14.dp))
             }
         }
     }
