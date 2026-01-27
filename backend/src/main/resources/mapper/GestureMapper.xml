@@ -5,27 +5,25 @@
 
 <mapper namespace="com.backend.backend.domain.mapping.mapper.GestureMapper">
 
-    <resultMap id="GestureResultMap" type="com.backend.backend.domain.mapping.entity.Gesture">
-        <id property="id" column="id"/>
-        <result property="code" column="code"/>
-        <result property="name" column="name"/>
-        <result property="description" column="description"/>
-        <result property="imageUrl" column="image_url"/>
-    </resultMap>
-
-
-    <select id="findAll" resultMap="GestureResultMap">
-        SELECT id, code, name, description, image_url
-        FROM gesture
+    <select id="findNotUseMapping" resultType="com.backend.backend.domain.mapping.dto.GestureResponse">
+        SELECT
+            g.gesture_id AS gestureId,
+            g.gesture_name AS name,
+            g.gesture_description AS description
+        FROM gestures g
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM mapping_items mi
+            WHERE mi.gesture_id = g.gesture_id
+              AND mi.mapping_id = #{mappingId}
+        );
     </select>
 
-
-    <select id="findById" resultMap="GestureResultMap">
-        SELECT id, code, name, description, image_url
-        FROM gesture
-        WHERE id = #{id}
+    <select id="existsById" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM gestures WHERE gesture_id = #{gestureId})
     </select>
 
+<<<<<<< HEAD
     <select id="findByCode" resultMap="GestureResultMap">
         SELECT id, code, name, description, image_url
         FROM gesture
@@ -53,3 +51,6 @@
     </delete>
 
 </mapper>
+=======
+</mapper>
+>>>>>>> aee3d798a1a7a72b8741bf93bb62567d0c2e02c3

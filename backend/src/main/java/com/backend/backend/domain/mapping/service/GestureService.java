@@ -1,5 +1,6 @@
 package com.backend.backend.domain.mapping.service;
 
+<<<<<<< HEAD
 import com.backend.backend.domain.mapping.dto.GestureDto;
 import com.backend.backend.domain.mapping.entity.Gesture;
 import com.backend.backend.domain.mapping.repository.GestureRepository;
@@ -70,3 +71,34 @@ public class GestureService {
         gestureRepository.deleteById(id);
     }
 }
+=======
+import com.backend.backend.domain.mapping.dto.GestureResponse;
+import com.backend.backend.domain.mapping.mapper.GestureMapper;
+import com.backend.backend.domain.mapping.validator.MappingItemValidator;
+import com.backend.backend.global.exception.CustomException;
+import com.backend.backend.global.exception.ErrorCode;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class GestureService {
+    private final GestureMapper gestureMapper;
+    private final MappingItemValidator validator;
+
+    public List<GestureResponse> findNotUseGesture(int mappingId){
+        validator.validatePositiveId(mappingId);
+
+        List<GestureResponse> gestureList = gestureMapper.findNotUseMapping(mappingId);
+
+        if (gestureList == null || gestureList.isEmpty()) {
+            throw new CustomException(ErrorCode.GESTURE_NOT_FOUND);
+        }
+
+        return gestureList;
+    }
+
+}
+>>>>>>> aee3d798a1a7a72b8741bf93bb62567d0c2e02c3
