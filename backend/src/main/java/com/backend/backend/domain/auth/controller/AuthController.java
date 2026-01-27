@@ -78,4 +78,16 @@ public class AuthController {
                 .verificationToken(verificationToken)
                 .build());
     }
+
+    @PostMapping("/signup")
+    public ResponseEntity<MessageResponse> signup(@Valid @RequestBody SignupRequest request) {
+        MessageResponse response = authService.signup(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/signup/checkemail")
+    public ResponseEntity<CheckEmailResponse> checkEmailDuplicate(@Valid @RequestBody CheckEmailRequest request) {
+        CheckEmailResponse response = authService.checkEmailDuplicate(request);
+        return ResponseEntity.ok(response);
+    }
 }
