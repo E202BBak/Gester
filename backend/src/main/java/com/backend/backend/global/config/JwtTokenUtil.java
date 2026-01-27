@@ -52,7 +52,7 @@ public class JwtTokenUtil {
                 .compact();
     }
 
-    public Claims getclaims(String token) {
+    public Claims getClaims(String token) {
         try {
             return Jwts.parser()
                     .verifyWith(getSigningKey())
@@ -64,18 +64,20 @@ public class JwtTokenUtil {
         }
     }
 
-    public String createReFreshToken(String email, Long expireTimeMs) {
+    public String createRefreshToken(String email, Long expireTimeMs) {
         return Jwts.builder()
                 .subject(email)
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + expireTimeMs * 100))
+                .expiration(new Date(System.currentTimeMillis() + expireTimeMs))
                 .signWith(getSigningKey())
                 .compact();
     }
 
     public String resolveAccessToken(HttpServletRequest request) {
-        if (request.getHeader("authorization") != null)
-            return request.getHeader("authorization").substring(7);
+        String header = request.getHeader("Authorization");
+        if (header != null && header.startsWith("Bearer ") && header.length() > 7) {
+            return header.substring(7);
+        }
         return null;
     }
 
@@ -93,8 +95,8 @@ public class JwtTokenUtil {
     }
 
     public UsernamePasswordAuthenticationToken getAuthentication(String token) {
-        Object no = this.getclaims(token).getSubject();
-        return new UsernamePasswordAuthenticationToken(no, "", List.of(new SimpleGrantedAuthority("user")));
+        String subject = this.getClaims(token).getSubject();
+        return new UsernamePasswordAuthenticationToken(subject, "", List.of(new SimpleGrantedAuthority("user")));
     }
 
     public void setHeaderAccessToken(HttpServletResponse response, String accessToken) {

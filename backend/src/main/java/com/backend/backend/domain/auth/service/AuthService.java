@@ -69,7 +69,7 @@ public class AuthService {
         }
 
         String accessToken = jwtTokenUtil.createToken(String.valueOf(account.getId()), accessExpiration);
-        String refreshToken = jwtTokenUtil.createReFreshToken(account.getEmail(), refreshExpiration);
+        String refreshToken = jwtTokenUtil.createRefreshToken(account.getEmail(), refreshExpiration);
 
         redisTemplate.redisTemplate().opsForValue().set(
                 REFRESH_TOKEN_PREFIX + account.getId(),
@@ -86,7 +86,7 @@ public class AuthService {
 
     public TokenResponse refreshToken(HttpServletRequest request) {
         String accessToken = jwtTokenUtil.resolveAccessToken(request);
-        String userId = jwtTokenUtil.getclaims(accessToken).getSubject();
+        String userId = jwtTokenUtil.getClaims(accessToken).getSubject();
         String key = REFRESH_TOKEN_PREFIX + userId;
         if (Boolean.FALSE.equals( redisTemplate.redisTemplate().hasKey(key))) {
             throw new IllegalArgumentException("만료되었습니다.");
@@ -97,7 +97,7 @@ public class AuthService {
 
     public MessageResponse logout(HttpServletRequest request) {
         String accessToken = jwtTokenUtil.resolveAccessToken(request);
-        String userId = jwtTokenUtil.getclaims(accessToken).getSubject();
+        String userId = jwtTokenUtil.getClaims(accessToken).getSubject();
         redisTemplate.redisTemplate().delete(REFRESH_TOKEN_PREFIX + userId);
         return MessageResponse.builder().message("로그아웃 성공").build();
     }
@@ -106,7 +106,7 @@ public class AuthService {
     public MessageResponse changePassword(HttpServletRequest request, PasswordChangeRequest change) {
         String accessToken = jwtTokenUtil.resolveAccessToken(request);
 
-        String userId = jwtTokenUtil.getclaims(accessToken).getSubject();
+        String userId = jwtTokenUtil.getClaims(accessToken).getSubject();
         Long id = Long.parseLong(userId);
         Account account = accountMapper.findById(id);
 
@@ -144,7 +144,7 @@ public class AuthService {
     @Transactional
     public MessageResponse deleteAccount(HttpServletRequest request) {
         String accessToken = jwtTokenUtil.resolveAccessToken(request);
-        String userId = jwtTokenUtil.getclaims(accessToken).getSubject();
+        String userId = jwtTokenUtil.getClaims(accessToken).getSubject();
         Long id = Long.parseLong(userId);
         Account account = accountMapper.findById(id);
 

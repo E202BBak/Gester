@@ -17,7 +17,7 @@ public class UserService {
 
     public MyProfileResponse getMyProfile(HttpServletRequest request) {
         String accessToken = jwtTokenUtil.resolveAccessToken(request);
-        String userId = jwtTokenUtil.getclaims(accessToken).getSubject();
+        String userId = jwtTokenUtil.getClaims(accessToken).getSubject();
         Long id = Long.parseLong(userId);
         Account account = accountMapper.findById(id);
         if (account == null) {

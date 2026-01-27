@@ -134,7 +134,7 @@ class AuthServiceTest {
                 given(accountMapper.findByEmail(request.getEmail())).willReturn(minsu);
                 given(passwordEncoder.matches(request.getPassword(), minsu.getPassword())).willReturn(true);
                 given(jwtTokenUtil.createToken(anyString(), anyLong())).willReturn("accessToken");
-                given(jwtTokenUtil.createReFreshToken(anyString(), anyLong())).willReturn("refreshToken");
+                given(jwtTokenUtil.createRefreshToken(anyString(), anyLong())).willReturn("refreshToken");
                 given(redisTemplate.opsForValue()).willReturn(valueOperations);
 
                 // when
@@ -215,7 +215,7 @@ class AuthServiceTest {
                 given(jwtTokenUtil.createToken(anyString(), anyLong()))
                         .willReturn("accessToken1")
                         .willReturn("accessToken2");
-                given(jwtTokenUtil.createReFreshToken(anyString(), anyLong()))
+                given(jwtTokenUtil.createRefreshToken(anyString(), anyLong()))
                         .willReturn("refreshToken1")
                         .willReturn("refreshToken2");
                 given(redisTemplate.opsForValue()).willReturn(valueOperations);
@@ -245,7 +245,7 @@ class AuthServiceTest {
             String userId = "1";
 
             given(jwtTokenUtil.resolveAccessToken(httpServletRequest)).willReturn(accessToken);
-            given(jwtTokenUtil.getclaims(accessToken)).willReturn(claims);
+            given(jwtTokenUtil.getClaims(accessToken)).willReturn(claims);
             given(claims.getSubject()).willReturn(userId);
             given(redisTemplate.hasKey(REFRESH_TOKEN_PREFIX + userId)).willReturn(true);
             given(jwtTokenUtil.createToken(eq(userId), anyLong())).willReturn("newAccessToken");
@@ -266,7 +266,7 @@ class AuthServiceTest {
             String userId = "1";
 
             given(jwtTokenUtil.resolveAccessToken(httpServletRequest)).willReturn(accessToken);
-            given(jwtTokenUtil.getclaims(accessToken)).willReturn(claims);
+            given(jwtTokenUtil.getClaims(accessToken)).willReturn(claims);
             given(claims.getSubject()).willReturn(userId);
             given(redisTemplate.hasKey(REFRESH_TOKEN_PREFIX + userId)).willReturn(false);
 
@@ -295,7 +295,7 @@ class AuthServiceTest {
                 String userId = "2";
 
                 given(jwtTokenUtil.resolveAccessToken(httpServletRequest)).willReturn(accessToken);
-                given(jwtTokenUtil.getclaims(accessToken)).willReturn(claims);
+                given(jwtTokenUtil.getClaims(accessToken)).willReturn(claims);
                 given(claims.getSubject()).willReturn(userId);
 
                 // when
@@ -328,7 +328,7 @@ class AuthServiceTest {
                 );
 
                 given(jwtTokenUtil.resolveAccessToken(httpServletRequest)).willReturn(accessToken);
-                given(jwtTokenUtil.getclaims(accessToken)).willReturn(claims);
+                given(jwtTokenUtil.getClaims(accessToken)).willReturn(claims);
                 given(claims.getSubject()).willReturn(String.valueOf(younghee.getId()));
                 given(accountMapper.findById(younghee.getId())).willReturn(younghee);
                 given(passwordEncoder.matches(changeRequest.getCurrentPassword(), younghee.getPassword()))
@@ -353,7 +353,7 @@ class AuthServiceTest {
                 );
 
                 given(jwtTokenUtil.resolveAccessToken(httpServletRequest)).willReturn(accessToken);
-                given(jwtTokenUtil.getclaims(accessToken)).willReturn(claims);
+                given(jwtTokenUtil.getClaims(accessToken)).willReturn(claims);
                 given(claims.getSubject()).willReturn(String.valueOf(younghee.getId()));
                 given(accountMapper.findById(younghee.getId())).willReturn(younghee);
                 given(passwordEncoder.matches(changeRequest.getCurrentPassword(), younghee.getPassword()))
@@ -374,7 +374,7 @@ class AuthServiceTest {
             PasswordChangeRequest changeRequest = new PasswordChangeRequest("current", "new");
 
             given(jwtTokenUtil.resolveAccessToken(httpServletRequest)).willReturn(accessToken);
-            given(jwtTokenUtil.getclaims(accessToken)).willReturn(claims);
+            given(jwtTokenUtil.getClaims(accessToken)).willReturn(claims);
             given(claims.getSubject()).willReturn("999");
             given(accountMapper.findById(999L)).willReturn(null);
 
@@ -451,7 +451,7 @@ class AuthServiceTest {
                 String userId = String.valueOf(jihyun.getId());
 
                 given(jwtTokenUtil.resolveAccessToken(httpServletRequest)).willReturn(accessToken);
-                given(jwtTokenUtil.getclaims(accessToken)).willReturn(claims);
+                given(jwtTokenUtil.getClaims(accessToken)).willReturn(claims);
                 given(claims.getSubject()).willReturn(userId);
                 given(accountMapper.findById(jihyun.getId())).willReturn(jihyun);
 
@@ -471,7 +471,7 @@ class AuthServiceTest {
                 String userId = "999";
 
                 given(jwtTokenUtil.resolveAccessToken(httpServletRequest)).willReturn(accessToken);
-                given(jwtTokenUtil.getclaims(accessToken)).willReturn(claims);
+                given(jwtTokenUtil.getClaims(accessToken)).willReturn(claims);
                 given(claims.getSubject()).willReturn(userId);
                 given(accountMapper.findById(999L)).willReturn(null);
 

@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -15,15 +15,27 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import java.util.List;
 
 @EnableWebSecurity
 @Configuration
 @RequiredArgsConstructor
 public class SecurityConfig {
-    @Value("${jwt.token.secret}")
-    private String secretKey;
     private final JwtTokenUtil jwtTokenUtil;
-    private final RedisConfig redisConfig;
+    private final RedisTemplate<String, String> redisTemplate;
+
+    @Value("${jwt.token.access-expiration}")
+    private long accessExpiration;
+
+    private static final List<String> PERMIT_ALL_PATHS = List.of(
+            "/v1/auth/login",
+            "/v1/auth/signup",
+            "/v1/auth/signup/checkemail",
+            "/v1/auth/sendcode",
+            "/v1/auth/verifycode",
+            "/v1/auth/find/reset"
+    );
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -31,19 +43,13 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers("v1/auth/login").permitAll()
-                        .requestMatchers("v1/auth/signup").permitAll()
-                        .requestMatchers("v1/auth/signup/checkemail").permitAll()
-                        .requestMatchers("v1/auth/sendcode").permitAll()
-                        .requestMatchers("v1/auth/verifycode").permitAll()
-                        .requestMatchers("v1/auth/find/reset").permitAll()
-
+                        .requestMatchers(PERMIT_ALL_PATHS.toArray(new String[0])).permitAll()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement((sessionManagement) ->
                         sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
-                .addFilterBefore(new JwtFilter(jwtTokenUtil,redisConfig), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtFilter(jwtTokenUtil, redisTemplate, accessExpiration, PERMIT_ALL_PATHS), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
@@ -52,4 +58,3 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 }
-
