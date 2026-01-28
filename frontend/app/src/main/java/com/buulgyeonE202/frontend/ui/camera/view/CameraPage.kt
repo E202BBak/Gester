@@ -35,6 +35,7 @@ import com.buulgyeonE202.frontend.ui.ai.PoseLandmarkerHelper
 import com.buulgyeonE202.frontend.ui.ai.TrackingOverlayView
 import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
 import java.util.concurrent.Executors
+import com.buulgyeonE202.frontend.ui.camera.model.LensFacing
 
 @Composable
 fun CameraPage(
@@ -119,10 +120,15 @@ fun CameraPage(
                     try {
                         val isFrontCamera = currentLensFacing.value == LensFacing.FRONT
 
-                        // 제스처 인식 (imageProxy를 복제해서 사용해야 하지만,
-                        // 현재 구조에서는 한 번에 하나만 분석)
-                        // 두 개 동시 분석이 필요하면 별도 처리 필요
-                        gestureRecognizerHelper.recognizeLiveStream(imageProxy, isFrontCamera)
+                        // 1. 제스처 분석 실행 (shouldCloseProxy=false: 여기서 닫지 않음)
+                        gestureRecognizerHelper.recognizeLiveStream(
+                            imageProxy,
+                            isFrontCamera,
+                            shouldCloseProxy = false
+                        )
+
+                        // 2. 포즈 트래킹 분석 실행 (이 헬퍼가 최종적으로 imageProxy.close() 담당)
+                        poseLandmarkerHelper.recognizeLiveStream(imageProxy, isFrontCamera)
 
                         Log.d("CameraPage", "AI 분석 중...")
                     } catch (e: Exception) {

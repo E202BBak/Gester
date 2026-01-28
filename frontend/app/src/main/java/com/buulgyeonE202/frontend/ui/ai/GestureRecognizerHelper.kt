@@ -54,26 +54,41 @@ class GestureRecognizerHelper(
      *
      * @param isFrontCamera 전면 카메라 여부 (true면 미러링 + 회전 보정 적용)
      */
-    fun recognizeLiveStream(imageProxy: ImageProxy, isFrontCamera: Boolean = false) {
-        // 실시간 분석을 위한 타임스탬프 생성
-        val frameTime = SystemClock.uptimeMillis()
+    /**
+     * 실시간 스트림 분석
+     *
+     * @param imageProxy CameraX에서 전달된 이미지 프레임
+     * @param isFrontCamera 전면 카메라 여부
+     * @param shouldCloseProxy true면 내부에서 imageProxy.close() 호출, false면 호출자가 관리
+     */
+    fun recognizeLiveStream(
+        imageProxy: ImageProxy,
+        isFrontCamera: Boolean = false,
+        shouldCloseProxy: Boolean = true
+    ) {
+        try {
+            // 실시간 분석을 위한 타임스탬프 생성
+            val frameTime = SystemClock.uptimeMillis()
 
-        // 1. ImageProxy -> Bitmap 변환
-        val originalBitmap = imageProxy.toBitmap()
+            // 1. ImageProxy -> Bitmap 변환
+            val originalBitmap = imageProxy.toBitmap()
 
-        // 2. 회전 및 미러링 보정 적용
-        val rotationDegrees = imageProxy.imageInfo.rotationDegrees
-        val correctedBitmap = correctBitmapOrientation(originalBitmap, rotationDegrees, isFrontCamera)
+            // 2. 회전 및 미러링 보정 적용
+            val rotationDegrees = imageProxy.imageInfo.rotationDegrees
+            val correctedBitmap = correctBitmapOrientation(originalBitmap, rotationDegrees, isFrontCamera)
 
-        // 3. Bitmap -> MPImage 변환
-        val mpImage = BitmapImageBuilder(correctedBitmap).build()
+            // 3. Bitmap -> MPImage 변환
+            val mpImage = BitmapImageBuilder(correctedBitmap).build()
 
-        // 4. 비동기 방식으로 제스처 인식 실행
-        gestureRecognizer?.recognizeAsync(mpImage, frameTime)
-
-        // 5. 중요: 분석을 위해 복사본을 만들었으므로 원본 ImageProxy는 즉시 닫아줌
-        // 이걸 안 하면 카메라 화면이 멈추거나 메모리 부족 에러가 발생
-        imageProxy.close()
+            // 4. 비동기 방식으로 제스처 인식 실행
+            gestureRecognizer?.recognizeAsync(mpImage, frameTime)
+        } finally {
+            // 5. shouldCloseProxy가 true일 때만 닫음
+            // 다른 헬퍼와 함께 사용할 때는 false로 설정하고 마지막 헬퍼가 닫도록 함
+            if (shouldCloseProxy) {
+                imageProxy.close()
+            }
+        }
     }
 
     /**
