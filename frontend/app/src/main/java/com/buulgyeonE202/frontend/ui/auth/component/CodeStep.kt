@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material3.Icon
@@ -12,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,10 +28,9 @@ import com.buulgyeonE202.frontend.ui.theme.White
 fun CodeStep(
     mainTitle: String,
     code: String,
+    onCodeChange: (String) -> Unit, // ✅ [필수 추가] 입력값 받아오는 함수
     codeLength: Int = 4,
     secondsLeft: Int,
-
-    // ✅ 추가: 에러 파라미터
     errorMessage: String? = null
 ) {
     Column(
@@ -47,19 +49,33 @@ fun CodeStep(
 
         Spacer(modifier = Modifier.height(83.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            repeat(codeLength) { index ->
-                CodeBox(
-                    value = code.getOrNull(index)?.toString() ?: "",
-                    isFocused = index == code.length,
-                    isError = errorMessage != null
-                )
+        // ✅ [핵심 수정] BasicTextField가 박스들을 감싸서 입력을 처리함
+        BasicTextField(
+            value = code,
+            onValueChange = {
+                // 숫자만 입력 가능 & 길이 제한
+                if (it.length <= codeLength && it.all { char -> char.isDigit() }) {
+                    onCodeChange(it)
+                }
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            decorationBox = {
+                // 실제 화면에 보이는 건 이 박스들임 (TextField는 투명하게 기능만 함)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    repeat(codeLength) { index ->
+                        CodeBox(
+                            value = code.getOrNull(index)?.toString() ?: "",
+                            isFocused = index == code.length,
+                            isError = errorMessage != null
+                        )
+                    }
+                }
             }
-        }
+        )
 
         if (errorMessage != null) {
             Spacer(modifier = Modifier.height(12.dp))
@@ -157,6 +173,7 @@ fun CodeStepPreview() {
         CodeStep(
             mainTitle = "입력하신 이메일로\n인증 문자를 전송했습니다.",
             code = "12",
+            onCodeChange = {},
             codeLength = 4,
             secondsLeft = 180,
             errorMessage = "인증번호가 올바르지 않습니다."

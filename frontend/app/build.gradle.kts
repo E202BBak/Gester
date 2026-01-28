@@ -45,6 +45,12 @@ android {
 
         buildConfigField("String", "AWS_ACCESS_KEY_ID", "\"$awsAccessKey\"")
         buildConfigField("String", "AWS_SECRET_ACCESS_KEY", "\"$awsSecretKey\"")
+
+        // local.properties에서 읽어오고, 없으면 빈 값("") 처리
+        val baseUrl = localProperties.getProperty("BASE_URL") ?: ""
+
+        // BuildConfig.BASE_URL 변수로 생성 (따옴표 이스케이프 주의)
+        buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
     }
 
     buildFeatures {

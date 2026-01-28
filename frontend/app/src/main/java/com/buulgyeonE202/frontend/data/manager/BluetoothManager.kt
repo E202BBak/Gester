@@ -60,11 +60,12 @@ class BluetoothManager @Inject constructor() {
         }
     }
 
-    suspend fun sendCoordinates(x: Float, y: Float) {
+    suspend fun sendCoordinates(jsonString: String) {
         withContext(Dispatchers.IO) {
             try {
                 if (outputStream == null || socket?.isConnected == false) return@withContext
-                val jsonString = "{\"x\":$x,\"y\":$y}\n"
+//                val jsonString = "{\"x\":$x,\"y\":$y}\n"
+                val messageToSend = "$jsonString\n"
                 outputStream?.write(jsonString.toByteArray())
                 outputStream?.flush()
             } catch (e: IOException) {

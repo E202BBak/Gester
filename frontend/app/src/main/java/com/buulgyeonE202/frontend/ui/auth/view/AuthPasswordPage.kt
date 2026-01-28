@@ -1,7 +1,7 @@
 package com.buulgyeonE202.frontend.ui.auth.view
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Scaffold // ✅ 추가
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -20,48 +20,54 @@ fun AuthPasswordPage(
     passwordConfirm: String,
     onPasswordChange: (String) -> Unit,
     onPasswordConfirmChange: (String) -> Unit,
-
-    // ✅ 추가: 에러 파라미터
     passwordError: String? = null,
     passwordConfirmError: String? = null,
-
     onBack: () -> Unit,
     onDone: () -> Unit
 ) {
     val texts = textsFor(flowType, AuthStep.PASSWORD)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LightGray)
-            .padding(horizontal = 20.dp)
-    ) {
-        AuthTopBar(
-            title = "",
-            progressText = "3/3",
-            onBack = onBack
-        )
+    // ✅ 1. Scaffold 적용
+    Scaffold(
+        containerColor = LightGray,
+        topBar = {
+            // ✅ 2. TopBar 이동
+            AuthTopBar(
+                title = "",
+                progressText = "3/3",
+                onBack = onBack
+            )
+        }
+    ) { innerPadding ->
 
-        Spacer(modifier = Modifier.height(24.dp))
+        // ✅ 3. innerPadding 적용 (필수)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding) // 상단바 영역만큼 띄움
+                .padding(horizontal = 20.dp)
+        ) {
+            Spacer(modifier = Modifier.height(24.dp))
 
-        PasswordStep(
-            mainTitle = texts.mainTitle,
-            password = password,
-            passwordConfirm = passwordConfirm,
-            onPasswordChange = onPasswordChange,
-            onPasswordConfirmChange = onPasswordConfirmChange,
-            passwordError = passwordError,
-            passwordConfirmError = passwordConfirmError
-        )
+            PasswordStep(
+                mainTitle = texts.mainTitle,
+                password = password,
+                passwordConfirm = passwordConfirm,
+                onPasswordChange = onPasswordChange,
+                onPasswordConfirmChange = onPasswordConfirmChange,
+                passwordError = passwordError,
+                passwordConfirmError = passwordConfirmError
+            )
 
-        Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(1f))
 
-        PrimaryButton(
-            text = texts.buttonText,
-            onClick = onDone
-        )
+            PrimaryButton(
+                text = texts.buttonText,
+                onClick = onDone
+            )
 
-        Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+        }
     }
 }
 

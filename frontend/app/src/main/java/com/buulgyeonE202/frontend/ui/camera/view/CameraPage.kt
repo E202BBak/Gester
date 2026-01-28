@@ -37,7 +37,7 @@ import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResu
 
 @Composable
 fun CameraPage(
-    navController: NavController,
+    navController: NavController, // 🔥 1. NavController 추가
     modifier: Modifier = Modifier,
     cameraViewModel: CameraViewModel = viewModel(),
     // 26.01.26 백수연(AI) 뷰모델 주입 (BluetoothManager 필요)
@@ -132,9 +132,18 @@ fun CameraPage(
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.navigationBars,
         bottomBar = {
+            // 2. MainBottomBar에 이동 로직 연결
             MainBottomBar(
-                currentRoute = "camera",
+                currentRoute = "camera", // 현재 탭을 camera로 표시
                 onNavigate = { route ->
+                    if (route != "camera") { // 다른 탭을 눌렀을 때만 이동
+                        navController.navigate(route) {
+                            // 백스택 관리 (홈으로 돌아갈 때 스택 쌓임 방지)
+                            popUpTo("gesture_home") { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
                 }
             )
         }
