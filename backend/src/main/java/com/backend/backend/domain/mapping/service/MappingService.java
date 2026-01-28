@@ -130,6 +130,7 @@ public class MappingService {
         return MappingDetailResponse.builder()
                 .presetId(mapping.getId())
                 .title(mapping.getName())
+                .category(mapping.getCategory())
                 .items(items)
                 .build();
     }

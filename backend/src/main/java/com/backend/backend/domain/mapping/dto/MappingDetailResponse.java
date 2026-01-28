@@ -14,5 +14,6 @@ import java.util.List;
 public class MappingDetailResponse {
     private Long presetId;
     private String title;
+    private String category;
     private List<MappingDetailItemResponse> items;
 }
