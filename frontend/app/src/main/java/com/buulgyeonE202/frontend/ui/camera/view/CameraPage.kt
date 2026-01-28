@@ -1,8 +1,10 @@
 package com.buulgyeonE202.frontend.ui.camera.view
 
 import android.Manifest
+import android.util.Log // [백수연] 추가
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.ImageAnalysis // [백수연] 추가
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Scaffold
@@ -12,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView // [백수연] 추가
+import androidx.hilt.navigation.compose.hiltViewModel // [백수연] 추가
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.buulgyeonE202.frontend.ui.component.MainBottomBar
@@ -22,15 +26,34 @@ import com.buulgyeonE202.frontend.ui.camera.viewmodel.CameraIntent
 import com.buulgyeonE202.frontend.ui.camera.viewmodel.CameraViewModel
 import kotlinx.coroutines.delay
 
+// [백수연] 추가
+import com.buulgyeonE202.frontend.ui.ai.AiViewModel
+import com.buulgyeonE202.frontend.ui.ai.GestureRecognizerHelper
+import com.buulgyeonE202.frontend.ui.ai.HumanTrackingManager
+import com.buulgyeonE202.frontend.ui.ai.OverlayView
+import com.buulgyeonE202.frontend.ui.ai.PoseLandmarkerHelper
+import com.buulgyeonE202.frontend.ui.ai.TrackingOverlayView
+import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
+import java.util.concurrent.Executors
+
 @Composable
 fun CameraPage(
     navController: NavController, // 🔥 1. NavController 추가
     modifier: Modifier = Modifier,
-    cameraViewModel: CameraViewModel = viewModel()
+    cameraViewModel: CameraViewModel = viewModel(),
+    aiViewModel: AiViewModel = hiltViewModel(), // [백수연] 추가
+    humanTrackingManager: HumanTrackingManager = hiltViewModel() // [백수연] 추가
 ) {
     val context = LocalContext.current
     val state by cameraViewModel.state.collectAsState()
     val recorderController = rememberCameraRecorderController()
+
+    // [백수연] 추가
+    // 제스처 결과 (시각화용)
+    var latestGestureResult by remember { mutableStateOf<GestureRecognizerResult?>(null) }
+
+    // 트래킹 상태 (시각화용)
+    val trackingState by humanTrackingManager.trackingState.collectAsState()
 
     // 🚨 [추가] 룰러 표시 상태 및 타이머 관리
     var showRuler by remember { mutableStateOf(false) }
@@ -53,6 +76,98 @@ fun CameraPage(
 
     var hasCameraPermission by remember { mutableStateOf(false) }
     var hasAudioPermission by remember { mutableStateOf(false) }
+
+    // [백수연] 녹화 상태 실시간 추적
+    val isRecordingState = rememberUpdatedState(state.isRecording)
+    val currentLensFacing = rememberUpdatedState(state.lensFacing)
+
+    // ========== [백수연] 제스처 인식 헬퍼 ==========
+    val gestureRecognizerHelper = remember {
+        GestureRecognizerHelper(
+            context = context,
+            resultListener = { result ->
+                aiViewModel.onGestureDetected(result)
+                latestGestureResult = result
+            }
+        )
+    }
+
+    // ========== [백수연] 포즈 트래킹 헬퍼 ==========
+    val poseLandmarkerHelper = remember {
+        PoseLandmarkerHelper(
+            context = context,
+            resultListener = { result, width, height ->
+                humanTrackingManager.onPoseDetected(result, width, height)
+            }
+        )
+    }
+
+    // ========== [백수연] ImageAnalysis (녹화 중일 때만 분석) ==========
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    val imageAnalyzer = remember {
+        ImageAnalysis.Builder()
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .build()
+            .apply {
+                setAnalyzer(analysisExecutor) { imageProxy ->
+                    // 녹화 중이 아니면 스킵
+                    if (!isRecordingState.value) {
+                        imageProxy.close()
+                        return@setAnalyzer
+                    }
+
+                    try {
+                        val isFrontCamera = currentLensFacing.value == LensFacing.FRONT
+
+                        // 제스처 인식 (imageProxy를 복제해서 사용해야 하지만,
+                        // 현재 구조에서는 한 번에 하나만 분석)
+                        // 두 개 동시 분석이 필요하면 별도 처리 필요
+                        gestureRecognizerHelper.recognizeLiveStream(imageProxy, isFrontCamera)
+
+                        Log.d("CameraPage", "AI 분석 중...")
+                    } catch (e: Exception) {
+                        Log.e("CameraPage", "분석 오류: ${e.message}")
+                        imageProxy.close()
+                    }
+                }
+            }
+    }
+
+    // ========== [백수연] 포즈 전용 ImageAnalysis ==========
+    val poseExecutor = remember { Executors.newSingleThreadExecutor() }
+    val poseAnalyzer = remember {
+        ImageAnalysis.Builder()
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .build()
+            .apply {
+                setAnalyzer(poseExecutor) { imageProxy ->
+                    if (!isRecordingState.value) {
+                        imageProxy.close()
+                        return@setAnalyzer
+                    }
+
+                    try {
+                        val isFrontCamera = currentLensFacing.value == LensFacing.FRONT
+                        poseLandmarkerHelper.recognizeLiveStream(imageProxy, isFrontCamera)
+                    } catch (e: Exception) {
+                        Log.e("CameraPage", "포즈 분석 오류: ${e.message}")
+                        imageProxy.close()
+                    }
+                }
+            }
+    }
+
+    // [백수연] 리소스 정리
+    DisposableEffect(Unit) {
+        onDispose {
+            gestureRecognizerHelper.clear()
+            poseLandmarkerHelper.clear()
+            aiViewModel.reset()
+            humanTrackingManager.reset()
+            analysisExecutor.shutdown()
+            poseExecutor.shutdown()
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -107,6 +222,8 @@ fun CameraPage(
                     lensFacing = state.lensFacing,
                     zoomRatio = state.targetZoom,
                     recorderController = recorderController,
+                    // [백수연] 제스처 분석용 ImageAnalysis 연결
+                    imageAnalysis = imageAnalyzer,
                     onZoomBoundsReady = { lensEnum, min, max, cur ->
                         cameraViewModel.onIntent(CameraIntent.OnZoomBoundsReady(lensEnum, min, max, cur))
                     },
@@ -121,6 +238,28 @@ fun CameraPage(
                     },
                     onRecordingError = { t ->
                         cameraViewModel.onIntent(CameraIntent.OnRecordingError(t))
+                    }
+                )
+
+                // [백수연] 제스처 오버레이 (손가락 랜드마크)
+                AndroidView(
+                    factory = { ctx -> OverlayView(ctx, null) },
+                    modifier = Modifier.fillMaxSize(),
+                    update = { view ->
+                        latestGestureResult?.let {
+                            val isFront = state.lensFacing == LensFacing.FRONT
+                            view.setResults(it, isFront)
+                        }
+                    }
+                )
+
+                // [백수연] 트래킹 오버레이 (신체 부위 + 방향)
+                AndroidView(
+                    factory = { ctx -> TrackingOverlayView(ctx, null) },
+                    modifier = Modifier.fillMaxSize(),
+                    update = { view ->
+                        val isFront = state.lensFacing == LensFacing.FRONT
+                        view.setResults(trackingState, isFront)
                     }
                 )
             }
