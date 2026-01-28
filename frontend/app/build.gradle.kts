@@ -29,10 +29,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // 1. BASE_URL 설정 (기존)
-        val baseUrl = localProperties.getProperty("BASE_URL") ?: "http://10.0.2.2:8000/"
-        buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
-
         // 2. 🔥 [추가] S3_BUCKET_NAME 설정
         // local.properties에서 읽어오고, 없으면 빈 문자열("") 또는 기본값 사용
         val s3BucketName = localProperties.getProperty("S3_BUCKET_NAME") ?: ""
