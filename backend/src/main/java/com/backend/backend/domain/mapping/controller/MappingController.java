@@ -81,6 +81,36 @@ public class MappingController {
                 .build());
     }
 
+    @GetMapping("/list")
+    public ResponseEntity<ApiResponse<List<MappingListResponse>>> getMappingList(
+            HttpServletRequest request) {
+
+        List<MappingListResponse> mappingList = mappingService.userMappingList(request);
+
+        return ResponseEntity.ok(ApiResponse.<List<MappingListResponse>>builder()
+                .isSuccess(true)
+                .code("COMMON200")
+                .message("매핑셋 목록 조회 성공")
+                .data(mappingList)
+                .build());
+    }
+
+    @PatchMapping("/{mappingId}/change-name")
+    public ResponseEntity<ApiResponse<ChangeMappingSetNameResponse>> changeMappingSetName(
+            HttpServletRequest request,
+            @PathVariable Long mappingId,
+            @RequestBody ChangeMappingSetNameRequest nameRequest) {
+
+        ChangeMappingSetNameResponse response = mappingService.changeMappingSetName(request, mappingId, nameRequest);
+
+        return ResponseEntity.ok(ApiResponse.<ChangeMappingSetNameResponse>builder()
+                .isSuccess(true)
+                .code("COMMON200")
+                .message("매핑셋 이름 변경 성공")
+                .data(response)
+                .build());
+    }
+
     @GetMapping("/active")
     public ResponseEntity<List<MappingListResponse>> useMapping(HttpServletRequest request){
         List<MappingListResponse> mappingListResponses = mappingService.userMappingList(request);
