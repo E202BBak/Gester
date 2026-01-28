@@ -1,5 +1,6 @@
 package com.buulgyeonE202.frontend.ui.gesture.view
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -23,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -54,10 +56,24 @@ fun GestureHomeScreen(
     navController: NavController,
     viewModel: GestureHomeViewModel = hiltViewModel()
 ) {
-    // 1. 서버 데이터 구독 (PresetItem 타입)
-    val serverPresets by viewModel.presetList.collectAsState()
+    val context = LocalContext.current
 
-    // 2. UI 갱신용 로컬 리스트 (드래그로 순서 바꿀 때 사용)
+    LaunchedEffect(Unit) {
+        viewModel.errorEvent.collect { message ->
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // 1. 서버 데이터 구독
+    val serverPresets by viewModel.presetList.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+
+    // 화면이 Composition(구성)에 진입하자마자 즉시 데이터 로드
+    LaunchedEffect(Unit) {
+        viewModel.fetchPresets()
+    }
+
+    // 2. UI 갱신용 로컬 리스트
     var uiPresets by remember { mutableStateOf<List<PresetItem>>(emptyList()) }
 
     // 서버 데이터가 바뀌면 UI 리스트도 동기화 (단, 드래그 중이 아닐 때만)
@@ -70,8 +86,12 @@ fun GestureHomeScreen(
     var isEditMode by remember { mutableStateOf(false) }
     var isMenuExpanded by remember { mutableStateOf(false) }
 
-    // 🔥 [수정 2] 선택된 아이템 (PresetItem 타입)
+    // 선택된 아이템 (PresetItem 타입)
     var selectedPreset by remember { mutableStateOf<PresetItem?>(null) }
+    // 삭제 확인 팝업 상태 추가
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    // 이름 변경 입력값
+    var renameInput by remember { mutableStateOf("") }
 
     // ==========================================
     // ✋ 드래그 앤 드롭 상태 관리
@@ -104,12 +124,11 @@ fun GestureHomeScreen(
         selectedPreset = null
     }
 
-    // 화면 진입 시 데이터 로드
+    // 화면 진입 시 데이터 로드 (다른 화면에서 돌아올 때 갱신용)
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                // 화면에 돌아올 때마다 목록을 새로고침합니다.
                 viewModel.fetchPresets()
             }
         }
@@ -160,7 +179,10 @@ fun GestureHomeScreen(
                         }
                     },
                     onRenameClick = {
-                        // TODO: 이름 변경 다이얼로그 띄우기 (추후 구현)
+                        selectedPreset?.let { preset ->
+                            val encodedName = java.net.URLEncoder.encode(preset.title, "UTF-8")
+                            navController.navigate("gesture_name_edit/${preset.presetId}/$encodedName")
+                        }
                     },
                     onDeleteClick = {
                         selectedPreset?.let { preset ->
@@ -190,7 +212,11 @@ fun GestureHomeScreen(
                 .fillMaxSize()
                 .background(Color(0xFFF5F5F5))
         ) {
-            if (uiPresets.isEmpty()) {
+            if (isLoading && uiPresets.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = com.buulgyeonE202.frontend.ui.theme.Primary500)
+                }
+            } else if (uiPresets.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         text = "등록된 제스처가 없습니다.\n+ 버튼을 눌러 추가해보세요!",
@@ -287,11 +313,10 @@ fun GestureHomeScreen(
                                 isEditMode = isEditMode,
                                 onClick = {
                                     if (isEditMode) {
-                                        // 편집 모드: 선택 토글
                                         selectedPreset = if (isSelected) null else item
                                     } else {
-                                        // 일반 모드: 상세 페이지 이동 (ID 전달)
-                                        navController.navigate("gesture_detail/${item.presetId}")
+                                        val encodedTitle = java.net.URLEncoder.encode(item.title, "UTF-8")
+                                        navController.navigate("gesture_detail/${item.presetId}/$encodedTitle")
                                     }
                                 },
                                 onLongClick = if (isEditMode) null else {

@@ -31,12 +31,12 @@ fun GestureActionSelectionScreen(
     // 2. 뷰모델 데이터 구독
     val actionList by viewModel.actionList.collectAsState()
 
-    // 3. 화면 진입 시 데이터 요청
-    LaunchedEffect(mappingId) {
+    // 화면 진입 시(Unit) 즉시 데이터 요청하여 깜빡임 최소화
+    LaunchedEffect(Unit, mappingId) {
         viewModel.fetchActions(mappingId)
     }
 
-    // 4. 카테고리별 그룹화 (서버 데이터 기준)
+    // 4. 카테고리별 그룹화
     val groupedActions = remember(actionList) {
         actionList.groupBy { it.category }
     }
@@ -52,11 +52,17 @@ fun GestureActionSelectionScreen(
                 .background(Color(0xFFF5F5F5)),
             contentPadding = PaddingValues(20.dp)
         ) {
-            // 데이터가 없을 때 로딩이나 안내 문구 (선택사항)
+            // 데이터 로딩 중 표시
             if (actionList.isEmpty()) {
                 item {
-                    Box(modifier = Modifier.fillMaxWidth().padding(20.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Text("데이터를 불러오는 중입니다...", color = Color.Gray)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 40.dp),
+                        contentAlignment = androidx.compose.ui.Alignment.Center
+                    ) {
+                        // 텍스트 대신 로딩바를 써서 사용자가 "작업 중"임을 알게 합니다.
+                        CircularProgressIndicator(color = com.buulgyeonE202.frontend.ui.theme.Primary500)
                     }
                 }
             }

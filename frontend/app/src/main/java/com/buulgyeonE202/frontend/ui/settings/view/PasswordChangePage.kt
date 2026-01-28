@@ -12,6 +12,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.buulgyeonE202.frontend.ui.component.CenteredConfirmPopup
 import com.buulgyeonE202.frontend.ui.component.PrimaryButton
 import com.buulgyeonE202.frontend.ui.settings.component.ConfirmDialog
 import com.buulgyeonE202.frontend.ui.settings.component.PasswordChangeStep
@@ -72,32 +73,18 @@ fun PasswordChangePage(
             Spacer(modifier = Modifier.height(28.dp))
         }
 
-        // ✅ ConfirmDialog + 딤 처리
-        if (showConfirm) {
-            // 딤 배경 (바깥 클릭하면 닫힘)
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.25f))
-                    .clickable { showConfirm = false }
-            )
-
-            // 다이얼로그 본체 (가운데)
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                ConfirmDialog(
-                    title = "비밀번호 변경 확인",
-                    message = "비밀번호를 변경하시겠습니까?",
-                    onCancel = { showConfirm = false },
-                    onConfirm = {
-                        showConfirm = false
-                        onSubmit(currentPassword, newPassword, newPasswordConfirm)
-                    }
-                )
-            }
-        }
+        CenteredConfirmPopup(
+            expanded = showConfirm,
+            onDismissRequest = { showConfirm = false },
+            title = "비밀번호 변경 확인",
+            message = "비밀번호를 변경하시겠습니까?",
+            confirmText = "변경하기",
+            onConfirm = {
+                showConfirm = false
+                onSubmit(currentPassword, newPassword, newPasswordConfirm)
+            },
+            onCancel = { showConfirm = false }
+        )
     }
 }
 

@@ -12,6 +12,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -35,6 +37,9 @@ class GestureHomeViewModel @Inject constructor(
     // 로딩 상태
     private val _isLoading = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()
+
+    private val _errorEvent = MutableSharedFlow<String>()
+    val errorEvent = _errorEvent.asSharedFlow()
 
     /**
      * 초기 데이터 로드
@@ -114,10 +119,68 @@ class GestureHomeViewModel @Inject constructor(
      * 현재는 껍데기만 유지하거나, 임시로 둡니다.
      */
     fun setRepresentative(presetId: Int) {
-        // ... (나중에 구현)
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                val success = repository.setRepresentative(presetId)
+
+                if (success) { // Boolean 반환일 경우 .data 없이 success만 체크
+                    fetchPresets()
+                    // 필요하다면 로그 출력
+                    Log.d("GestureHomeVM", "✅ 대표 설정 성공: $presetId")
+                } else {
+                    _errorEvent.emit("대표 설정에 실패했습니다.")
+                }
+            } catch (e: Exception) {
+                Log.e("GestureHomeVM", "❌ 에러 발생: ${e.message}")
+            } finally {
+                _isLoading.value = false
+            }
+        }
     }
 
-    fun deletePreset(presetId: Int) {
-        // ... (나중에 구현)
+    fun deletePreset(mappingId: Int) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                val response = repository.deleteMapping(mappingId)
+
+                if (response?.isSuccess == true) {
+                    fetchPresets()
+                    // 성공 토스트는 필요 시 추가
+                } else {
+                    // 🔥 서버에서 보낸 에러 코드에 따른 처리
+                    val errorMessage = when (response?.code) {
+                        "E409-002" -> "대표 매핑셋은 삭제할 수 없습니다."
+                        "E404-001" -> "존재하지 않는 매핑셋입니다."
+                        "E403-001" -> "삭제 권한이 없습니다."
+                        else -> response?.message ?: "삭제에 실패했습니다."
+                    }
+                    // 이 메시지를 Toast로 띄워주면 사용자가 상황을 바로 이해합니다.
+                    _errorEvent.emit(errorMessage)
+                }
+            } catch (e: Exception) {
+                Log.e("GestureVM", "❌ 삭제 네트워크 에러: ${e.message}")
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun updatePresetName(mappingId: Int, newTitle: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                val response = repository.updateMappingName(mappingId, newTitle)
+                // ?.을 사용하고 결과가 true인지 확인.
+                if (response?.isSuccess == true) {
+                    onSuccess()
+                }
+            } catch (e: Exception) {
+                Log.e("GestureHomeVM", "❌ 이름 변경 실패: ${e.message}")
+            } finally {
+                _isLoading.value = false
+            }
+        }
     }
 }

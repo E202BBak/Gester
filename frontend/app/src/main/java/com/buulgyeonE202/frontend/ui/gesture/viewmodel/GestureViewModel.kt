@@ -44,6 +44,9 @@ class GestureViewModel @Inject constructor(
     private val _presetTitle = MutableStateFlow("")
     val presetTitle = _presetTitle.asStateFlow()
 
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading = _isLoading.asStateFlow()
+
     fun loadInitialData() {
         fetchPresets()
     }
@@ -149,27 +152,42 @@ class GestureViewModel @Inject constructor(
     }
 
     // 3.3 상세 정보 가져오기
+// 2. 상세 조회 함수 수정
     fun fetchMappingDetail(mappingId: Int) {
         viewModelScope.launch {
-            val data = repository.getMappingDetail(mappingId)
+            // 로딩 시작: UI에 CircularProgressIndicator를 띄웁니다.
+            _isLoading.value = true
 
-            if (data != null) {
-                _presetTitle.value = data.title
+            try {
+                val data = repository.getMappingDetail(mappingId)
 
-                _mappingDetailItems.value = data.items.map { item ->
-                    GestureDetailItem(
-                        id = item.mappingId,
-                        category = item.category,
-                        actionName = item.actionName,
-                        description = item.actionDescription,
-                        gestureName = item.gestureName,
-                        iconRes = getIconByGestureName(item.gestureName)
-                    )
+                if (data != null) {
+                    _presetTitle.value = data.title
+
+                    _mappingDetailItems.value = data.items.map { item ->
+                        GestureDetailItem(
+                            id = item.mappingId,
+                            category = item.category,
+                            actionName = item.actionName,
+                            description = item.actionDescription,
+                            gestureName = item.gestureName,
+                            iconRes = getIconByGestureName(item.gestureName)
+                        )
+                    }
+                    Log.d("GestureVM", "✅ 상세 조회 성공: ${data.title}, 아이템 ${data.items.size}개")
+                } else {
+                    // 데이터가 null인 경우 초기화
+                    _mappingDetailItems.value = emptyList()
+                    _presetTitle.value = "정보 없음"
                 }
-                Log.d("GestureVM", "✅ 상세 조회 성공: ${data.title}, 아이템 ${data.items.size}개")
-            } else {
+            } catch (e: Exception) {
+                // 통신 에러 처리
+                Log.e("GestureVM", "❌ 상세 조회 실패: ${e.message}")
                 _mappingDetailItems.value = emptyList()
-                _presetTitle.value = "정보 없음" // 에러 시 기본값
+                _presetTitle.value = "불러오기 실패"
+            } finally {
+                // 🔥 로딩 종료: 성공하든 실패하든 마지막에는 로딩 바를 내립니다.
+                _isLoading.value = false
             }
         }
     }
@@ -183,20 +201,36 @@ class GestureViewModel @Inject constructor(
         }
     }
 
-    fun setRepresentative(id: Int) {
+    fun setRepresentative(presetId: Int) { // 파라미터가 Int인지 확인
         viewModelScope.launch {
-            // Repository는 String을 원할 수 있으므로 형변환
-            if (repository.setRepresentative(id.toString())) {
-                fetchPresets()
+            _isLoading.value = true
+            try {
+                // repository.setRepresentative 호출 시 presetId(Int)를 그대로 전달
+                val success = repository.setRepresentative(presetId)
+                if (success) {
+                    fetchPresets()
+                }
+            } finally {
+                _isLoading.value = false
             }
         }
     }
 
-    fun deletePreset(id: Int) {
+    fun deletePreset(mappingId: Int) {
         viewModelScope.launch {
-            // Repository는 Long을 원할 수 있으므로 형변환
-            if (repository.deletePreset(id.toLong())) {
-                fetchPresets()
+            _isLoading.value = true
+            try {
+                val response = repository.deleteMapping(mappingId)
+
+                // Safe Call(?.)과 == true를 사용해 null 체크
+                if (response?.isSuccess == true) {
+                    fetchPresets()
+                    Log.d("GestureVM", "✅ 삭제 성공: $mappingId")
+                }
+            } catch (e: Exception) {
+                Log.e("GestureVM", "❌ 삭제 에러: ${e.message}")
+            } finally {
+                _isLoading.value = false
             }
         }
     }
