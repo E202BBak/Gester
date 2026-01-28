@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.ai
+package com.buulgyeonE202.frontend.data.manager
 
 import android.graphics.PointF
 import com.buulgyeonE202.frontend.utils.GestureClassifier
