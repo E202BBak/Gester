@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.ai // 이 파일이 저장된 주소
+package java.com.buulgyeonE202.frontend.ui.ai // 이 파일이 저장된 주소
 
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
