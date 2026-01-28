@@ -18,6 +18,8 @@ public class Mapping {
     private Boolean isActive;
     private ChangeType changeType;
     private String note;
+    private String category;
+    private String actionDescription;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
