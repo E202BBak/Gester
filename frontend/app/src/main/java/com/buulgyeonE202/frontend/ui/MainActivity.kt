@@ -42,7 +42,7 @@ import com.buulgyeonE202.frontend.ui.gesture.view.GestureActionSelectionScreen
 import com.buulgyeonE202.frontend.ui.gesture.view.GestureAssignmentScreen
 import com.buulgyeonE202.frontend.ui.gesture.view.GestureDetailScreen
 import com.buulgyeonE202.frontend.ui.gesture.view.GestureHomeScreen
-import com.buulgyeonE202.frontend.ui.gesture.view.GestureNameInputScreen
+import com.buulgyeonE202.frontend.ui.gesture.view.GestureNameEditScreen
 
 import com.buulgyeonE202.frontend.ui.settings.view.SettingsPage
 import com.buulgyeonE202.frontend.ui.settings.view.PasswordChangePage
@@ -109,9 +109,9 @@ class MainActivity : ComponentActivity() {
                             val userEmail = remember { tokenManager.getUserEmail() }
 
                             SettingsPage(
-                                email = userEmail, // 🎯 "parksh@ssafy.com" 대신 실제 이메일 주입
+                                navController = navController,
+                                email = userEmail,
                                 onPasswordChangeClick = {
-                                    // ✅ 비밀번호 변경 시작 시에도 실제 이메일을 넘겨줍니다.
                                     authFlowViewModel.initFlow(AuthFlowType.CHANGE_PASSWORD, email = userEmail)
                                     navController.navigate("password_verify")
                                 },
@@ -187,16 +187,27 @@ class MainActivity : ComponentActivity() {
                         // ==========================================
                         // 2. 프리셋 생성 (이름 입력)
                         // ==========================================
-                        composable("gesture_name_input") {
-                            GestureNameInputScreen(
+                        composable(
+                            route = "gesture_name_edit/{mappingId}/{currentName}",
+                            arguments = listOf(
+                                navArgument("mappingId") { type = NavType.IntType },
+                                navArgument("currentName") { type = NavType.StringType }
+                            )
+                        ) { backStackEntry ->
+                            val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
+                            // URL 디코딩 처리 (한글/공백 방지)
+                            val currentName = java.net.URLDecoder.decode(
+                                backStackEntry.arguments?.getString("currentName") ?: "",
+                                "UTF-8"
+                            )
+
+                            GestureNameEditScreen(
+                                mappingId = mappingId,
+                                currentName = currentName,
                                 onBackClick = { navController.popBackStack() },
-                                // 생성 완료 시 서버에서 받은 mappingId(Int)를 넘겨받음
-                                onNextClick = { mappingId ->
-                                    // 상세 페이지로 이동하며 mappingId 전달
-                                    navController.navigate("gesture_detail/$mappingId") {
-                                        // 백스택 정리 (이름 입력 화면으로 못 돌아오게)
-                                        popUpTo("gesture_home") { inclusive = false }
-                                    }
+                                onSuccess = {
+                                    // 수정 완료 시 이전 상세 화면으로 돌아가기
+                                    navController.popBackStack()
                                 }
                             )
                         }
@@ -205,16 +216,20 @@ class MainActivity : ComponentActivity() {
                         // 3. 프리셋 상세 화면 (GestureDetailScreen)
                         // ==========================================
                         composable(
-                            route = "gesture_detail/{mappingId}",
-                            arguments = listOf(navArgument("mappingId") { type = NavType.IntType })
+                            route = "gesture_detail/{mappingId}/{presetTitle}", // 🔥 경로 수정
+                            arguments = listOf(
+                                navArgument("mappingId") { type = NavType.IntType },
+                                navArgument("presetTitle") { type = NavType.StringType }
+                            )
                         ) { backStackEntry ->
                             val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
+                            val presetTitle = backStackEntry.arguments?.getString("presetTitle") ?: ""
 
                             GestureDetailScreen(
                                 navController = navController,
                                 mappingId = mappingId,
+                                initialTitle = presetTitle, // 🔥 초기 타이틀 전달
                                 onAddClick = {
-                                    // + 버튼을 누르면 '기능 선택 화면'으로 이동 (mappingId 들고 감)
                                     navController.navigate("gesture_action_selection/$mappingId")
                                 }
                             )
