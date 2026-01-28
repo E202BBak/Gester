@@ -20,7 +20,6 @@ import com.buulgyeonE202.frontend.ui.theme.Primary500
 
 @Composable
 fun WithdrawInfoStep(
-    userName: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -32,7 +31,7 @@ fun WithdrawInfoStep(
     ) {
         // 큰 문구
         Text(
-            text = "\"${userName}님, 정말 떠나시나요?\"",
+            text = "\"정말 떠나시나요?\"",
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -134,7 +133,6 @@ private fun WithdrawInfoStepPreview() {
         val (checked, setChecked) = remember { mutableStateOf(false) }
 
         WithdrawInfoStep(
-            userName = "OOO",
             checked = checked,
             onCheckedChange = setChecked
         )

@@ -32,7 +32,7 @@ fun CameraPage(
     val state by cameraViewModel.state.collectAsState()
     val recorderController = rememberCameraRecorderController()
 
-    // 🚨 [추가] 룰러 표시 상태 및 타이머 관리
+    // 룰러 표시 상태 및 타이머 관리
     var showRuler by remember { mutableStateOf(false) }
     var lastInteractionTime by remember { mutableLongStateOf(0L) }
 
