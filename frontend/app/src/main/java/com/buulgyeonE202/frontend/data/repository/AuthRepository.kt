@@ -4,6 +4,7 @@ import com.buulgyeonE202.frontend.data.api.AuthService
 import com.buulgyeonE202.frontend.data.model.request.auth.EmailRequest
 import com.buulgyeonE202.frontend.data.model.request.auth.EmailVerifyRequest
 import com.buulgyeonE202.frontend.data.model.request.auth.LoginRequest
+import com.buulgyeonE202.frontend.data.model.request.auth.PasswordChangeRequest
 import com.buulgyeonE202.frontend.data.model.request.auth.PresetSaveRequest
 import com.buulgyeonE202.frontend.data.model.request.auth.SignupRequest
 import com.buulgyeonE202.frontend.data.model.response.auth.CheckEmailResponse
@@ -70,5 +71,24 @@ class AuthRepository @Inject constructor(
      */
     suspend fun signup(email: String, password: String, verificationToken: String?): Response<Unit> {
         return authService.signup(SignupRequest(email, password, verificationToken))
+    }
+
+    /**
+     * 8. 비밀번호 변경 (1.4)
+     * @param current 현재 비밀번호
+     * @param next 새 비밀번호
+     * @param token 인증번호 확인(1.8) 후 얻은 검증 토큰
+     */
+    suspend fun changePassword(current: String, next: String, token: String): Response<Unit> {
+        return authService.changePassword(
+            PasswordChangeRequest(current, next, token)
+        )
+    }
+
+    /**
+     * 9. 회원 탈퇴 (1.6)
+     */
+    suspend fun withdraw(): Response<Unit> {
+        return authService.withdraw()
     }
 }

@@ -15,7 +15,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val repository: AuthRepository,
-    private val tokenManager: TokenManager // ✅ 토큰 저장을 위해 주입
+    private val tokenManager: TokenManager // 토큰 저장을 위해 주입
 ) : ViewModel() {
 
     private val _loginState = MutableStateFlow("IDLE")
@@ -23,6 +23,18 @@ class AuthViewModel @Inject constructor(
 
     private val _loginError = MutableStateFlow<String?>(null)
     val loginError: StateFlow<String?> = _loginError
+
+    private val _verificationToken = MutableStateFlow<String?>(null)
+    val verificationToken: StateFlow<String?> = _verificationToken
+
+    private val _authCodeError = MutableStateFlow<String?>(null)
+    val authCodeError: StateFlow<String?> = _authCodeError
+
+    private val _isPasswordChanged = MutableStateFlow(false)
+    val isPasswordChanged: StateFlow<Boolean> = _isPasswordChanged
+
+    private val _isWithdrawn = MutableStateFlow(false)
+    val isWithdrawn: StateFlow<Boolean> = _isWithdrawn
 
     fun clearLoginError() {
         _loginError.value = null
@@ -44,19 +56,16 @@ class AuthViewModel @Inject constructor(
             _loginError.value = null
 
             try {
-                // 2. 서버 로그인 요청
                 val response = repository.login(email, pw)
 
                 if (response.isSuccessful) {
                     val loginData = response.body()
-
                     if (loginData != null) {
-                        Log.d("LOGIN", "성공! AccessToken: ${loginData.accessToken}")
+                        val refreshToken = loginData.refreshToken ?: ""
 
-                        val refreshToken = loginData.refreshToken
-
-                        // ✅ 토큰 저장
+                        // 토큰과 함께 실제 사용한 이메일을 기기에 저장.
                         tokenManager.saveTokens(loginData.accessToken, refreshToken)
+                        tokenManager.saveUserEmail(email)
 
                         _loginState.value = "SUCCESS"
                     } else {
@@ -73,6 +82,83 @@ class AuthViewModel @Inject constructor(
                 Log.e("LOGIN", "에러 발생: ${e.message}")
                 _loginState.value = "ERROR_NETWORK"
                 _loginError.value = "네트워크 연결이 불안정합니다."
+            }
+        }
+    }
+
+    /**
+     * 1.7 인증번호 발송
+     */
+    fun sendVerificationCode(email: String) {
+        viewModelScope.launch {
+            try {
+                val response = repository.sendCode(email)
+                if (response.isSuccessful) {
+                    Log.d("AUTH", "인증번호 발송 성공")
+                }
+            } catch (e: Exception) {
+                Log.e("AUTH", "발송 실패", e)
+            }
+        }
+    }
+
+    /**
+     * 1.8 인증번호 확인 (성공 시 토큰 획득)
+     */
+    fun verifyCode(email: String, code: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                val response = repository.verifyCode(email, code)
+                if (response.isSuccessful && response.body() != null) {
+                    _verificationToken.value = response.body()?.verificationToken
+                    _authCodeError.value = null
+                    onSuccess() // 화면 이동 콜백
+                } else {
+                    _authCodeError.value = "인증번호가 올바르지 않습니다."
+                }
+            } catch (e: Exception) {
+                _authCodeError.value = "네트워크 연결 확인이 필요합니다."
+            }
+        }
+    }
+
+    /**
+     * 1.4 비밀번호 변경
+     */
+    fun changePassword(current: String, next: String, token: String) {
+        viewModelScope.launch {
+            try {
+                val response = repository.changePassword(current, next, token)
+                if (response.isSuccessful) {
+                    _isPasswordChanged.value = true
+                }
+            } catch (e: Exception) {
+                Log.e("AUTH", "비밀번호 변경 실패", e)
+            }
+        }
+    }
+
+    /**
+     * 1.6 회원 탈퇴 로직
+     */
+    fun withdrawAccount() {
+        viewModelScope.launch {
+            try {
+                // 1. 서버에 탈퇴 요청 (인터셉터에서 토큰이 자동으로 실려 나갑니다)
+                val response = repository.withdraw()
+
+                if (response.isSuccessful) {
+                    // 2. 로컬 토큰 및 유저 정보 삭제
+                    tokenManager.clearTokens()
+
+                    // 3. 탈퇴 성공 신호 전송
+                    _isWithdrawn.value = true
+                    Log.d("AUTH", "✅ 회원 탈퇴 성공")
+                } else {
+                    Log.e("AUTH", "❌ 탈퇴 실패: ${response.code()}")
+                }
+            } catch (e: Exception) {
+                Log.e("AUTH", "❌ 네트워크 에러로 탈퇴 실패", e)
             }
         }
     }
