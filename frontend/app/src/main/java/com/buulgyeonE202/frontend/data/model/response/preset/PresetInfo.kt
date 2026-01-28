@@ -1,4 +1,6 @@
 package com.buulgyeonE202.frontend.data.model.response.preset
 
-class PresetInfo {
-}
+data class PresetInfo(
+    val mappingId: Int,
+    val title: String
+)

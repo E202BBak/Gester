@@ -2,6 +2,7 @@ package com.buulgyeonE202.frontend.data.api
 
 import com.buulgyeonE202.frontend.data.model.request.preset.AddPresetItemRequest
 import com.buulgyeonE202.frontend.data.model.request.preset.CreatePresetRequest
+import com.buulgyeonE202.frontend.data.model.request.preset.MappingNameChangeRequest
 import com.buulgyeonE202.frontend.data.model.response.CommonResponse
 import com.buulgyeonE202.frontend.data.model.response.action.ActionItem
 import com.buulgyeonE202.frontend.data.model.response.action.GestureResponseItem
@@ -9,6 +10,7 @@ import com.buulgyeonE202.frontend.data.model.response.mapping.MappingDetailData
 import com.buulgyeonE202.frontend.data.model.response.preset.CreatePresetResponse
 import com.buulgyeonE202.frontend.data.model.response.preset.PresetItem
 import com.buulgyeonE202.frontend.data.model.response.preset.PresetResponse
+import com.buulgyeonE202.frontend.data.model.response.preset.RepresentativeResponse
 import retrofit2.Response
 import retrofit2.http.*
 
@@ -19,10 +21,6 @@ data class MappingUpdateRequest(
 )
 
 interface GestureService {
-
-    @GET("v1/presets")
-    suspend fun getUserPresets(): Response<CommonResponse<List<PresetResponse>>>
-
     // 매핑(프리셋) 목록 조회
     @GET("v1/mappings/list")
     suspend fun getMappingList(): Response<CommonResponse<List<PresetItem>>>
@@ -63,9 +61,19 @@ interface GestureService {
         @Body request: MappingUpdateRequest
     ): Response<CommonResponse<Unit>>
 
-    @DELETE("v1/presets/{id}")
-    suspend fun deletePreset(@Path("id") id: Long): Response<CommonResponse<Unit>>
+    @PATCH("v1/mappings/{mappingId}/change-name")
+    suspend fun updateMappingName(
+        @Path("mappingId") mappingId: Int,
+        @Body request: MappingNameChangeRequest
+    ): Response<CommonResponse<Any>>
 
-    @PATCH("v1/presets/{id}/representative")
-    suspend fun toggleRepresentative(@Path("id") id: String): Response<CommonResponse<Unit>>
+    @DELETE("v1/mappings/{mappingId}")
+    suspend fun deleteMapping(
+        @Path("mappingId") mappingId: Int
+    ): Response<CommonResponse<Any>>
+
+    @POST("v1/mappings/{presetId}/apply")
+    suspend fun applyRepresentative(
+        @Path("presetId") presetId: Int
+    ): Response<CommonResponse<RepresentativeResponse>>
 }

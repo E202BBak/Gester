@@ -6,6 +6,7 @@ import com.buulgyeonE202.frontend.data.model.response.preset.CreatePresetRespons
 import com.buulgyeonE202.frontend.data.api.GestureService
 import com.buulgyeonE202.frontend.data.api.MappingUpdateRequest
 import com.buulgyeonE202.frontend.data.model.request.preset.AddPresetItemRequest
+import com.buulgyeonE202.frontend.data.model.request.preset.MappingNameChangeRequest
 import com.buulgyeonE202.frontend.data.model.response.CommonResponse
 import com.buulgyeonE202.frontend.data.model.response.action.ActionItem
 import com.buulgyeonE202.frontend.data.model.response.action.GestureResponseItem
@@ -141,27 +142,64 @@ class GestureRepository @Inject constructor(
     }
 
     /**
-     * 4. [삭제]
+     * 3.6 매핑셋 이름 변경
+     * - 서버 API: PATCH /v1/mappings/{mappingId}/change-name
      */
-    suspend fun deletePreset(id: Long): Boolean {
+    suspend fun updateMappingName(mappingId: Int, newTitle: String): CommonResponse<Any>? {
         return try {
-            val response = gestureService.deletePreset(id)
-            response.isSuccessful
+            val request = MappingNameChangeRequest(title = newTitle)
+            val response = gestureService.updateMappingName(mappingId, request)
+
+            if (response.isSuccessful) {
+                response.body()
+            } else {
+                Log.e("GestureRepo", "이름 변경 실패: ${response.code()}")
+                null
+            }
         } catch (e: Exception) {
-            Log.e("GestureRepo", "삭제 실패: ${e.message}")
-            false
+            Log.e("GestureRepo", "이름 변경 에러: ${e.message}")
+            null
         }
     }
 
     /**
-     * 5. [대표 설정]
+     * 3.7 매핑셋 삭제
+     * - 서버 API: DELETE /v1/mappings/{mappingId}
+     * - 기존 deletePreset을 명세서 규격에 맞춰 수정함
      */
-    suspend fun setRepresentative(id: String): Boolean {
+    suspend fun deleteMapping(mappingId: Int): CommonResponse<Any>? {
         return try {
-            val response = gestureService.toggleRepresentative(id)
-            response.isSuccessful
+            val response = gestureService.deleteMapping(mappingId)
+
+            if (response.isSuccessful) {
+                response.body()
+            } else {
+                Log.e("GestureRepo", "삭제 실패: ${response.code()}")
+                null
+            }
         } catch (e: Exception) {
-            Log.e("GestureRepo", "대표 설정 실패: ${e.message}")
+            Log.e("GestureRepo", "삭제 에러: ${e.message}")
+            null
+        }
+    }
+
+    /**
+     * 3.4 대표 매핑셋 적용
+     * - 기존 setRepresentative를 명세서 규격(POST) 및 자료형(Int)에 맞춰 수정 권장
+     */
+    suspend fun setRepresentative(presetId: Int): Boolean {
+        return try {
+            val response = gestureService.applyRepresentative(presetId)
+
+            if (response.isSuccessful && response.body()?.isSuccess == true) {
+                Log.d("GestureRepo", "✅ 대표 설정 성공: $presetId")
+                true
+            } else {
+                Log.e("GestureRepo", "❌ 대표 설정 실패: ${response.code()}")
+                false
+            }
+        } catch (e: Exception) {
+            Log.e("GestureRepo", "❌ 대표 설정 에러: ${e.message}")
             false
         }
     }
