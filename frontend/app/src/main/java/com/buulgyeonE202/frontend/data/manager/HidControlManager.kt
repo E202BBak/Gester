@@ -43,8 +43,8 @@ class HidControlManager @Inject constructor(
     )
 
     private val sdpSettings = BluetoothHidDeviceAppSdpSettings(
-        "Gimbal Keyboard", "Android HID", "Samsung",
-        BluetoothHidDevice.SUBCLASS1_COMBO, hidDescriptor
+        "E202 Controller", "Gesture Control Keyboard", "BuulgyeonE202",
+        BluetoothHidDevice.SUBCLASS1_KEYBOARD, hidDescriptor
     )
 
     @SuppressLint("MissingPermission")
@@ -92,6 +92,7 @@ class HidControlManager @Inject constructor(
         hidDevice?.sendReport(device, 0, byteArrayOf(0, 0, 0, 0, 0, 0, 0, 0))
     }
 
+    @SuppressLint("MissingPermission")
     fun sendKeys(keyCodes: List<Byte>, modifier: Byte = 0) {
         val device = connectedDevice ?: return
 
