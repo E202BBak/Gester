@@ -3,6 +3,7 @@ package com.buulgyeonE202.frontend.data.api
 import com.buulgyeonE202.frontend.data.model.request.auth.EmailRequest
 import com.buulgyeonE202.frontend.data.model.request.auth.EmailVerifyRequest
 import com.buulgyeonE202.frontend.data.model.request.auth.LoginRequest
+import com.buulgyeonE202.frontend.data.model.request.auth.PasswordChangeRequest
 import com.buulgyeonE202.frontend.data.model.request.auth.PresetSaveRequest
 import com.buulgyeonE202.frontend.data.model.request.auth.SignupRequest
 import com.buulgyeonE202.frontend.data.model.response.auth.CheckEmailResponse
@@ -70,4 +71,11 @@ interface AuthService {
     // 12. 삭제
     @DELETE("v1/mapping-presets/{presetId}")
     suspend fun deletePreset(@Path("presetId") id: String): Response<CommonResponse<Unit>>
+
+    // AuthService.kt 내부에 추가
+    @POST("v1/auth/password/change")
+    suspend fun changePassword(@Body request: PasswordChangeRequest): Response<Unit>
+
+    @DELETE("v1/auth/delete")
+    suspend fun withdraw(): Response<Unit>
 }
