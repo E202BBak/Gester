@@ -13,6 +13,7 @@ public class MappingDetailItemResponse {
     private Long mappingId;
     private Long actionId;
     private String actionName;
+    private String actionDescription;
     private Long gestureId;
     private String gestureName;
 }
