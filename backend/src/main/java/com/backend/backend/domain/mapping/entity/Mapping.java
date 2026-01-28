@@ -19,7 +19,6 @@ public class Mapping {
     private ChangeType changeType;
     private String note;
     private String category;
-    private String actionDescription;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

@@ -19,19 +19,19 @@
     </select>
 
     <select id="findById" resultMap="MappingResultMap">
-        SELECT mapping_id, account_id, mapping_name, is_active, change_type, note, category, action_description, created_at, updated_at
+        SELECT mapping_id, account_id, mapping_name, is_active, change_type, note, category, created_at, updated_at
         FROM mappings
         WHERE mapping_id = #{id}
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO mappings (account_id, mapping_name, is_active, change_type, note, category, action_description, created_at, updated_at)
-        VALUES (#{account.id}, #{name}, #{isActive}, #{changeType}, #{note}, #{category}, #{actionDescription}, #{createdAt}, #{updatedAt})
+        INSERT INTO mappings (account_id, mapping_name, is_active, change_type, note, category, created_at, updated_at)
+        VALUES (#{account.id}, #{name}, #{isActive}, #{changeType}, #{note}, #{category}, #{createdAt}, #{updatedAt})
     </insert>
 
     <update id="update">
         UPDATE mappings
-        SET mapping_name = #{name}, is_active = #{isActive}, change_type = #{changeType}, note = #{note}, category = #{category}, action_description = #{actionDescription}, updated_at = #{updatedAt}
+        SET mapping_name = #{name}, is_active = #{isActive}, change_type = #{changeType}, note = #{note}, category = #{category}, updated_at = #{updatedAt}
         WHERE mapping_id = #{id}
     </update>
 
@@ -50,7 +50,6 @@
         <result property="changeType" column="change_type"/>
         <result property="note" column="note"/>
         <result property="category" column="category"/>
-        <result property="actionDescription" column="action_description"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
         <association property="account" javaType="com.backend.backend.domain.auth.entity.Account">
