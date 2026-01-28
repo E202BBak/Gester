@@ -8,6 +8,7 @@ import com.buulgyeonE202.frontend.data.manager.HidControlManager
 import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import com.buulgyeonE202.frontend.data.manager.AiManager
 
 /**
  * 제스처 인식 ViewModel
