@@ -108,10 +108,11 @@ class HumanTrackingManager @Inject constructor(
         val direction = determineDirection(validXCoords, width)
 
         // StateFlow 업데이트 (UI 시각화용)
+        // UI 업데이트용 데이터는 실제 픽셀 좌표로 변환하여 저장 (UI에 표시해야하므로 정규화 X)
         _trackingState.value = TrackingState(
             direction = direction,
-            eyePos = currentPixels["e"]?.let { Pair(it.first.toInt(), it.second.toInt()) },
-            shoulderPos = currentPixels["s"]?.let { Pair(it.first.toInt(), it.second.toInt()) },
+            eyePos = currentPixels["e"]?.let { Pair((it.first * width).toInt(), (it.second * height).toInt()) },
+            shoulderPos = currentPixels["s"]?.let { Pair((it.first * width).toInt(), (it.second * height).toInt()) },
 //            torsoPos = currentPixels["t"]?.let { Pair(it.first.toInt(), it.second.toInt()) },
             eyeSpeed = speeds["e"]?.toInt() ?: 0,
             shoulderSpeed = speeds["s"]?.toInt() ?: 0
@@ -169,8 +170,11 @@ class HumanTrackingManager @Inject constructor(
     private fun determineDirection(xCoords: List<Float>, width: Int): String {
         if (xCoords.isEmpty()) return "CENTER"
 
-        val w1_3 = width / 3.0
-        val w2_3 = (width * 2) / 3.0
+//        val w1_3 = width / 3.0
+//        val w2_3 = (width * 2) / 3.0
+
+        val w1_3 = 0.33f // 정규화
+        val w2_3 = 0.66f // 정규화
 
         return when {
             xCoords.any { it < w1_3 } -> "RIGHT"  // 화면 왼쪽 = 실제 오른쪽
@@ -188,13 +192,13 @@ class HumanTrackingManager @Inject constructor(
         pixels: Map<String, Pair<Float, Float>?>,
         speeds: Map<String, Float>
     ): String {
-        val ex = pixels["e"]?.first?.toInt() ?: 0
-        val ey = pixels["e"]?.second?.toInt() ?: 0
-        val ev = speeds["e"]?.toInt() ?: 0
+        val ex = pixels["e"]?.first?.let { (it * 1000).toInt() } ?: 0
+        val ey = pixels["e"]?.second?.let {(it * 1000).toInt() } ?: 0
+        val ev = (speeds["e"]?: 0f).toInt()
 
-        val sx = pixels["s"]?.first?.toInt() ?: 0
-        val sy = pixels["s"]?.second?.toInt() ?: 0
-        val sv = speeds["s"]?.toInt() ?: 0
+        val sx = pixels["s"]?.first?.let {(it * 1000).toInt() } ?: 0
+        val sy = pixels["s"]?.second?.let {(it * 1000).toInt() } ?: 0
+        val sv = (speeds["s"]?: 0f).toInt()
 
 //        val tx = pixels["t"]?.first?.toInt() ?: 0
 //        val ty = pixels["t"]?.second?.toInt() ?: 0

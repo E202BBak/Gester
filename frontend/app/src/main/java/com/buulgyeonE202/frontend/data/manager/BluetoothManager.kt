@@ -66,9 +66,10 @@ class BluetoothManager @Inject constructor() {
                 if (outputStream == null || socket?.isConnected == false) return@withContext
 //                val jsonString = "{\"x\":$x,\"y\":$y}\n"
                 val messageToSend = "$jsonString\n"
-                outputStream?.write(jsonString.toByteArray())
+                outputStream?.write(messageToSend.toByteArray())
                 outputStream?.flush()
             } catch (e: IOException) {
+                Log.e("BluetoothManager", "전송 중 오류 발생: ${e.message}")
                 disconnect()
             }
         }
