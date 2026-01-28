@@ -22,10 +22,4 @@ object AppModule {
     fun provideBluetoothManager(): BluetoothManager {
         return BluetoothManager()
     }
-
-    @Provides
-    @Singleton
-    fun provideGestureService(retrofit: Retrofit): GestureService {
-        return retrofit.create(GestureService::class.java)
-    }
 }

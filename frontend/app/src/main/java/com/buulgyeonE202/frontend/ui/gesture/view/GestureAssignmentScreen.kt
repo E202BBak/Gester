@@ -20,6 +20,7 @@ import com.buulgyeonE202.frontend.ui.component.ScrollableScreenTemplate
 // ★ 중요: 분리한 컴포넌트 패키지 임포트
 import com.buulgyeonE202.frontend.ui.gesture.component.GestureSelectRow
 import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureViewModel
+import com.buulgyeonE202.frontend.ui.theme.*
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 
@@ -44,8 +45,9 @@ fun GestureAssignmentScreen(
 
     val gestureOptions by viewModel.gestureList.collectAsState()
 
-    LaunchedEffect(Unit) {
-        viewModel.fetchGestures()
+    // mappingId를 뷰모델에 전달
+    LaunchedEffect(mappingId) {
+        viewModel.fetchGestures(mappingId)
     }
 
     val scrollState = rememberScrollState()
@@ -134,14 +136,14 @@ fun GestureAssignmentScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp)
-                        .background(Color.White, RoundedCornerShape(24.dp)),
+                        .background(Primary500, RoundedCornerShape(24.dp)),
                     enabled = selectedGestureId != -1
                 ) {
                     Text(
                         text = "저장",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (selectedGestureId != -1) Color.Black else Color.Gray
+                        color = if (selectedGestureId != -1) White else Color.Gray
                     )
                 }
             }
