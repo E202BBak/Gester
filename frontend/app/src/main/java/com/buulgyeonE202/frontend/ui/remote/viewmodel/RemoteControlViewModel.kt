@@ -41,7 +41,7 @@ class RemoteControlViewModel @Inject constructor(
     fun sendTestCoordinates(x: Float, y: Float) {
         if (bluetoothManager.isConnected) {
             viewModelScope.launch {
-                bluetoothManager.sendCoordinates(x, y)
+                bluetoothManager.sendCoordinates_fix(x, y)
             }
         }
     }
@@ -51,7 +51,7 @@ class RemoteControlViewModel @Inject constructor(
         if (bluetoothManager.isConnected) {
             viewModelScope.launch {
                 // y값은 0.5f(중앙)로 고정하여 전송
-                bluetoothManager.sendCoordinates(x, 0.5f)
+                bluetoothManager.sendCoordinates_fix(x, 0.5f)
             }
         }
     }

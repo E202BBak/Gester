@@ -74,6 +74,20 @@ class BluetoothManager @Inject constructor() {
         }
     }
 
+    // [백수연] RemoteControlViewModel, UniversalControlViewModel에서 사용
+    suspend fun sendCoordinates_fix(x: Float, y: Float) {
+        withContext(Dispatchers.IO) {
+            try {
+                if (outputStream == null || socket?.isConnected == false) return@withContext
+                val jsonString = "{\"x\":$x,\"y\":$y}\n"
+                outputStream?.write(jsonString.toByteArray())
+                outputStream?.flush()
+            } catch (e: IOException) {
+                disconnect()
+            }
+        }
+    }
+
     // 26.01.26 백수연(AI) 제스처 액션 전송 기능 추가
     suspend fun sendAction(action: String) {
         withContext(Dispatchers.IO) {
