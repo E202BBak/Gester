@@ -67,7 +67,7 @@ class AiViewModel @Inject constructor(
         _gestureLog.postValue("Action: $actionId")
 
         // HID로 컴퓨터에 전송
-        sendToComputer(actionId)
+        sendToReceiver(actionId)
 
         Log.d(TAG, "Final Action Sent: $actionId")
     }
@@ -75,9 +75,9 @@ class AiViewModel @Inject constructor(
     /**
      * HID 통신 (컴퓨터로 키코드 전송)
      */
-    private fun sendToComputer(actionId: String) {
+    private fun sendToReceiver(actionId: String) {
         if (!hidControlManager.connectionState.value) {
-            Log.d(TAG, "HID 연결 안됨")
+            Log.d("AiViewModel", "HID 연결 안됨")
             return
         }
 
