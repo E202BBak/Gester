@@ -17,11 +17,13 @@
             mi.action_id AS actionId,
             a.action_name AS actionName,
             a.action_description AS actionDescription,
+            m.category AS category,
             mi.gesture_id AS gestureId,
             g.gesture_name AS gestureName
         FROM mapping_items mi
         LEFT JOIN actions a ON mi.action_id = a.action_id
         LEFT JOIN gestures g ON mi.gesture_id = g.gesture_id
+        LEFT JOIN mappings m ON mi.mapping_id = m.mapping_id
         WHERE mi.mapping_id = #{mappingId}
         ORDER BY mi.mapping_item_id
     </select>
