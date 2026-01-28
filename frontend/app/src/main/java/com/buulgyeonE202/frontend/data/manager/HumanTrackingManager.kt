@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.ui.ai
+package com.buulgyeonE202.frontend.data.manager
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -37,7 +37,7 @@ class HumanTrackingManager @Inject constructor(
     private val partsConfig = mapOf(
         "e" to listOf(2, 5),           // Eyes: 오른쪽 눈(2), 왼쪽 눈(5)
         "s" to listOf(11, 12),         // Shoulders: 왼쪽 어깨(11), 오른쪽 어깨(12)
-        "t" to listOf(11, 12, 23, 24)  // Torso: 어깨 + 골반
+//        "t" to listOf(11, 12, 23, 24)  // Torso: 어깨 + 골반, 현재 안씀
     )
 
     // 이전 프레임 데이터
@@ -45,14 +45,14 @@ class HumanTrackingManager @Inject constructor(
     private val prevCoords = mutableMapOf<String, Pair<Float, Float>?>(
         "e" to null,
         "s" to null,
-        "t" to null
+//        "t" to null
     )
 
     // 현재 속도
     private val speeds = mutableMapOf<String, Float>(
         "e" to 0f,
         "s" to 0f,
-        "t" to 0f
+//        "t" to 0f
     )
 
     // UI 업데이트용 StateFlow
@@ -60,10 +60,10 @@ class HumanTrackingManager @Inject constructor(
         val direction: String = "CENTER",
         val eyePos: Pair<Int, Int>? = null,
         val shoulderPos: Pair<Int, Int>? = null,
-        val torsoPos: Pair<Int, Int>? = null,
+//        val torsoPos: Pair<Int, Int>? = null,
         val eyeSpeed: Int = 0,
         val shoulderSpeed: Int = 0,
-        val torsoSpeed: Int = 0
+//        val torsoSpeed: Int = 0
     )
 
     private val _trackingState = MutableStateFlow(TrackingState())
@@ -71,6 +71,8 @@ class HumanTrackingManager @Inject constructor(
 
     /**
      * 포즈 감지 결과 처리
+     * 현재 요청한대로 정규화 값 그대로 쓸거라 width , heigth 사용 X
+     * 혹시 나중을 위해 입력은 받아두는걸로
      */
     fun onPoseDetected(result: PoseLandmarkerResult, width: Int, height: Int) {
         val landmarks = result.landmarks().firstOrNull() ?: return
@@ -86,8 +88,8 @@ class HumanTrackingManager @Inject constructor(
             val center = calculateCenterAll(landmarks, indices)
 
             if (center != null) {
-                val px = center.first * width
-                val py = center.second * height
+                val px = center.first // 정규화 값 그대로 사용 (만약 화면 상의 픽셀이 필요할 경우 ->  * width)
+                val py = center.second // 정규화 값 그대로 사용 (만약 화면 상의 픽셀이 필요할 경우 ->  * height)
 
                 currentPixels[key] = Pair(px, py)
 
@@ -110,15 +112,15 @@ class HumanTrackingManager @Inject constructor(
             direction = direction,
             eyePos = currentPixels["e"]?.let { Pair(it.first.toInt(), it.second.toInt()) },
             shoulderPos = currentPixels["s"]?.let { Pair(it.first.toInt(), it.second.toInt()) },
-            torsoPos = currentPixels["t"]?.let { Pair(it.first.toInt(), it.second.toInt()) },
+//            torsoPos = currentPixels["t"]?.let { Pair(it.first.toInt(), it.second.toInt()) },
             eyeSpeed = speeds["e"]?.toInt() ?: 0,
-            shoulderSpeed = speeds["s"]?.toInt() ?: 0,
-            torsoSpeed = speeds["t"]?.toInt() ?: 0
+            shoulderSpeed = speeds["s"]?.toInt() ?: 0
+//            torsoSpeed = speeds["t"]?.toInt() ?: 0
         )
 
         // CENTER가 아닐 때만 라즈베리파이로 전송
         if (direction != "CENTER") {
-            val jsonOutput = buildJsonString(direction, currentPixels, speeds)
+            val jsonOutput = buildJsonString(currentPixels, speeds)
             sendToRaspberryPi(jsonOutput)
         }
     }
@@ -182,7 +184,7 @@ class HumanTrackingManager @Inject constructor(
      * 라즈베리파이가 파싱할 수 있는 형태
      */
     private fun buildJsonString(
-        dir: String,
+//        dir: String,
         pixels: Map<String, Pair<Float, Float>?>,
         speeds: Map<String, Float>
     ): String {
@@ -194,11 +196,12 @@ class HumanTrackingManager @Inject constructor(
         val sy = pixels["s"]?.second?.toInt() ?: 0
         val sv = speeds["s"]?.toInt() ?: 0
 
-        val tx = pixels["t"]?.first?.toInt() ?: 0
-        val ty = pixels["t"]?.second?.toInt() ?: 0
-        val tv = speeds["t"]?.toInt() ?: 0
+//        val tx = pixels["t"]?.first?.toInt() ?: 0
+//        val ty = pixels["t"]?.second?.toInt() ?: 0
+//        val tv = speeds["t"]?.toInt() ?: 0
 
-        return """{"dir":"$dir","ex":$ex,"ey":$ey,"ev":$ev,"sx":$sx,"sy":$sy,"sv":$sv,"tx":$tx,"ty":$ty,"tv":$tv}"""
+//        return """{"dir":"$dir","ex":$ex,"ey":$ey,"ev":$ev,"sx":$sx,"sy":$sy,"sv":$sv,"tx":$tx,"ty":$ty,"tv":$tv}"""
+        return """{"ex":$ex,"ey":$ey,"ev":$ev,"sx":$sx,"sy":$sy,"sv":$sv}"""
     }
 
     /**
