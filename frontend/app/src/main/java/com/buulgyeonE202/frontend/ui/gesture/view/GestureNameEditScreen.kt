@@ -1,5 +1,6 @@
 package com.buulgyeonE202.frontend.ui.gesture.view
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,27 +12,29 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel // ✅ 추가
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.buulgyeonE202.frontend.ui.component.PrimaryButton
-import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureViewModel // ✅ 추가
+import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureHomeViewModel // 홈 뷰모델 사용 추천
 
 @Composable
-fun GestureNameInputScreen(
+fun GestureNameEditScreen(
+    mappingId: Int,
+    currentName: String,
     onBackClick: () -> Unit,
-    // 🔥 [수정] String(이름)이 아니라 Int(매핑ID)를 반환하도록 변경
-    onNextClick: (Int) -> Unit,
-    // ✅ [추가] 뷰모델 주입
-    viewModel: GestureViewModel = hiltViewModel()
+    onSuccess: () -> Unit,
+    viewModel: GestureHomeViewModel = hiltViewModel()
 ) {
-    var presetName by remember { mutableStateOf("") }
+    // 기존 이름을 초기값으로 설정
+    var newName by remember { mutableStateOf(currentName) }
+    val isLoading by viewModel.isLoading.collectAsState()
+    val context = LocalContext.current
 
-    // 버튼 중복 클릭 방지용 상태
-    var isLoading by remember { mutableStateOf(false) }
-
-    val isButtonEnabled = presetName.isNotBlank() && !isLoading
+    // 버튼 활성화 조건: 공백이 아니고 기존 이름과 달라야 함
+    val isButtonEnabled = newName.isNotBlank() && newName != currentName && !isLoading
 
     Column(
         modifier = Modifier
@@ -39,7 +42,7 @@ fun GestureNameInputScreen(
             .background(Color(0xFFF2F2F2))
             .statusBarsPadding()
     ) {
-        // ... (상단 타이틀 및 UI 코드는 기존과 동일하므로 유지) ...
+        // 1. 헤더 영역
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -47,13 +50,14 @@ fun GestureNameInputScreen(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "새 프리셋 추가",
+                text = "이름 수정",
                 fontSize = 42.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.Black
             )
         }
 
+        // 2. 입력 영역
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -71,10 +75,10 @@ fun GestureNameInputScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             TextField(
-                value = presetName,
-                onValueChange = { presetName = it },
+                value = newName,
+                onValueChange = { newName = it },
                 placeholder = {
-                    Text("프리셋 이름", color = Color(0xFFBCBCBC), fontSize = 18.sp)
+                    Text("새로운 이름을 입력하세요", color = Color(0xFFBCBCBC), fontSize = 18.sp)
                 },
                 singleLine = true,
                 colors = TextFieldDefaults.colors(
@@ -93,23 +97,20 @@ fun GestureNameInputScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
+        // 3. 하단 버튼 영역
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 32.dp, vertical = 60.dp)
         ) {
             PrimaryButton(
-                text = if (isLoading) "생성 중..." else "다음",
+                text = if (isLoading) "수정 중..." else "수정 완료",
                 enabled = isButtonEnabled,
                 onClick = {
-                    if (!isLoading) {
-                        isLoading = true
-                        // 🔥 [핵심 수정] 서버에 이름을 보내고 ID를 받아옵니다.
-                        viewModel.createInitialPreset(presetName) { mappingId ->
-                            isLoading = false
-                            // 받아온 ID(Int)를 사용하여 네비게이션 이동
-                            onNextClick(mappingId)
-                        }
+                    // 3.6 매핑셋 이름 변경 API 호출
+                    viewModel.updatePresetName(mappingId, newName) {
+                        Toast.makeText(context, "이름이 변경되었습니다.", Toast.LENGTH_SHORT).show()
+                        onSuccess()
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
