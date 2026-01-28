@@ -31,6 +31,42 @@ public class MappingController {
     private final GestureService gestureService;
     private final ActionService actionService;
 
+
+    @GetMapping("/list")
+    public ResponseEntity<ApiResponse<List<MappingListResponse>>> getMappingList(
+            HttpServletRequest request) {
+
+        List<MappingListResponse> mappingList = mappingService.userMappingList(request);
+
+        return ResponseEntity.ok(ApiResponse.<List<MappingListResponse>>builder()
+                .isSuccess(true)
+                .code("COMMON200")
+                .message("매핑셋 목록 조회 성공")
+                .data(mappingList)
+                .build());
+    }
+
+    @PatchMapping("/meta/actions")
+    public ResponseEntity<String> changeMapping(@RequestBody MappingItemUpdateRequest request){
+        int mappingListResponses = mappingItemService.changeMappingItem(request);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body("수정 성공");
+    }
+
+    @GetMapping("/meta/actions/{mappingId}")
+    public ResponseEntity<List<ActionResponse>> useAction(@PathVariable Long mappingId){
+        List<ActionResponse> notUseAction = actionService.findNotUseAction(mappingId.intValue());
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(notUseAction);
+    }
+
+    @GetMapping("/active/gestures/{mappingId}")
+    public ResponseEntity<List<GestureResponse>> useGesture(@PathVariable Long mappingId){
+        List<GestureResponse> notUseGesture = gestureService.findNotUseGesture(mappingId.intValue());
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(notUseGesture);
+    }
+
+
     @PostMapping("/create")
     public ResponseEntity<MappingCreateResponse> createMapping(
             HttpServletRequest userRequest,
@@ -52,6 +88,15 @@ public class MappingController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(AddMappingItemResponse.success(item.getId()));
     }
+
+
+    @GetMapping("/active")
+    public ResponseEntity<List<MappingListResponse>> useMapping(HttpServletRequest request){
+        List<MappingListResponse> mappingListResponses = mappingService.userMappingList(request);
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(mappingListResponses);
+    }
+
 
     @GetMapping("/{mappingId}")
     public ResponseEntity<ApiResponse<MappingDetailResponse>> getMappingDetail(
@@ -81,19 +126,7 @@ public class MappingController {
                 .build());
     }
 
-    @GetMapping("/list")
-    public ResponseEntity<ApiResponse<List<MappingListResponse>>> getMappingList(
-            HttpServletRequest request) {
 
-        List<MappingListResponse> mappingList = mappingService.userMappingList(request);
-
-        return ResponseEntity.ok(ApiResponse.<List<MappingListResponse>>builder()
-                .isSuccess(true)
-                .code("COMMON200")
-                .message("매핑셋 목록 조회 성공")
-                .data(mappingList)
-                .build());
-    }
 
     @PatchMapping("/{mappingId}/change-name")
     public ResponseEntity<ApiResponse<ChangeMappingSetNameResponse>> changeMappingSetName(
@@ -111,40 +144,4 @@ public class MappingController {
                 .build());
     }
 
-    @DeleteMapping("/{mappingId}")
-    public ResponseEntity<DeleteMappingResponse> deleteMapping(
-            HttpServletRequest request,
-            @PathVariable Long mappingId) {
-
-        Long deletedMappingId = mappingService.deleteMapping(request, mappingId);
-
-        return ResponseEntity.ok(DeleteMappingResponse.success(deletedMappingId));
-    }
-
-    @GetMapping("/active")
-    public ResponseEntity<List<MappingListResponse>> useMapping(HttpServletRequest request){
-        List<MappingListResponse> mappingListResponses = mappingService.userMappingList(request);
-        return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body(mappingListResponses);
-    }
-
-    @PatchMapping("/meta/actions")
-    public ResponseEntity<String> changeMapping(@RequestBody MappingItemUpdateRequest request){
-        int mappingListResponses = mappingItemService.changeMappingItem(request);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body("수정 성공");
-    }
-
-    @GetMapping("/active/gestures/{mappingId}")
-    public ResponseEntity<List<GestureResponse>> useGesture(@PathVariable Long mappingId){
-        List<GestureResponse> notUseGesture = gestureService.findNotUseGesture(mappingId.intValue());
-        return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body(notUseGesture);
-    }
-
-    @GetMapping("/meta/actions/{mappingId}")
-    public ResponseEntity<List<ActionResponse>> useAction(@PathVariable Long mappingId){
-        List<ActionResponse> notUseAction = actionService.findNotUseAction(mappingId.intValue());
-        return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body(notUseAction);
-    }
 }
