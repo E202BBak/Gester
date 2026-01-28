@@ -28,6 +28,9 @@ class HumanTrackingManager @Inject constructor(
     private val bluetoothManager: BluetoothManager  // 라즈베리파이 통신용
 ) : ViewModel() {
 
+    // [10Hz] 전송 시 필요
+//    private var lastSendTime: Long = 0
+
     companion object {
         private const val TAG = "HumanTrackingManager"
         private const val VISIBILITY_THRESHOLD = 0.6
@@ -118,6 +121,14 @@ class HumanTrackingManager @Inject constructor(
             shoulderSpeed = speeds["s"]?.toInt() ?: 0
 //            torsoSpeed = speeds["t"]?.toInt() ?: 0
         )
+
+        // [10Hz] 전송 시 필요
+//        if (direction != "CENTER" && (currTime - lastSendTime >= 100)) {
+//            lastSendTime = currTime // 전송 시간 업데이트
+//
+//            val jsonOutput = buildJsonString(currentPixels, speeds)
+//            sendToRaspberryPi(jsonOutput)
+//        }
 
         // CENTER가 아닐 때만 라즈베리파이로 전송
         if (direction != "CENTER") {
