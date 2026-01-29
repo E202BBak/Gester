@@ -29,7 +29,7 @@ import kotlinx.coroutines.delay
 // [백수연] 추가
 import com.buulgyeonE202.frontend.ui.ai.AiViewModel
 import com.buulgyeonE202.frontend.ui.ai.GestureRecognizerHelper
-import com.buulgyeonE202.frontend.ui.ai.HumanTrackingManager
+import com.buulgyeonE202.frontend.data.manager.HumanTrackingManager
 import com.buulgyeonE202.frontend.ui.ai.OverlayView
 import com.buulgyeonE202.frontend.ui.ai.PoseLandmarkerHelper
 import com.buulgyeonE202.frontend.ui.ai.TrackingOverlayView

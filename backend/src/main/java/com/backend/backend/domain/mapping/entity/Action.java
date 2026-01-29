@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class Action {
     private Long id;
+    private String category;
     private String code;
     private String name;
     private String description;

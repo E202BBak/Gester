@@ -12,4 +12,6 @@ import lombok.NoArgsConstructor;
 public class ActionResponse {
     private Long actionId;
     private String name;
+    private String category;
+    private String description;
 }

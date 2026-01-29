@@ -1,5 +1,6 @@
 package com.buulgyeonE202.frontend.ui.ai
 
+import com.buulgyeonE202.frontend.data.manager.HumanTrackingManager
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -94,18 +95,18 @@ class TrackingOverlayView @JvmOverloads constructor(
         }
 
         // 상체
-        state.torsoPos?.let { (x, y) ->
-            val drawX = if (isFrontCamera) w - x else x
-            canvas.drawCircle(drawX.toFloat(), y.toFloat(), 16f, torsoPaint)
-        }
+//        state.torsoPos?.let { (x, y) ->
+//            val drawX = if (isFrontCamera) w - x else x
+//            canvas.drawCircle(drawX.toFloat(), y.toFloat(), 16f, torsoPaint)
+//        }
 
         // 속도 텍스트
         textPaint.color = Color.BLUE
         canvas.drawText("E_Vel: ${state.eyeSpeed}", 20f, 50f, textPaint)
         textPaint.color = Color.GREEN
         canvas.drawText("S_Vel: ${state.shoulderSpeed}", 20f, 90f, textPaint)
-        textPaint.color = Color.RED
-        canvas.drawText("T_Vel: ${state.torsoSpeed}", 20f, 130f, textPaint)
+//        textPaint.color = Color.RED
+//        canvas.drawText("T_Vel: ${state.torsoSpeed}", 20f, 130f, textPaint)
 
         // 방향
         directionPaint.color = if (state.direction != "CENTER") Color.RED else Color.GREEN
