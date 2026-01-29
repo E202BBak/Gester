@@ -279,4 +279,33 @@ public class MappingService {
                 .updatedAt(OffsetDateTime.now())
                 .build();
     }
+
+    @Transactional
+    public Long deleteMappingItem(Long mappingId, DeleteMappingItemRequest request) {
+        // 매핑셋 존재 여부 확인
+        Mapping mapping = mappingMapper.findById(mappingId);
+        if (mapping == null) {
+            throw new CustomException(ErrorCode.MAPPING_NOT_FOUND);
+        }
+
+        // 필수 입력값 확인
+        if (request.getMappingItemId() == null) {
+            throw new CustomException(ErrorCode.MISSING_INPUT_VALUE);
+        }
+
+        // 매핑 아이템 존재 여부 확인
+        MappingItem mappingItem = mappingItemMapper.findById(request.getMappingItemId());
+        if (mappingItem == null) {
+            throw new CustomException(ErrorCode.MAPPING_ITEM_NOT_FOUND);
+        }
+
+        // 해당 매핑셋에 속한 아이템인지 확인
+        if (!mappingItem.getMapping().getId().equals(mappingId)) {
+            throw new CustomException(ErrorCode.MAPPING_ITEM_NOT_BELONG);
+        }
+
+        mappingItemMapper.deleteItem(request.getMappingItemId().intValue());
+
+        return request.getMappingItemId();
+    }
 }
