@@ -22,7 +22,7 @@ import android.graphics.Matrix
  *       어느 방향으로 얼만큼 회전해야 하는지 알려줌
  *
  * 통신: BluetoothManager → 라즈베리파이 (SPP)
- * 전송 데이터: JSON {"dir", "ex", "ey", "ev", "sx", "sy", "sv", "tx", "ty", "tv"}
+ * 전송 데이터: JSON {"ex", "ev", "sx", "sv"}
  */
 @HiltViewModel
 class HumanTrackingManager @Inject constructor(
