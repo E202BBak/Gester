@@ -281,20 +281,15 @@ public class MappingService {
     }
 
     @Transactional
-    public Long deleteMappingItem(Long mappingId, DeleteMappingItemRequest request) {
+    public Long deleteMappingItem(Long mappingId, Long mappingItemId) {
         // 매핑셋 존재 여부 확인
         Mapping mapping = mappingMapper.findById(mappingId);
         if (mapping == null) {
             throw new CustomException(ErrorCode.MAPPING_NOT_FOUND);
         }
 
-        // 필수 입력값 확인
-        if (request.getMappingItemId() == null) {
-            throw new CustomException(ErrorCode.MISSING_INPUT_VALUE);
-        }
-
         // 매핑 아이템 존재 여부 확인
-        MappingItem mappingItem = mappingItemMapper.findById(request.getMappingItemId());
+        MappingItem mappingItem = mappingItemMapper.findById(mappingItemId);
         if (mappingItem == null) {
             throw new CustomException(ErrorCode.MAPPING_ITEM_NOT_FOUND);
         }
@@ -304,8 +299,8 @@ public class MappingService {
             throw new CustomException(ErrorCode.MAPPING_ITEM_NOT_BELONG);
         }
 
-        mappingItemMapper.deleteItem(request.getMappingItemId().intValue());
+        mappingItemMapper.deleteItem(mappingItemId.intValue());
 
-        return request.getMappingItemId();
+        return mappingItemId;
     }
 }
