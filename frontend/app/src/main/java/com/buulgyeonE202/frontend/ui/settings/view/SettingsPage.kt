@@ -34,7 +34,7 @@ fun SettingsPage(
     onPcClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 🔥 스크롤 상태 기억
+    // 스크롤 상태 기억
     val scrollState = rememberScrollState()
 
     ScrollableScreenTemplate(
@@ -60,7 +60,7 @@ fun SettingsPage(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .background(LightGray)
-                // 🔥 [핵심] 수직 스크롤 추가
+                // 수직 스크롤 추가
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
         ) {
