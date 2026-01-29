@@ -243,6 +243,7 @@ class GestureViewModel @Inject constructor(
     }
 
     // 편집 모드 상태 (true면 삭제 버튼 보임)
+
     private val _isEditMode = MutableStateFlow(false)
     val isEditMode: StateFlow<Boolean> = _isEditMode.asStateFlow()
 

@@ -63,7 +63,7 @@ fun GestureHomeScreen(
 
     var uiPresets by remember { mutableStateOf<List<PresetItem>>(emptyList()) }
 
-    // 🔥 [수정] 데이터가 들어오면 '대표 매핑셋'을 맨 앞으로 정렬
+    // 데이터가 들어오면 '대표 매핑셋'을 맨 앞으로 정렬
     LaunchedEffect(serverPresets) {
         uiPresets = serverPresets.sortedByDescending { it.isRepresentative }
     }
@@ -113,7 +113,14 @@ fun GestureHomeScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         ScrollableScreenTemplate(
             title = "Gesture",
-            onBackClick = null,
+            onBackClick = if (isEditMode) {
+                {
+                    isEditMode = false
+                    selectedPreset = null
+                }
+            } else {
+                null
+            },
             actions = {
                 if (!isEditMode && !showRenameDialog) {
                     IconButton(onClick = { navController.navigate("gesture_name_input") }) {
