@@ -163,7 +163,7 @@ public class MappingController {
                 .build());
     }
 
-    @PostMapping("/{mappingId}/delete-item/{mappingItemId}")
+    @DeleteMapping("/{mappingId}/delete-item/{mappingItemId}")
     public ResponseEntity<DeleteMappingItemResponse> deleteMappingItem(
             @PathVariable Long mappingId,
             @PathVariable Long mappingItemId) {
