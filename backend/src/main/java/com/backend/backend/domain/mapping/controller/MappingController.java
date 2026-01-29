@@ -58,9 +58,9 @@ public class MappingController {
 
     @GetMapping("/meta/actions/{mappingId}")
     public ResponseEntity<List<ActionResponse>> useAction(@PathVariable Long mappingId){
-        List<ActionResponse> notUseAction = actionService.findNotUseAction(mappingId.intValue());
+        List<ActionResponse> actionList = actionService.findAllActionsWithGesture(mappingId.intValue());
         return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body(notUseAction);
+                .body(actionList);
     }
 
     @GetMapping("/active/gestures/{mappingId}")
