@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.math.pow
 import kotlin.math.sqrt
+import android.graphics.Matrix
 
 /**
  * 휴먼 트래킹 전용 매니저
@@ -29,11 +30,18 @@ class HumanTrackingManager @Inject constructor(
 ) : ViewModel() {
 
     // [10Hz] 전송 시 필요
-//    private var lastSendTime: Long = 0
+    private var lastSendTime: Long = 0
+
+    private var currentDirection: String = "CENTER"
 
     companion object {
         private const val TAG = "HumanTrackingManager"
         private const val VISIBILITY_THRESHOLD = 0.6
+
+        private const val OUT_LEFT_THRESHOLD = 0.33f    // 이보다 작으면 RIGHT 탈출
+        private const val IN_LEFT_THRESHOLD = 0.4125f   // 이보다 커야 CENTER 복귀
+        private const val IN_RIGHT_THRESHOLD = 0.5775f  // 이보다 작아야 CENTER 복귀
+        private const val OUT_RIGHT_THRESHOLD = 0.66f   // 이보다 크면 LEFT 탈출
     }
 
     // [추가] 클래스 생성 시 자동 연결 시도
@@ -97,6 +105,7 @@ class HumanTrackingManager @Inject constructor(
         val imageHeight: Int = 0
     )
 
+
     private val _trackingState = MutableStateFlow(TrackingState())
     val trackingState: StateFlow<TrackingState> = _trackingState.asStateFlow()
 
@@ -105,14 +114,15 @@ class HumanTrackingManager @Inject constructor(
      * 현재 요청한대로 정규화 값 그대로 쓸거라 width , heigth 사용 X
      * 혹시 나중을 위해 입력은 받아두는걸로
      */
-    fun onPoseDetected(result: PoseLandmarkerResult, width: Int, height: Int) {
+    fun onPoseDetected(result: PoseLandmarkerResult, width: Int, height: Int, rotation: Int, isFront: Boolean) {
         val landmarks = result.landmarks().firstOrNull() ?: return
 
         val currTime = System.currentTimeMillis()
         val dt = if (prevTime == 0L) 0.033f else (currTime - prevTime) / 1000f
         prevTime = currTime
 
-        val currentPixels = mutableMapOf<String, Pair<Float, Float>?>()
+        val currentPixels = mutableMapOf<String, Pair<Float, Float>?>() // 시각화용
+        val controlPixels = mutableMapOf<String, Float>() // 제어용
 
         // 각 부위별 처리
         for ((key, indices) in partsConfig) {
@@ -123,10 +133,23 @@ class HumanTrackingManager @Inject constructor(
                 val py = center.second // 정규화 값 그대로 사용 (만약 화면 상의 픽셀이 필요할 경우 ->  * height)
 
                 currentPixels[key] = Pair(px, py)
+                Log.d(TAG, "currentPixels: $px $py")
+
+                // 2. 제어용: 폰 회전 및 모터 방향에 맞춘 X 좌표 계산
+                var controlX = when {
+                    rotation <= 30 || rotation >= 350 -> 1.0f - px
+                    rotation in 80..100 -> 1.0f - py
+                    rotation in 260..280 -> py
+                    else -> 1.0f - px
+                }
+
+                controlPixels[key] = controlX // 제어용 좌표 맵에 저장
+                Log.d(TAG, "controlPixels: $controlPixels")
 
                 // 속도 계산
                 speeds[key] = calculateSpeed(prevCoords[key], Pair(px, py), dt)
                 prevCoords[key] = Pair(px, py)
+
             } else {
                 currentPixels[key] = null
                 speeds[key] = 0f
@@ -135,8 +158,9 @@ class HumanTrackingManager @Inject constructor(
         }
 
         // 방향 판정
-        val validXCoords = currentPixels.values.filterNotNull().map { it.first }
-        val direction = determineDirection(validXCoords, width)
+        val validControlX = controlPixels.values.toList()
+        val direction = determineDirection(validControlX)
+        Log.d(TAG, "판정 방향: $direction")
 
         // StateFlow 업데이트 (UI 시각화용)
         // UI 업데이트용 데이터는 실제 픽셀 좌표로 변환하여 저장 (UI에 표시해야하므로 정규화 X)
@@ -145,26 +169,23 @@ class HumanTrackingManager @Inject constructor(
             eyePos = currentPixels["e"],
             shoulderPos = currentPixels["s"],
 //            torsoPos = currentPixels["t"]?.let { Pair(it.first.toInt(), it.second.toInt()) },
-            eyeSpeed = speeds["e"]?.toInt() ?: 0,
-            shoulderSpeed = speeds["s"]?.toInt() ?: 0,
+            eyeSpeed = (speeds["e"]?.let { it * 1000 } ?: 0f).toInt(),
+            shoulderSpeed = (speeds["s"]?.let { it * 1000 } ?: 0f).toInt(),
 //            torsoSpeed = speeds["t"]?.toInt() ?: 0
             imageWidth = width,
             imageHeight = height
         )
 
         // [10Hz] 전송 시 필요
-//        if (direction != "CENTER" && (currTime - lastSendTime >= 100)) {
-//            lastSendTime = currTime // 전송 시간 업데이트
-//
-//            val jsonOutput = buildJsonString(currentPixels, speeds)
-//            sendToRaspberryPi(jsonOutput)
-//        }
+        if (direction != "CENTER" && (currTime - lastSendTime >= 100)) {
+            lastSendTime = currTime // 전송 시간 업데이트
 
-        // CENTER가 아닐 때만 라즈베리파이로 전송
-        if (direction != "CENTER") {
-            val jsonOutput = buildJsonString(currentPixels, speeds)
+            val jsonOutput = buildJsonString(controlPixels, speeds)
             sendToRaspberryPi(jsonOutput)
+            Log.d("10hz", "통신")
+            Log.d("10hz", "보내는 좌표: $jsonOutput")
         }
+
     }
 
     /**
@@ -208,20 +229,48 @@ class HumanTrackingManager @Inject constructor(
     /**
      * 방향 판정 (전면 카메라 기준)
      */
-    private fun determineDirection(xCoords: List<Float>, width: Int): String {
-        if (xCoords.isEmpty()) return "CENTER"
+//    private fun determineDirection(xCoords: List<Float>, width: Int): String {
+//        if (xCoords.isEmpty()) return "CENTER"
+//
+////        val w1_3 = width / 3.0
+////        val w2_3 = (width * 2) / 3.0
+//
+//        val w1_3 = 0.33f // 정규화
+//        val w2_3 = 0.66f // 정규화
+//
+//        return when {
+//            xCoords.any { it < w1_3 } -> "RIGHT"  // 화면 왼쪽 = 실제 오른쪽
+//            xCoords.any { it > w2_3 } -> "LEFT"   // 화면 오른쪽 = 실제 왼쪽
+//            else -> "CENTER"
+//        }
+//    }
 
-//        val w1_3 = width / 3.0
-//        val w2_3 = (width * 2) / 3.0
+    /**
+     * 방향 판정 (히스테리시스 로직)
+     */
+    private fun determineDirection(controlXCoords: List<Float>): String {
+        if (controlXCoords.isEmpty()) return "CENTER"
 
-        val w1_3 = 0.33f // 정규화
-        val w2_3 = 0.66f // 정규화
-
-        return when {
-            xCoords.any { it < w1_3 } -> "RIGHT"  // 화면 왼쪽 = 실제 오른쪽
-            xCoords.any { it > w2_3 } -> "LEFT"   // 화면 오른쪽 = 실제 왼쪽
-            else -> "CENTER"
+        currentDirection = when (currentDirection) {
+            "RIGHT" -> {
+                // 이미 오른쪽(LEFT_OUT) 상태일 때 -> 모든 점이 0.4125를 넘어야 중앙 복귀
+                if (controlXCoords.all { it >= IN_LEFT_THRESHOLD }) "CENTER" else "RIGHT"
+            }
+            "LEFT" -> {
+                // 이미 왼쪽(RIGHT_OUT) 상태일 때 -> 모든 점이 0.5775보다 작아야 중앙 복귀
+                if (controlXCoords.all { it <= IN_RIGHT_THRESHOLD }) "CENTER" else "LEFT"
+            }
+            else -> { // "CENTER" 상태일 때
+                when {
+                    // 하나라도 0.33 미만이면 RIGHT로 탈출
+                    controlXCoords.any { it < OUT_LEFT_THRESHOLD } -> "RIGHT"
+                    // 하나라도 0.66 초과면 LEFT로 탈출
+                    controlXCoords.any { it > OUT_RIGHT_THRESHOLD } -> "LEFT"
+                    else -> "CENTER"
+                }
+            }
         }
+        return currentDirection
     }
 
     /**
@@ -230,23 +279,25 @@ class HumanTrackingManager @Inject constructor(
      */
     private fun buildJsonString(
 //        dir: String,
-        pixels: Map<String, Pair<Float, Float>?>,
+//        pixels: Map<String, Pair<Float, Float>?>,
+        controlXMap: Map<String, Float>, // Pair 대신 Float 맵을 받음
         speeds: Map<String, Float>
     ): String {
-        val ex = pixels["e"]?.first?.let { (it * 1000).toInt() } ?: 0
-        val ey = pixels["e"]?.second?.let {(it * 1000).toInt() } ?: 0
-        val ev = (speeds["e"]?: 0f).toInt()
+//        val ex = pixels["e"]?.first?.let { (it * 1000).toInt() } ?: 0
+        val ex = ((controlXMap["e"] ?: 0.5f) * 1000).toInt()
+//        val ey = pixels["e"]?.second?.let {(it * 1000).toInt() } ?: 0
+        val ev = ((speeds["e"] ?: 0f) * 1000).toInt()
 
-        val sx = pixels["s"]?.first?.let {(it * 1000).toInt() } ?: 0
-        val sy = pixels["s"]?.second?.let {(it * 1000).toInt() } ?: 0
-        val sv = (speeds["s"]?: 0f).toInt()
+//        val sx = pixels["s"]?.first?.let {(it * 1000).toInt() } ?: 0
+        val sx = ((controlXMap["s"] ?: 0.5f) * 1000).toInt()
+//        val sy = pixels["s"]?.second?.let {(it * 1000).toInt() } ?: 0
+        val sv = ((speeds["s"] ?: 0f) * 1000).toInt()
 
 //        val tx = pixels["t"]?.first?.toInt() ?: 0
 //        val ty = pixels["t"]?.second?.toInt() ?: 0
 //        val tv = speeds["t"]?.toInt() ?: 0
 
-//        return """{"dir":"$dir","ex":$ex,"ey":$ey,"ev":$ev,"sx":$sx,"sy":$sy,"sv":$sv,"tx":$tx,"ty":$ty,"tv":$tv}"""
-        return """{"ex":$ex,"ey":$ey,"ev":$ev,"sx":$sx,"sy":$sy,"sv":$sv}"""
+        return """{"ex":$ex, "ev":$ev,"sx":$sx, "sv":$sv}"""
     }
 
     /**

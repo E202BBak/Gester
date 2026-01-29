@@ -54,6 +54,7 @@ fun CameraPage(
     var latestGestureResult by remember { mutableStateOf<GestureRecognizerResult?>(null) }
     var gestureImgW by remember { mutableIntStateOf(0) }
     var gestureImgH by remember { mutableIntStateOf(0) }
+    var Imgrotation by remember { mutableIntStateOf(0) } // [백수연] 각도
     val trackingState by humanTrackingManager.trackingState.collectAsState()
 
     // 룰러 UI 상태
@@ -89,9 +90,31 @@ fun CameraPage(
     val poseLandmarkerHelper = remember {
         PoseLandmarkerHelper(context) { result, _, _ ->
             try {
-                humanTrackingManager.onPoseDetected(result, gestureImgW, gestureImgH)
+                val isFront = state.lensFacing == LensFacing.FRONT
+                humanTrackingManager.onPoseDetected(result, gestureImgW, gestureImgH, Imgrotation, isFront)
             } catch (e: Exception) {
                 Log.e("CameraPage", "Tracking 전달 중 에러: ${e.message}")
+            }
+        }
+    }
+
+    // 2. 센서 기반 리스너 설정
+    val orientationEventListener = remember {
+        object : android.view.OrientationEventListener(context) {
+            override fun onOrientationChanged(orientation: Int) {
+                if (orientation == ORIENTATION_UNKNOWN) return
+
+                // 0, 90, 180, 270도 근처로 값을 보정 (약 45도 기준으로 끊기)
+                val newRotation = when (orientation) {
+                    in 45..134 -> 270 // 폰을 왼쪽으로 눕힘 (반시계)
+                    in 135..224 -> 180 // 거꾸로
+                    in 225..314 -> 90  // 폰을 오른쪽으로 눕힘 (시계)
+                    else -> 0          // 정방향 세로
+                }
+
+                if (Imgrotation != newRotation) {
+                    Imgrotation = newRotation
+                }
             }
         }
     }
@@ -148,12 +171,14 @@ fun CameraPage(
 
     LaunchedEffect(Unit) { humanTrackingManager.connectBluetooth() }
     DisposableEffect(Unit) {
+        orientationEventListener.enable() // 리스너 시작
         onDispose {
             gestureRecognizerHelper.clear()
             poseLandmarkerHelper.clear()
             aiViewModel.reset()
             humanTrackingManager.reset()
             analysisExecutor.shutdown()
+            orientationEventListener.disable() // 리스너 종료
         }
     }
 

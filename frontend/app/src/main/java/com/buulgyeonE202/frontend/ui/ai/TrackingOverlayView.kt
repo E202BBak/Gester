@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
+import android.util.Log
 
 /**
  * 휴먼 트래킹 시각화 오버레이
@@ -115,6 +116,7 @@ class TrackingOverlayView @JvmOverloads constructor(
             val mirroredX = if (isFrontCamera) 1f - nx else nx
             val (drawX, drawY) = normalizedToView(mirroredX, ny, w, h, imgW, imgH)
             canvas.drawCircle(drawX, drawY, 16f, eyePaint)
+            Log.d("TrackingOverlayView", "eye nx,ny: $nx $ny / draw x, y: $drawX $drawY")
         }
 
         // 어깨 (정규화 좌표 → FILL_CENTER 보정 → View 좌표)
@@ -122,6 +124,7 @@ class TrackingOverlayView @JvmOverloads constructor(
             val mirroredX = if (isFrontCamera) 1f - nx else nx
             val (drawX, drawY) = normalizedToView(mirroredX, ny, w, h, imgW, imgH)
             canvas.drawCircle(drawX, drawY, 16f, shoulderPaint)
+            Log.d("TrackingOverlayView", "shoulder nx,ny: $nx $ny / draw x, y: $drawX $drawY")
         }
 
         // 상체
@@ -130,11 +133,11 @@ class TrackingOverlayView @JvmOverloads constructor(
 //            canvas.drawCircle(drawX.toFloat(), y.toFloat(), 16f, torsoPaint)
 //        }
 
-        // 속도 텍스트
-        textPaint.color = Color.BLUE
-        canvas.drawText("E_Vel: ${state.eyeSpeed}", 20f, 50f, textPaint)
-        textPaint.color = Color.GREEN
-        canvas.drawText("S_Vel: ${state.shoulderSpeed}", 20f, 90f, textPaint)
+        // 속도 텍스트 (일단 필요 없어서 주석처리)
+//        textPaint.color = Color.BLUE
+//        canvas.drawText("E_Vel: ${state.eyeSpeed}", 20f, 50f, textPaint)
+//        textPaint.color = Color.GREEN
+//        canvas.drawText("S_Vel: ${state.shoulderSpeed}", 20f, 90f, textPaint)
 //        textPaint.color = Color.RED
 //        canvas.drawText("T_Vel: ${state.torsoSpeed}", 20f, 130f, textPaint)
 
@@ -142,6 +145,7 @@ class TrackingOverlayView @JvmOverloads constructor(
         directionPaint.color = if (state.direction != "CENTER") Color.RED else Color.GREEN
         val dirText = "DIR: ${state.direction}"
         val textWidth = directionPaint.measureText(dirText)
-        canvas.drawText(dirText, (w - textWidth) / 2, 70f, directionPaint)
+        canvas.drawText(dirText, (w - textWidth) / 2, 70f, directionPaint) // 원래 위치(여유되면 상대 위치로 바꿀 것)
+//        canvas.drawText(dirText, (w - textWidth) / 2, 150f, directionPaint)
     }
 }

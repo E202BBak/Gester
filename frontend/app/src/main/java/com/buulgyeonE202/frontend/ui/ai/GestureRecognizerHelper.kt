@@ -45,6 +45,7 @@ class GestureRecognizerHelper(
     }
 
     // [이 함수가 없어서 에러가 났던 것입니다. 추가해주세요!]
+    // 비동기 인식 돌리는 코드
     fun recognizeBitmap(bitmap: Bitmap) {
         try {
             val frameTime = SystemClock.uptimeMillis()
