@@ -27,6 +27,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/v1/mappings")
+>>>>>>> aee3d798a1a7a72b8741bf93bb62567d0c2e02c3
 @RequiredArgsConstructor
 public class MappingController {
 

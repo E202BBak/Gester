@@ -16,6 +16,7 @@ public class MappingValidation {
     private Mapping mapping;
     private ValidationStatus status;
     private Long issueCodes;
+
     private String issueMessages;
     private LocalDateTime validatedAt;
 

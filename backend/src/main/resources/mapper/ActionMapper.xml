@@ -39,4 +39,33 @@
         SELECT EXISTS(SELECT 1 FROM actions WHERE action_id = #{actionId})
     </select>
 
+<<<<<<< HEAD
+    <select id="findByCode" resultMap="ActionResultMap">
+        SELECT id, code, name, description
+        FROM action
+        WHERE code = #{code}
+    </select>
+
+    <insert id="insert" parameterType="com.backend.backend.domain.mapping.entity.Action"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO action (code, name, description)
+        VALUES (#{code}, #{name}, #{description})
+    </insert>
+
+    <update id="update" parameterType="com.backend.backend.domain.mapping.entity.Action">
+        UPDATE action
+        SET code = #{code},
+            name = #{name},
+            description = #{description}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM action
+        WHERE id = #{id}
+    </delete>
+
 </mapper>
+=======
+</mapper>
+>>>>>>> aee3d798a1a7a72b8741bf93bb62567d0c2e02c3
