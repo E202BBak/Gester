@@ -40,4 +40,14 @@ class TokenManager @Inject constructor(
     fun clearTokens() {
         prefs.edit().clear().apply()
     }
+
+    // 자동 로그인 설정 저장
+    fun setAutoLogin(isAuto: Boolean) {
+        prefs.edit().putBoolean("IS_AUTO_LOGIN", isAuto).apply()
+    }
+
+    // 자동 로그인 설정 확인
+    fun isAutoLogin(): Boolean {
+        return prefs.getBoolean("IS_AUTO_LOGIN", false)
+    }
 }

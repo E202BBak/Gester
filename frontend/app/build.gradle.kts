@@ -129,4 +129,7 @@ dependencies {
 
     // 8. 통신 로그
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+
+    // 9. 자동로그인 구현
+    implementation("androidx.datastore:datastore-preferences:1.0.0")
 }
