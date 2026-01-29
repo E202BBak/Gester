@@ -39,13 +39,15 @@ import com.buulgyeonE202.frontend.ui.gesture.component.GestureActionItemCard
 import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureViewModel
 
 import com.buulgyeonE202.frontend.ui.theme.*
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun GestureDetailScreen(
     navController: NavController,
     mappingId: Int,
-    initialTitle: String, // 🔥 앞에서 받아온 이름
+    initialTitle: String,
     onAddClick: () -> Unit,
     viewModel: GestureViewModel = hiltViewModel()
 ) {
@@ -53,22 +55,21 @@ fun GestureDetailScreen(
     val decodedTitle = remember(initialTitle) {
         java.net.URLDecoder.decode(initialTitle, "UTF-8")
     }
+
     // 1. 상태 구독
     val detailItems by viewModel.mappingDetailItems.collectAsState()
     val presetTitle by viewModel.presetTitle.collectAsState()
-    // 로딩 상태 구독
     val isLoading by viewModel.isLoading.collectAsState()
 
-    // 2. 초기 데이터 요청 (화면 진입 시 1회)
+    // 2. 초기 데이터 요청
     LaunchedEffect(mappingId) {
         viewModel.fetchMappingDetail(mappingId)
     }
 
-    // 3. 다시 돌아왔을 때 새로고침 (중복 호출 방지 로직 포함)
+    // 3. 다시 돌아왔을 때 새로고침
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            // 현재 로딩 중이 아닐 때만 Resume 시점에 데이터를 새로 가져옵니다.
             if (event == Lifecycle.Event.ON_RESUME && !isLoading) {
                 viewModel.fetchMappingDetail(mappingId)
             }
@@ -115,14 +116,12 @@ fun GestureDetailScreen(
                 .padding(paddingValues)
                 .background(Color(0xFFF5F5F5))
         ) {
-            // 데이터가 없고 로딩 중일 때만 로딩 바 표시
             if (isLoading && detailItems.isEmpty()) {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
                     color = Primary500
                 )
             } else if (detailItems.isEmpty()) {
-                // 데이터가 진짜 없는 경우 (로딩 완료 후)
                 Column(
                     modifier = Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -131,7 +130,6 @@ fun GestureDetailScreen(
                     Text("+ 버튼을 눌러 기능을 추가해보세요!", color = Color.LightGray, fontSize = 12.sp)
                 }
             } else {
-                // 5. 실제 리스트 출력
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
@@ -151,7 +149,13 @@ fun GestureDetailScreen(
                             GestureActionItemCard(
                                 action = item,
                                 onClick = {
-                                    // TODO: 상세 수정/삭제 로직 연결
+                                    // 클릭 시 수정 화면(GestureAssignmentScreen)으로 이동
+                                    val encodedTitle = URLEncoder.encode(item.actionName, StandardCharsets.UTF_8.toString())
+                                    val encodedDesc = URLEncoder.encode(item.description, StandardCharsets.UTF_8.toString())
+
+                                    // ※ 주의: item.actionId가 필요합니다.
+                                    // (GestureDetailItem 모델에 actionId가 없다면 추가해주세요!)
+                                    navController.navigate("gesture_assignment/$mappingId/${item.actionId}/$encodedTitle/$encodedDesc")
                                 }
                             )
                         }

@@ -45,7 +45,6 @@ fun GestureCard(
             .then(dragModifier)
             .combinedClickable(
                 onClick = onClick,
-                // 🔥 [확인] 여기에도 null이 전달될 수 있어야 합니다.
                 onLongClick = onLongClick
             )
             .padding(16.dp)
@@ -57,12 +56,6 @@ fun GestureCard(
                 contentDescription = "Select",
                 tint = if (item.isSelected) Color(0xFF7C4DFF) else Color.Gray,
                 modifier = Modifier.align(Alignment.TopStart).size(24.dp)
-            )
-            Icon(
-                imageVector = Icons.Default.UnfoldMore,
-                contentDescription = "Move",
-                tint = Color.LightGray,
-                modifier = Modifier.align(Alignment.TopEnd).size(24.dp)
             )
         } else {
             if (item.isFavorite) {
