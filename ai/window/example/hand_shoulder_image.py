@@ -15,7 +15,7 @@ hand_gesture_options = vision.GestureRecognizerOptions(
     base_options = base_options(
         model_asset_path = HAND_MODEL,
         delegate = python.BaseOptions.Delegate.GPU),
-    num_hands = 2
+        num_hands = 1
 )
 """
 # 나중에 커스텀 데이터로 학습 시켰을 때 필요
@@ -32,6 +32,7 @@ body_options = vision.PoseLandmarkerOptions(
 
 hand_gesture = vision.GestureRecognizer.create_from_options(hand_gesture_options)
 body_landmarker = vision.PoseLandmarker.create_from_options(body_options)
+    
 
 cap = cv2.VideoCapture(0)
 monitor = PerformanceMonitor()

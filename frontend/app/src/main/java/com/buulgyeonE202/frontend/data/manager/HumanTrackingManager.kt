@@ -36,6 +36,23 @@ class HumanTrackingManager @Inject constructor(
         private const val VISIBILITY_THRESHOLD = 0.6
     }
 
+    // [추가] 클래스 생성 시 자동 연결 시도
+    init {
+        connectToRaspberryPi()
+    }
+
+    private fun connectToRaspberryPi() {
+        viewModelScope.launch {
+            Log.d(TAG, "라즈베리파이 블루투스 자동 연결 시도 중...")
+            val isSuccess = bluetoothManager.connectToPi()
+            if (isSuccess) {
+                Log.d(TAG, "라즈베리파이 블루투스 연결 성공!")
+            } else {
+                Log.e(TAG, "라즈베리파이 블루투스 연결 실패 (페어링 상태 및 파이썬 서버 확인)")
+            }
+        }
+    }
+
     // 부위별 랜드마크 인덱스 (Python 코드와 동일)
     private val partsConfig = mapOf(
         "e" to listOf(2, 5),           // Eyes: 오른쪽 눈(2), 왼쪽 눈(5)
@@ -61,8 +78,8 @@ class HumanTrackingManager @Inject constructor(
     // UI 업데이트용 StateFlow
     data class TrackingState(
         val direction: String = "CENTER",
-        val eyePos: Pair<Int, Int>? = null,
-        val shoulderPos: Pair<Int, Int>? = null,
+        val eyePos: Pair<Float, Float>? = null,
+        val shoulderPos: Pair<Float, Float>? = null,
 //        val torsoPos: Pair<Int, Int>? = null,
         val eyeSpeed: Int = 0,
         val shoulderSpeed: Int = 0,
@@ -114,8 +131,8 @@ class HumanTrackingManager @Inject constructor(
         // UI 업데이트용 데이터는 실제 픽셀 좌표로 변환하여 저장 (UI에 표시해야하므로 정규화 X)
         _trackingState.value = TrackingState(
             direction = direction,
-            eyePos = currentPixels["e"]?.let { Pair((it.first * width).toInt(), (it.second * height).toInt()) },
-            shoulderPos = currentPixels["s"]?.let { Pair((it.first * width).toInt(), (it.second * height).toInt()) },
+            eyePos = currentPixels["e"],
+            shoulderPos = currentPixels["s"],
 //            torsoPos = currentPixels["t"]?.let { Pair(it.first.toInt(), it.second.toInt()) },
             eyeSpeed = speeds["e"]?.toInt() ?: 0,
             shoulderSpeed = speeds["s"]?.toInt() ?: 0
