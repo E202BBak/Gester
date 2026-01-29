@@ -163,4 +163,14 @@ public class MappingController {
                 .build());
     }
 
+    @PostMapping("/{mappingId}/delete-item/{mappingItemId}")
+    public ResponseEntity<DeleteMappingItemResponse> deleteMappingItem(
+            @PathVariable Long mappingId,
+            @PathVariable Long mappingItemId) {
+
+        Long deletedItemId = mappingService.deleteMappingItem(mappingId, mappingItemId);
+
+        return ResponseEntity.ok(DeleteMappingItemResponse.success(deletedItemId));
+    }
+
 }

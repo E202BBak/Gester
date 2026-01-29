@@ -26,6 +26,7 @@ public enum ErrorCode {
     MAPPING_NOT_FOUND(HttpStatus.NOT_FOUND, "E404-004", "존재하지 않는 매핑셋입니다."),
     MAPPING_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "E404-005", "매핑 항목을 찾을 수 없습니다."),
     SET_NOT_FOUND(HttpStatus.NOT_FOUND, "E404-006", "매핑셋을 찾을 수 없습니다."),
+    MAPPING_ITEM_NOT_BELONG(HttpStatus.BAD_REQUEST, "E400-008", "해당 매핑셋에 속하지 않는 매핑 항목입니다."),
 
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "E405-001", "허용되지 않은 HTTP 메서드입니다."),
 
