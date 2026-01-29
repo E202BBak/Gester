@@ -29,7 +29,6 @@ fun GestureCard(
     item: GestureItem,
     isEditMode: Boolean,
     onClick: () -> Unit,
-    // 🔥 [수정 중요] 물음표(?)를 붙여서 null을 받을 수 있게 변경해야 합니다!
     onLongClick: (() -> Unit)? = null,
     onFavoriteClick: () -> Unit,
     dragModifier: Modifier = Modifier

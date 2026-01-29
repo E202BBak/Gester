@@ -1,5 +1,6 @@
 package com.buulgyeonE202.frontend.ui.gesture.view
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,27 +12,37 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.buulgyeonE202.frontend.ui.component.PrimaryButton
+import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureHomeViewModel // 홈 뷰모델 사용 추천
 
 @Composable
-fun GestureNameInputScreen(
+fun GestureNameEditScreen(
+    mappingId: Int,
+    currentName: String,
     onBackClick: () -> Unit,
-    onNextClick: (String) -> Unit
+    onSuccess: () -> Unit,
+    viewModel: GestureHomeViewModel = hiltViewModel()
 ) {
-    var presetName by remember { mutableStateOf("") }
-    val isButtonEnabled = presetName.isNotBlank()
+    // 기존 이름을 초기값으로 설정
+    var newName by remember { mutableStateOf(currentName) }
+    val isLoading by viewModel.isLoading.collectAsState()
+    val context = LocalContext.current
 
-    // 팀원 디자인 시안의 배경색 반영
+    // 버튼 활성화 조건: 공백이 아니고 기존 이름과 달라야 함
+    val isButtonEnabled = newName.isNotBlank() && newName != currentName && !isLoading
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF2F2F2)) // 시안의 연회색 배경
+            .background(Color(0xFFF2F2F2))
             .statusBarsPadding()
     ) {
-        // 1. [디자인 요소] 중앙 거대 타이틀
+        // 1. 헤더 영역
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -39,14 +50,14 @@ fun GestureNameInputScreen(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "새 프리셋 추가",
-                fontSize = 42.sp, // 시안의 강조된 크기
+                text = "이름 수정",
+                fontSize = 42.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.Black
             )
         }
 
-        // 2. [디자인 요소] 좌측 정렬된 뒤로가기 버튼과 입력창
+        // 2. 입력 영역
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -63,16 +74,11 @@ fun GestureNameInputScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // [디자인 요소] 둥글고 그림자 느낌 없는 깔끔한 흰색 TextField
             TextField(
-                value = presetName,
-                onValueChange = { presetName = it },
+                value = newName,
+                onValueChange = { newName = it },
                 placeholder = {
-                    Text(
-                        "프리셋 이름",
-                        color = Color(0xFFBCBCBC),
-                        fontSize = 18.sp
-                    )
+                    Text("새로운 이름을 입력하세요", color = Color(0xFFBCBCBC), fontSize = 18.sp)
                 },
                 singleLine = true,
                 colors = TextFieldDefaults.colors(
@@ -80,9 +86,9 @@ fun GestureNameInputScreen(
                     unfocusedContainerColor = Color.White,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
-                    cursorColor = Color(0xFF635BFF) // 버튼색과 통일
+                    cursorColor = Color(0xFF635BFF)
                 ),
-                shape = RoundedCornerShape(30.dp), // 시안의 둥근 캡슐 모양
+                shape = RoundedCornerShape(30.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp)
@@ -91,16 +97,22 @@ fun GestureNameInputScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // 3. [디자인 요소] 하단 여백을 둔 보라색 버튼
+        // 3. 하단 버튼 영역
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 32.dp, vertical = 60.dp)
         ) {
             PrimaryButton(
-                text = "다음",
+                text = if (isLoading) "수정 중..." else "수정 완료",
                 enabled = isButtonEnabled,
-                onClick = { onNextClick(presetName) },
+                onClick = {
+                    // 3.6 매핑셋 이름 변경 API 호출
+                    viewModel.updatePresetName(mappingId, newName) {
+                        Toast.makeText(context, "이름이 변경되었습니다.", Toast.LENGTH_SHORT).show()
+                        onSuccess()
+                    }
+                },
                 modifier = Modifier.fillMaxWidth()
             )
         }

@@ -1,19 +1,22 @@
-package com.buulgyeonE202.frontend.ui.gesture.model // 패키지 위치 확인 필요
+package com.buulgyeonE202.frontend.ui.gesture.model
+
 import com.buulgyeonE202.frontend.R
 
 data class GestureOption(
     val id: Int,
-    val code: String,       // 예: "POINT", "VICTORY"
-    val name: String,       // 예: "검지 제스처"
-    val description: String // 예: "검지 손가락을 펴서..."
+    val name: String,       // 서버에서 오는 한글 이름 (예: "손 들기")
+    val description: String
 ) {
-    // 🔥 [핵심] 서버가 준 코드("POINT")를 보고 -> 내 앱의 이미지(R.drawable.xxx)로 바꿔주는 함수
+    // 제스처 이름에 맞춰 아이콘 매핑
     val imageRes: Int
-        get() = when (code) {
-            "POINT" -> android.R.drawable.ic_menu_camera   // 실제 프로젝트의 R.drawable.ic_point 등으로 교체하세요
-            "VICTORY" -> android.R.drawable.ic_menu_gallery // R.drawable.ic_victory
-            "OK" -> android.R.drawable.ic_menu_manage       // R.drawable.ic_ok
-            "PALM" -> android.R.drawable.ic_menu_send       // R.drawable.ic_palm
-            else -> android.R.drawable.ic_delete            // 기본값
+        get() = when (name) {
+            "손 들기" -> R.drawable.ic_gesture_ok // TODO: 손 들기 아이콘 (ic_hand_raise)
+            "왼쪽 스와이프" -> R.drawable.ic_gesture_palm // TODO: 왼쪽 화살표 (ic_swipe_left)
+            "오른쪽 스와이프" -> R.drawable.ic_gesture_point // TODO: 오른쪽 화살표 (ic_swipe_right)
+            "주먹 쥐기" -> R.drawable.ic_gesture_victory // TODO: 주먹 아이콘 (ic_fist)
+            "손바닥 펴기" -> R.drawable.ic_gesture_ok // TODO: 손바닥 아이콘 (ic_palm)
+            "양손 들기" -> R.drawable.ic_gesture_palm // TODO: 양손 아이콘 (ic_hands_up)
+
+            else -> R.drawable.ic_gesture_point// 기본값
         }
 }

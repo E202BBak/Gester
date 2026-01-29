@@ -1,5 +1,6 @@
 package com.buulgyeonE202.frontend.ui.gesture.view
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -23,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -31,19 +33,21 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 
-// 데이터 모델 (사용자님이 주신 뷰모델에 맞춤: PresetSaveRequest)
-import com.buulgyeonE202.frontend.data.model.request.PresetSaveRequest
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.unit.DpOffset
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+
+// 🔥 [수정 1] 새로운 데이터 모델 import
+import com.buulgyeonE202.frontend.data.model.response.preset.PresetItem
+import com.buulgyeonE202.frontend.ui.component.CustomPopupContainer
+import com.buulgyeonE202.frontend.ui.component.CustomPopupMenuItem
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureItem
 
-// 뷰모델 (gesture 패키지)
 import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureHomeViewModel
-
-// 컴포넌트
 import com.buulgyeonE202.frontend.ui.component.ScrollableScreenTemplate
 import com.buulgyeonE202.frontend.ui.component.MainBottomBar
 import com.buulgyeonE202.frontend.ui.component.EditBottomBar
-import com.buulgyeonE202.frontend.ui.component.CustomPopupMenu
-import com.buulgyeonE202.frontend.ui.component.CustomPopupMenuItem
 import com.buulgyeonE202.frontend.ui.gesture.component.GestureCard
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -52,22 +56,42 @@ fun GestureHomeScreen(
     navController: NavController,
     viewModel: GestureHomeViewModel = hiltViewModel()
 ) {
-    // 1. 서버 데이터 구독 (초기값 설정으로 에러 방지)
-    val serverPresets by viewModel.serverPresets.collectAsState(initial = emptyList())
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        viewModel.errorEvent.collect { message ->
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // 1. 서버 데이터 구독
+    val serverPresets by viewModel.presetList.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+
+    // 화면이 Composition(구성)에 진입하자마자 즉시 데이터 로드
+    LaunchedEffect(Unit) {
+        viewModel.fetchPresets()
+    }
 
     // 2. UI 갱신용 로컬 리스트
-    var uiPresets by remember { mutableStateOf<List<PresetSaveRequest>>(emptyList()) }
+    var uiPresets by remember { mutableStateOf<List<PresetItem>>(emptyList()) }
 
+    // 서버 데이터가 바뀌면 UI 리스트도 동기화 (단, 드래그 중이 아닐 때만)
     LaunchedEffect(serverPresets) {
-        uiPresets = serverPresets.distinctBy { it.name }
+        // 프리셋 제목 중복 제거 로직은 상황에 따라 결정 (지금은 그대로 다 보여줌)
+        uiPresets = serverPresets
     }
 
     // 상태 관리
     var isEditMode by remember { mutableStateOf(false) }
     var isMenuExpanded by remember { mutableStateOf(false) }
 
-    // 🔥 [핵심] 단일 선택 변수
-    var selectedPreset by remember { mutableStateOf<PresetSaveRequest?>(null) }
+    // 선택된 아이템 (PresetItem 타입)
+    var selectedPreset by remember { mutableStateOf<PresetItem?>(null) }
+    // 삭제 확인 팝업 상태 추가
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    // 이름 변경 입력값
+    var renameInput by remember { mutableStateOf("") }
 
     // ==========================================
     // ✋ 드래그 앤 드롭 상태 관리
@@ -100,9 +124,18 @@ fun GestureHomeScreen(
         selectedPreset = null
     }
 
-    // 데이터 로드
-    LaunchedEffect(Unit) {
-        viewModel.fetchUserPresets()
+    // 화면 진입 시 데이터 로드 (다른 화면에서 돌아올 때 갱신용)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.fetchPresets()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     ScrollableScreenTemplate(
@@ -117,15 +150,18 @@ fun GestureHomeScreen(
                     IconButton(onClick = { isMenuExpanded = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = "More", tint = Color.Black)
                     }
-                    CustomPopupMenu(
+                    CustomPopupContainer(
                         expanded = isMenuExpanded,
                         onDismissRequest = { isMenuExpanded = false },
-                        offset = androidx.compose.ui.unit.DpOffset(x = 0.dp, y = 40.dp)
+                        offset = DpOffset(x = 0.dp, y = 40.dp) // androidx.compose.ui.unit. 생략 가능
                     ) {
                         CustomPopupMenuItem(
                             text = "편집",
                             icon = Icons.Default.Edit,
-                            onClick = { isEditMode = true; isMenuExpanded = false }
+                            onClick = {
+                                isEditMode = true
+                                isMenuExpanded = false
+                            }
                         )
                     }
                 }
@@ -135,15 +171,26 @@ fun GestureHomeScreen(
             if (isEditMode) {
                 EditBottomBar(
                     onSelectClick = {
-                        // 'Save' 버튼 클릭 시
+                        // '대표 설정' 버튼 클릭 시 (Save 아이콘 사용 중)
                         selectedPreset?.let { preset ->
-                            preset.id?.let { id -> viewModel.setRepresentative(id) }
+                            viewModel.setRepresentative(preset.presetId)
                             isEditMode = false
                             selectedPreset = null
                         }
                     },
-                    onRenameClick = { },
-                    onDeleteClick = { isEditMode = false; selectedPreset = null }
+                    onRenameClick = {
+                        selectedPreset?.let { preset ->
+                            val encodedName = java.net.URLEncoder.encode(preset.title, "UTF-8")
+                            navController.navigate("gesture_name_edit/${preset.presetId}/$encodedName")
+                        }
+                    },
+                    onDeleteClick = {
+                        selectedPreset?.let { preset ->
+                            viewModel.deletePreset(preset.presetId)
+                            isEditMode = false
+                            selectedPreset = null
+                        }
+                    }
                 )
             } else {
                 MainBottomBar(currentRoute = "gesture_home", onNavigate = { route ->
@@ -165,7 +212,11 @@ fun GestureHomeScreen(
                 .fillMaxSize()
                 .background(Color(0xFFF5F5F5))
         ) {
-            if (uiPresets.isEmpty()) {
+            if (isLoading && uiPresets.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = com.buulgyeonE202.frontend.ui.theme.Primary500)
+                }
+            } else if (uiPresets.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         text = "등록된 제스처가 없습니다.\n+ 버튼을 눌러 추가해보세요!",
@@ -184,15 +235,14 @@ fun GestureHomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
                 ) {
-                    items(uiPresets, key = { it.name }) { item ->
-                        val count = serverPresets.count { it.name == item.name }
-                        val isSelected = (selectedPreset?.name == item.name)
+                    items(uiPresets, key = { it.presetId }) { item -> // 키값을 유니크한 ID로 변경
+
+                        val isSelected = (selectedPreset?.presetId == item.presetId)
 
                         val isDragging = (uiPresets.indexOf(item) == draggingItemIndex)
                         val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp)
                         val scale by animateFloatAsState(if (isDragging) 1.05f else 1f)
 
-                        // 🔥 [핵심] 편집 모드일 때만 '꾹 눌러서 드래그' 감지
                         val dragModifier = if (isEditMode) {
                             Modifier.pointerInput(Unit) {
                                 detectDragGesturesAfterLongPress(
@@ -210,9 +260,9 @@ fun GestureHomeScreen(
                                         val centerX = currentItem.offset.x + draggingItemOffset.x + currentItem.size.width / 2f
                                         val centerY = currentItem.offset.y + draggingItemOffset.y + currentItem.size.height / 2f
 
-                                        val targetItem = gridState.layoutInfo.visibleItemsInfo.find { item ->
-                                            centerX.toInt() in item.offset.x..(item.offset.x + item.size.width) &&
-                                                    centerY.toInt() in item.offset.y..(item.offset.y + item.size.height)
+                                        val targetItem = gridState.layoutInfo.visibleItemsInfo.find { gridItem ->
+                                            centerX.toInt() in gridItem.offset.x..(gridItem.offset.x + gridItem.size.width) &&
+                                                    centerY.toInt() in gridItem.offset.y..(gridItem.offset.y + gridItem.size.height)
                                         }
 
                                         if (targetItem != null && targetItem.index != currentDraggingIndex) {
@@ -224,8 +274,7 @@ fun GestureHomeScreen(
                                     onDragEnd = {
                                         draggingItemIndex = null
                                         draggingItemOffset = Offset.Zero
-                                        // TODO: 뷰모델에 순서 저장 함수가 있다면 여기서 호출하세요.
-                                        // viewModel.onReorderFinished(uiPresets)
+                                        // TODO: 순서 변경 API 호출
                                     },
                                     onDragCancel = {
                                         draggingItemIndex = null
@@ -249,37 +298,37 @@ fun GestureHomeScreen(
                                 .shadow(elevation, RoundedCornerShape(24.dp))
                                 .animateItemPlacement()
                         ) {
+                            // UI 표시용 모델로 변환
                             val gestureItem = GestureItem(
-                                id = item.id?.hashCode() ?: 0,
-                                title = item.name,
-                                count = count,
+                                id = item.presetId,
+                                title = item.title,
+                                count = item.gestureCount, // 서버가 준 갯수 사용
                                 isFavorite = item.isRepresentative,
                                 isSelected = isSelected
                             )
 
-                            // 카드 호출
+                            // 카드 컴포넌트 호출
                             GestureCard(
                                 item = gestureItem,
                                 isEditMode = isEditMode,
                                 onClick = {
                                     if (isEditMode) {
-                                        // 편집 모드: 클릭 시 선택 토글 (이미 선택된 것 누르면 해제)
                                         selectedPreset = if (isSelected) null else item
                                     } else {
-                                        navController.navigate("detail/${item.name}")
+                                        val encodedTitle = java.net.URLEncoder.encode(item.title, "UTF-8")
+                                        navController.navigate("gesture_detail/${item.presetId}/$encodedTitle")
                                     }
                                 },
-                                // 🔥 [핵심] 편집 모드에서는 롱클릭 이벤트를 꺼야(null) 드래그 감지기가 작동함
                                 onLongClick = if (isEditMode) null else {
                                     {
                                         isEditMode = true
-                                        selectedPreset = null // 편집 모드 진입 시 자동 선택 안 함
+                                        selectedPreset = null
                                     }
                                 },
                                 onFavoriteClick = {
-                                    item.id?.let { id -> viewModel.setRepresentative(id) }
+                                    viewModel.setRepresentative(item.presetId)
                                 },
-                                dragModifier = dragModifier // 카드 전체에 드래그 감지기 적용
+                                dragModifier = dragModifier
                             )
                         }
                     }

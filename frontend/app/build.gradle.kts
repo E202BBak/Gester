@@ -145,5 +145,6 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
 
+    // 8. 통신 로그
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
 }

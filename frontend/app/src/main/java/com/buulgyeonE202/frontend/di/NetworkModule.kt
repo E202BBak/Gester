@@ -1,7 +1,9 @@
 package com.buulgyeonE202.frontend.di
 
+import android.util.Log // 로그 필수!
 import com.buulgyeonE202.frontend.BuildConfig
 import com.buulgyeonE202.frontend.data.api.AuthService
+import com.buulgyeonE202.frontend.data.api.GestureService
 import com.buulgyeonE202.frontend.data.manager.TokenManager
 import dagger.Module
 import dagger.Provides
@@ -16,31 +18,51 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    // 1. local.properties에서 설정한 주소(BASE_URL)를 가져옵니다.
     @Provides
     @Singleton
-    fun provideBaseUrl(): String {
-        return BuildConfig.BASE_URL
-    }
+    fun provideBaseUrl(): String = BuildConfig.BASE_URL
 
     @Provides
     @Singleton
     fun provideOkHttpClient(tokenManager: TokenManager): OkHttpClient {
+        val logging = okhttp3.logging.HttpLoggingInterceptor().apply {
+            level = okhttp3.logging.HttpLoggingInterceptor.Level.BODY
+        }
+
         return OkHttpClient.Builder()
+            .addInterceptor(logging)
             .addInterceptor { chain ->
                 val request = chain.request()
                 val path = request.url.encodedPath
 
-                // 로그인, 회원가입, 인증번호 관련 요청일 때는 토큰을 붙이지 않음
-                if (path.contains("/auth/")) {
+                // 1. 토큰이 '절대' 들어가면 안 되는 Public API 목록
+                val skipTokenPaths = listOf(
+                    "/v1/auth/login",
+                    "/v1/auth/signup",
+                    "/v1/auth/signup/checkemail",
+                    "/v1/auth/sendcode",
+                    "/v1/auth/verifycode"
+                )
+
+                // 만약 현재 경로가 위 목록에 포함되어 있다면 토큰 없이 진행
+                if (skipTokenPaths.any { path.contains(it) }) {
+                    Log.d("API_CHECK", "Public API 호출 (토큰 제외): $path")
                     return@addInterceptor chain.proceed(request)
                 }
 
+                // 2. 그 외의 모든 API(비밀번호 변경 포함)는 토큰을 꺼내서 넣기
                 val token = tokenManager.getAccessToken()
+
+                Log.d("API_CHECK", "인증 API 호출: $path")
+                Log.d("API_CHECK", "헤더에 넣을 토큰: $token")
+
                 val newRequest = request.newBuilder()
-                if (token != null) {
+                if (!token.isNullOrEmpty()) {
                     newRequest.addHeader("Authorization", "Bearer $token")
+                } else {
+                    Log.e("API_CHECK", "🚨 경고: 인증이 필요한 API인데 토큰이 없습니다!")
                 }
+
                 chain.proceed(newRequest.build())
             }
             .build()
@@ -48,18 +70,19 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideRetrofit(baseUrl: String, okHttpClient: OkHttpClient): Retrofit { // okHttpClient 주입
+    fun provideRetrofit(baseUrl: String, okHttpClient: OkHttpClient): Retrofit {
         return Retrofit.Builder()
             .baseUrl(baseUrl)
-            .client(okHttpClient) // 이 줄이 핵심입니다!
+            .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }
 
-    // 3. AuthService를 만듭니다. (실제 로그인/회원가입 요청을 날리는 애)
     @Provides
     @Singleton
-    fun provideAuthService(retrofit: Retrofit): AuthService {
-        return retrofit.create(AuthService::class.java)
-    }
+    fun provideAuthService(retrofit: Retrofit): AuthService = retrofit.create(AuthService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideGestureService(retrofit: Retrofit): GestureService = retrofit.create(GestureService::class.java)
 }
