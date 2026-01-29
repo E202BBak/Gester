@@ -53,4 +53,9 @@ class AuthRepository @Inject constructor(
     suspend fun withdraw(): Response<Unit> {
         return authService.withdraw()
     }
+
+    // 8. 로그아웃
+    suspend fun logout(): Response<Unit> {
+        return authService.logout()
+    }
 }

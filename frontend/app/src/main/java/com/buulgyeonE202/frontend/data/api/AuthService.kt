@@ -42,4 +42,8 @@ interface AuthService {
     // 7. 회원 탈퇴
     @DELETE("v1/auth/delete")
     suspend fun withdraw(): Response<Unit>
+
+    // 8. 로그 아웃
+    @POST("v1/auth/logout")
+    suspend fun logout(): Response<Unit>
 }

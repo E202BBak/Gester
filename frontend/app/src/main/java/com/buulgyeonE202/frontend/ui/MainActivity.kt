@@ -108,6 +108,7 @@ class MainActivity : ComponentActivity() {
                         composable("camera") { CameraPage(navController = navController) }
 
                         composable("setting") {
+                            val authViewModel: AuthViewModel = hiltViewModel()
                             val userEmail = remember { tokenManager.getUserEmail() }
 
                             SettingsPage(
@@ -118,10 +119,10 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate("password_verify")
                                 },
                                 onLogoutClick = {
-                                    // 로그아웃 시 토큰과 이메일 정보를 모두 삭제합니다.
-                                    tokenManager.clearTokens()
-                                    navController.navigate("login") {
-                                        popUpTo(0) { inclusive = true }
+                                    authViewModel.logout {
+                                        navController.navigate("login") {
+                                            popUpTo(0) { inclusive = true } // 스택 싹 비우기
+                                        }
                                     }
                                 },
                                 onWithdrawClick = {

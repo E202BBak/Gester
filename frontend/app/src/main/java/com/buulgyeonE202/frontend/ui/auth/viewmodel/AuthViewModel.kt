@@ -180,4 +180,36 @@ class AuthViewModel @Inject constructor(
             }
         }
     }
+
+    /**
+     * 로그아웃
+     * 1. 서버 API 호출 (토큰 무효화)
+     * 2. 로컬 데이터(토큰, 자동로그인 설정) 삭제
+     * 3. 로그인 화면으로 이동
+     */
+    fun logout(onLogoutSuccess: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                // 1. 서버에 로그아웃 요청
+                val response = repository.logout()
+
+                if (response.isSuccessful) {
+                    Log.d("AUTH", "서버 로그아웃 성공")
+                } else {
+                    Log.w("AUTH", "서버 로그아웃 실패: ${response.code()}")
+                }
+
+            } catch (e: Exception) {
+                // 네트워크 에러가 나도 앱에서는 로그아웃 처리해야 함
+                Log.e("AUTH", "로그아웃 통신 에러 (무시하고 진행)", e)
+            } finally {
+                // 2. 서버 응답과 관계없이 로컬 데이터는 무조건 삭제
+                tokenManager.clearTokens()
+                Log.d("AUTH", "로컬 데이터 삭제 완료")
+
+                // 3. 화면 이동
+                onLogoutSuccess()
+            }
+        }
+    }
 }
