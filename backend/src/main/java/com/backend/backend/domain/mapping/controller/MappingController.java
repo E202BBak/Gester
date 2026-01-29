@@ -70,7 +70,7 @@ public class MappingController {
                 .body(notUseGesture);
     }
 
-    @DeleteMapping("/v1/mappings/{mappingId}")
+    @DeleteMapping("/{mappingId}")
     public ResponseEntity<Map<String, Object>> deleteMapping(@PathVariable Long mappingId , HttpServletRequest request) {
 
         Long detail = mappingService.deleteMapping(request,mappingId);
