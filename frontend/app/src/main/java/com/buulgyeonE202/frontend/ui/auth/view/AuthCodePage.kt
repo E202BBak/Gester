@@ -1,9 +1,11 @@
 package com.buulgyeonE202.frontend.ui.auth.view
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Scaffold // ✅ 추가
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.* // ✅ remember, LaunchedEffect 추가
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester // ✅ 추가
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController // ✅ 추가
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.buulgyeonE202.frontend.ui.auth.model.*
@@ -12,12 +14,13 @@ import com.buulgyeonE202.frontend.ui.auth.flow.component.CodeStep
 import com.buulgyeonE202.frontend.ui.component.PrimaryButton
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import com.buulgyeonE202.frontend.ui.theme.LightGray
+import kotlinx.coroutines.delay
 
 @Composable
 fun AuthCodePage(
     flowType: AuthFlowType,
     code: String,
-    onCodeChange: (String) -> Unit, // ✅ [중요] 입력값을 받아오는 함수 추가
+    onCodeChange: (String) -> Unit,
     secondsLeft: Int,
     codeError: String? = null,
     onBack: () -> Unit,
@@ -25,11 +28,21 @@ fun AuthCodePage(
 ) {
     val texts = textsFor(flowType, AuthStep.CODE)
 
-    // ✅ 1. Scaffold로 전체 감싸기
+    // 포커스 제어 및 키보드 컨트롤러 생성
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    // 화면 진입 시 자동 포커스 및 키보드 올리기
+    LaunchedEffect(Unit) {
+        // 컴포지션이 완료된 후 약간의 딜레이를 주어야 안정적으로 포커스가 잡힘
+        delay(100)
+        focusRequester.requestFocus()
+        keyboardController?.show()
+    }
+
     Scaffold(
         containerColor = LightGray,
         topBar = {
-            // ✅ 2. TopBar는 여기로 이동
             AuthTopBar(
                 title = "",
                 progressText = "2/3",
@@ -38,22 +51,27 @@ fun AuthCodePage(
         }
     ) { innerPadding ->
 
-        // ✅ 3. innerPadding 적용 (필수)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding) // 상단바 영역만큼 띄워줌
+                .padding(innerPadding)
                 .padding(horizontal = 20.dp)
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
+            // focusRequester와 onDone(엔터 동작) 전달
             CodeStep(
                 mainTitle = texts.mainTitle,
                 code = code,
-                onCodeChange = onCodeChange, // ✅ 입력 연결
+                onCodeChange = onCodeChange,
                 codeLength = 4,
                 secondsLeft = secondsLeft,
-                errorMessage = codeError
+                errorMessage = codeError,
+                focusRequester = focusRequester,
+                onDone = {
+                    keyboardController?.hide() // 키보드 내리고
+                    onNext() // 다음 단계로 이동
+                }
             )
 
             Spacer(modifier = Modifier.weight(1f))
@@ -65,21 +83,5 @@ fun AuthCodePage(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
-    }
-}
-
-@Preview(showBackground = true, device = "spec:width=360dp,height=800dp")
-@Composable
-private fun AuthCodePagePreview_Reset() {
-    FrontendTheme {
-        AuthCodePage(
-            flowType = AuthFlowType.RESET_PASSWORD,
-            code = "12",
-            onCodeChange = {},
-            secondsLeft = 180,
-            codeError = "인증번호가 올바르지 않습니다.",
-            onBack = {},
-            onNext = {}
-        )
     }
 }
