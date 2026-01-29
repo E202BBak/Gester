@@ -17,7 +17,6 @@
             mi.action_id AS actionId,
             a.action_name AS actionName,
             a.action_description AS actionDescription,
-            m.category AS category,
             mi.gesture_id AS gestureId,
             g.gesture_name AS gestureName
         FROM mapping_items mi
