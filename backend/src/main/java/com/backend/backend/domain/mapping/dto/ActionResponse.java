@@ -14,4 +14,7 @@ public class ActionResponse {
     private String name;
     private String category;
     private String description;
+    private Boolean isUsed;
+    private Long gestureId;
+    private String gestureName;
 }
