@@ -20,8 +20,6 @@ import javax.inject.Inject
 @HiltViewModel
 class GestureHomeViewModel @Inject constructor(
     private val repository: GestureRepository,
-    private val authRepository: AuthRepository
-    // gestureRepository는 repository와 같으므로 중복 제거했습니다.
 ) : ViewModel() {
 
     private val _presetList = MutableStateFlow<List<PresetItem>>(emptyList())
