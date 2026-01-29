@@ -6,6 +6,7 @@ import com.backend.backend.domain.mapping.dto.ApplyMappingSetResponse;
 import com.backend.backend.domain.mapping.dto.ApplyMappingResponse;
 import com.backend.backend.domain.mapping.dto.ChangeMappingSetNameRequest;
 import com.backend.backend.domain.mapping.dto.ChangeMappingSetNameResponse;
+import com.backend.backend.domain.mapping.dto.DeleteMappingItemRequest;
 import com.backend.backend.domain.mapping.dto.MappingCreateRequest;
 import com.backend.backend.domain.mapping.dto.MappingDetailItemResponse;
 import com.backend.backend.domain.mapping.dto.MappingDetailResponse;
