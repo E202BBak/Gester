@@ -40,7 +40,7 @@ class AuthViewModel @Inject constructor(
         _loginError.value = null
     }
 
-    fun login(email: String, pw: String) {
+    fun login(email: String, pw: String, isAutoLogin: Boolean) {
         // 1. 입력 형식 검증
         val isEmailValid = Patterns.EMAIL_ADDRESS.matcher(email).matches()
         val isPasswordValid = pw.isNotBlank()
@@ -61,11 +61,13 @@ class AuthViewModel @Inject constructor(
                 if (response.isSuccessful) {
                     val loginData = response.body()
                     if (loginData != null) {
-                        val refreshToken = loginData.refreshToken ?: ""
-
-                        // 토큰과 함께 실제 사용한 이메일을 기기에 저장.
-                        tokenManager.saveTokens(loginData.accessToken, refreshToken)
+                        // 토큰 저장
+                        tokenManager.saveTokens(loginData.accessToken, loginData.refreshToken ?: "")
                         tokenManager.saveUserEmail(email)
+
+                        // 자동 로그인 설정값 저장
+                        Log.d("AUTH_TEST", "로그인 성공! 자동 로그인 저장 시도: $isAutoLogin")
+                        tokenManager.setAutoLogin(isAutoLogin)
 
                         _loginState.value = "SUCCESS"
                     } else {
@@ -85,6 +87,22 @@ class AuthViewModel @Inject constructor(
             }
         }
     }
+
+    // 앱 시작 시 자동 로그인 체크
+    fun checkAutoLogin(onAuthorized: () -> Unit) {
+        val token = tokenManager.getAccessToken()
+        val isAuto = tokenManager.isAutoLogin()
+
+        // 앱 켤 때 저장된 값 확인
+        Log.d("AUTH_TEST", "자동 로그인 체크 - 토큰: ${token?.take(10)}..., 설정값: $isAuto")
+
+        if (!token.isNullOrEmpty() && isAuto) {
+            Log.d("AUTH_TEST", "✅ 조건 만족! 메인으로 이동")
+            onAuthorized()
+        } else {
+            Log.d("AUTH_TEST", "❌ 조건 불만족. 로그인 화면 유지")
+        }
+    }   
 
     /**
      * 1.7 인증번호 발송

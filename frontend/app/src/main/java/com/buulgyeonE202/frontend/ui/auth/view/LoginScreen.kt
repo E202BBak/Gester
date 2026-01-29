@@ -35,17 +35,30 @@ fun LoginScreen(
     val loginState by viewModel.loginState.collectAsState()
     val loginError by viewModel.loginError.collectAsState()
 
+
+// 1. 로그인 상태가 "SUCCESS"로 바뀌면 화면 이동
     LaunchedEffect(loginState) {
         if (loginState == "SUCCESS") {
+            // 메인 화면으로 이동
             navController.navigate("gesture_home") {
-                popUpTo("login") { inclusive = true }
+                // 뒤로가기 눌렀을 때 로그인 화면이 안 나오게 스택 정리
+                popUpTo("login_screen") { inclusive = true }
+            }
+        }
+    }
+
+    // 2. 자동 로그인 체크 (기존 코드)
+    LaunchedEffect(Unit) {
+        viewModel.checkAutoLogin {
+            navController.navigate("gesture_home") {
+                popUpTo("login_screen") { inclusive = true }
             }
         }
     }
 
     LoginContent(
-        onLoginClick = { email, password ->
-            viewModel.login(email, password)
+        onLoginClick = { email, password, isAuto ->
+            viewModel.login(email, password, isAuto)
         },
         onSignupClick = {
             navController.navigate("signup")
@@ -60,7 +73,7 @@ fun LoginScreen(
 // 순수 디자인
 @Composable
 fun LoginContent(
-    onLoginClick: (String, String) -> Unit,
+    onLoginClick: (String, String, Boolean) -> Unit, // (이메일, 비번, 자동로그인)
     onSignupClick: () -> Unit,
     isAutoLoginChecked: Boolean,
     onAutoLoginChange: (Boolean) -> Unit,
@@ -75,7 +88,7 @@ fun LoginContent(
         .width(355.dp)
         .height(49.dp)
 
-    // ✅ 1. Scaffold로 감싸서 배경색 및 구조 통일
+    // 1. Scaffold로 감싸서 배경색 및 구조 통일
     Scaffold(
         containerColor = LightGray // 다른 페이지와 동일한 배경색
     ) { innerPadding ->
@@ -119,7 +132,7 @@ fun LoginContent(
                 shape = RoundedCornerShape(30.dp),
                 isError = loginError != null,
 
-                // ✅ 2. 이메일 전용 키보드 설정 (영문 우선)
+                // 2. 이메일 전용 키보드 설정 (영문 우선)
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
 
                 colors = OutlinedTextFieldDefaults.colors(
@@ -233,7 +246,10 @@ fun LoginContent(
 
             // 로그인 버튼
             Button(
-                onClick = { onLoginClick(email, password) },
+                onClick = {
+                    // 반드시 내부에서 변하고 있는 변수 'isAutoLogin'을 넣어야 함
+                    onLoginClick(email, password, isAutoLogin)
+                },
                 modifier = componentModifier,
                 shape = RoundedCornerShape(30.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -273,7 +289,7 @@ fun LoginContent(
 fun LoginScreenPreview() {
     FrontendTheme {
         LoginContent(
-            onLoginClick = { _, _ -> },
+            onLoginClick = { _, _, _ -> },
             onSignupClick = {},
             isAutoLoginChecked = false,
             onAutoLoginChange = {},
