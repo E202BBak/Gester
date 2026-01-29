@@ -90,8 +90,8 @@ class GestureViewModel @Inject constructor(
         }
     }
 
-    // ✅ 1. 기능 목록 조회
-    fun fetchActions(mappingId: Int) { // 🔥 파라미터 추가
+    // 1. 기능 목록 조회
+    fun fetchActions(mappingId: Int) {
         viewModelScope.launch {
             _isLoading.value = true
             try {
@@ -120,8 +120,8 @@ class GestureViewModel @Inject constructor(
         }
     }
 
-    // ✅ 2. 제스처 목록 조회
-    fun fetchGestures(mappingId: Int) { // 🔥 파라미터 추가
+    // 2. 제스처 목록 조회
+    fun fetchGestures(mappingId: Int) {
         viewModelScope.launch {
             _isLoading.value = true
             try {
@@ -165,6 +165,7 @@ class GestureViewModel @Inject constructor(
                             GestureDetailItem(
                                 id = item.mappingId,
                                 actionId = item.actionId,
+                                gestureId = item.gestureId, // 서버에서 받은 gestureId 연결
                                 category = item.category ?: "기타",
                                 actionName = item.actionName,
                                 description = item.actionDescription,
@@ -220,5 +221,33 @@ class GestureViewModel @Inject constructor(
                 _isLoading.value = false
             }
         }
+    }
+
+    fun deleteItem(mappingId: Int, mappingItemId: Int) {
+        viewModelScope.launch {
+            try {
+                // repository 호출 시 mappingId 함께 전달
+                val response = repository.deleteMappingItem(mappingId, mappingItemId)
+
+                if (response.isSuccessful && response.body()?.isSuccess == true) {
+                    // 성공 시 리스트 갱신
+                    _mappingDetailItems.value = _mappingDetailItems.value.filter { it.id != mappingItemId }
+                    Log.d("GESTURE", "삭제 성공: $mappingItemId")
+                } else {
+                    Log.e("GESTURE", "삭제 실패: ${response.code()}")
+                }
+            } catch (e: Exception) {
+                Log.e("GESTURE", "삭제 중 에러", e)
+            }
+        }
+    }
+
+    // 편집 모드 상태 (true면 삭제 버튼 보임)
+    private val _isEditMode = MutableStateFlow(false)
+    val isEditMode: StateFlow<Boolean> = _isEditMode.asStateFlow()
+
+    // 편집 모드 전환 함수
+    fun setEditMode(enabled: Boolean) {
+        _isEditMode.value = enabled
     }
 }

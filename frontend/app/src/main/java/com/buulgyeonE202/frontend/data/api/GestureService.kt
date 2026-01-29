@@ -1,5 +1,6 @@
 package com.buulgyeonE202.frontend.data.api
 
+import DeleteMappingItemResponse
 import com.buulgyeonE202.frontend.data.model.request.preset.AddPresetItemRequest
 import com.buulgyeonE202.frontend.data.model.request.preset.CreatePresetRequest
 import com.buulgyeonE202.frontend.data.model.request.preset.MappingNameChangeRequest
@@ -74,4 +75,11 @@ interface GestureService {
     suspend fun applyRepresentative(
         @Path("presetId") presetId: Int
     ): Response<CommonResponse<RepresentativeResponse>>
+
+    // 매핑 아이템 삭제
+    @DELETE("v1/mappings/{mappingId}/delete-item/{mappingItemId}")
+    suspend fun deleteMappingItem(
+        @Path("mappingId") mappingId: Int,
+        @Path("mappingItemId") mappingItemId: Int
+    ): Response<DeleteMappingItemResponse>
 }
