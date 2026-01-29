@@ -71,7 +71,7 @@ fun PresetNameTextField(
         Text(
             text = label,
             style = TextStyle(
-                fontSize = 22.sp,              // ⬅️ 원하는 크기
+                fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold
             ),
             color = MaterialTheme.colorScheme.onSurface,
@@ -183,7 +183,6 @@ fun PresetNameTextField(
     }
 }
 
-/* ----------------------- Preview ----------------------- */
 
 @Preview(showBackground = true, widthDp = 360)
 @Composable

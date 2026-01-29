@@ -1,3 +1,5 @@
+// ui/MainActivity.kt
+
 package com.buulgyeonE202.frontend.ui
 
 import android.Manifest
@@ -13,7 +15,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -22,6 +23,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
 import androidx.navigation.navArgument
 
 import com.buulgyeonE202.frontend.data.manager.BluetoothManager
@@ -33,6 +35,8 @@ import com.buulgyeonE202.frontend.ui.auth.view.SignupScreen
 import com.buulgyeonE202.frontend.ui.auth.model.AuthFlowType
 import com.buulgyeonE202.frontend.ui.auth.model.AuthStep
 import com.buulgyeonE202.frontend.ui.auth.view.AuthCodePage
+import com.buulgyeonE202.frontend.ui.auth.view.AuthEmailPage
+import com.buulgyeonE202.frontend.ui.auth.view.PasswordResetPage
 import com.buulgyeonE202.frontend.ui.auth.viewmodel.AuthFlowViewModel
 import com.buulgyeonE202.frontend.ui.auth.viewmodel.AuthViewModel
 
@@ -87,6 +91,8 @@ class MainActivity : ComponentActivity() {
         requestPermissionLauncher.launch(bluetoothPermissions)
         try { hidControlManager.initialize() } catch (e: Exception) { e.printStackTrace() }
 
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
         setContent {
             FrontendTheme {
 
@@ -101,14 +107,102 @@ class MainActivity : ComponentActivity() {
                     NavHost(navController = navController, startDestination = "login") {
 
                         // ==========================================
-                        // 1. 기본 화면 (로그인, 회원가입, 홈, 카메라, 설정)
+                        // 1. 기본 화면
                         // ==========================================
-                        composable("login") { LoginScreen(navController = navController) }
+                        composable("login") {
+                            LoginScreen(
+                                navController = navController,
+                                onFindPasswordClick = {
+                                    // 비밀번호 찾기 클릭 -> 이메일 입력 화면으로
+                                    authFlowViewModel.initFlow(AuthFlowType.RESET_PASSWORD)
+                                    navController.navigate("find_password_email")
+                                }
+                            )
+                        }
+
                         composable("signup") { SignupScreen(navController = navController) }
                         composable("gesture_home") { GestureHomeScreen(navController = navController) }
                         composable("camera") { CameraPage(navController = navController) }
 
+                        // ==========================================
+                        // 2. 비밀번호 찾기 (비로그인 상태)
+                        // ==========================================
+
+                        // (1) 이메일 입력
+                        composable("find_password_email") {
+                            val uiState by authFlowViewModel.uiState.collectAsState()
+
+                            AuthEmailPage(
+                                flowType = AuthFlowType.RESET_PASSWORD,
+                                email = uiState.email,
+                                onEmailChange = { authFlowViewModel.onEmailChange(it) },
+                                emailError = uiState.emailError,
+                                onBack = { navController.popBackStack() },
+                                onNext = {
+                                    authFlowViewModel.onPrimaryClick() // 이메일 전송 API
+                                    navController.navigate("find_password_code")
+                                }
+                            )
+                        }
+
+                        // (2) 인증코드 입력
+                        composable("find_password_code") {
+                            val uiState by authFlowViewModel.uiState.collectAsState()
+
+                            AuthCodePage(
+                                flowType = AuthFlowType.RESET_PASSWORD,
+                                code = uiState.code,
+                                onCodeChange = { authFlowViewModel.onCodeChange(it) },
+                                secondsLeft = uiState.secondsLeft,
+                                codeError = uiState.codeError,
+                                onBack = { navController.popBackStack() },
+                                onNext = {
+                                    authFlowViewModel.onPrimaryClick() // 코드 검증 API
+                                }
+                            )
+
+                            // 검증 완료되면 재설정 페이지로 이동
+                            LaunchedEffect(uiState.step) {
+                                if (uiState.step == AuthStep.PASSWORD) {
+                                    navController.navigate("find_password_reset")
+                                }
+                            }
+                        }
+
+                        // (3) 비밀번호 재설정 (현재 비번 입력 X)
+                        composable("find_password_reset") {
+                            val uiState by authFlowViewModel.uiState.collectAsState()
+
+                            PasswordResetPage(
+                                onBack = { navController.popBackStack() },
+                                onSubmit = { newPw, confirmPw ->
+                                    if (newPw != confirmPw) {
+                                        Toast.makeText(context, "비밀번호가 일치하지 않습니다.", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        // 현재 비밀번호 없이 변경 요청
+                                        authFlowViewModel.onPasswordChange(newPw)
+                                        authFlowViewModel.onPasswordConfirmChange(confirmPw)
+                                        authFlowViewModel.onPrimaryClick() // 변경 API
+                                    }
+                                }
+                            )
+
+                            // 완료 시 로그인 화면으로
+                            LaunchedEffect(uiState.isComplete) {
+                                if (uiState.isComplete) {
+                                    Toast.makeText(context, "비밀번호가 재설정되었습니다.", Toast.LENGTH_SHORT).show()
+                                    navController.navigate("login") {
+                                        popUpTo(0) { inclusive = true }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ==========================================
+                        // 3. 설정 (로그인 후)
+                        // ==========================================
                         composable("setting") {
+                            val authViewModel: AuthViewModel = hiltViewModel()
                             val userEmail = remember { tokenManager.getUserEmail() }
 
                             SettingsPage(
@@ -119,10 +213,10 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate("password_verify")
                                 },
                                 onLogoutClick = {
-                                    // 로그아웃 시 토큰과 이메일 정보를 모두 삭제합니다.
-                                    tokenManager.clearTokens()
-                                    navController.navigate("login") {
-                                        popUpTo(0) { inclusive = true }
+                                    authViewModel.logout {
+                                        navController.navigate("login") {
+                                            popUpTo(0) { inclusive = true }
+                                        }
                                     }
                                 },
                                 onWithdrawClick = {
@@ -137,161 +231,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        // ==========================================
-                        // 2. 설정 관련 신규 경로
-                        // ==========================================
-
-                        // 인증번호 입력 화면 (Password용)
-                        composable("password_auth_code") {
-                            // 실제 구현 시 AuthViewModel 등을 통해 code와 timer 상태를 관리해야 합니다.
-                            AuthCodePage(
-                                flowType = AuthFlowType.RESET_PASSWORD,
-                                code = "", // ViewModel 상태 연결 필요
-                                onCodeChange = { /* ViewModel 업데이트 */ },
-                                secondsLeft = 180,
-                                onBack = { navController.popBackStack() },
-                                onNext = {
-                                    // 인증 성공 시 서버에서 받은 verificationToken을 가지고 이동한다고 가정
-                                    val dummyToken = "sample_token"
-                                    navController.navigate("password_change/$dummyToken")
-                                }
-                            )
-                        }
-
-                        // 비밀번호 변경 입력 화면
-                        composable(
-                            route = "password_change/{token}",
-                            arguments = listOf(navArgument("token") { type = NavType.StringType })
-                        ) { backStackEntry ->
-                            val token = backStackEntry.arguments?.getString("token") ?: ""
-                            PasswordChangePage(
-                                onBack = { navController.popBackStack() },
-                                onSubmit = { current, next, confirm ->
-                                    // API 1.4 호출 로직 (token 포함)
-                                    // 성공 시 다시 설정으로 이동하거나 홈으로 이동
-                                    navController.popBackStack("setting", inclusive = false)
-                                }
-                            )
-                        }
-
-                        // 회원탈퇴 화면
-                        composable("withdraw") {
-                            WithdrawPage(
-                                onStay = { navController.popBackStack() },
-                                onWithdraw = {
-                                    // API 1.6 회원탈퇴 호출 후 로그인 화면으로 이동
-                                    navController.navigate("login") {
-                                        popUpTo(0) { inclusive = true }
-                                    }
-                                }
-                            )
-                        }
-
-                        // ==========================================
-                        // 2. 프리셋 생성 (이름 입력)
-                        // ==========================================
-                        composable(
-                            route = "gesture_name_edit/{mappingId}/{currentName}",
-                            arguments = listOf(
-                                navArgument("mappingId") { type = NavType.IntType },
-                                navArgument("currentName") { type = NavType.StringType }
-                            )
-                        ) { backStackEntry ->
-                            val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
-                            // URL 디코딩 처리 (한글/공백 방지)
-                            val currentName = java.net.URLDecoder.decode(
-                                backStackEntry.arguments?.getString("currentName") ?: "",
-                                "UTF-8"
-                            )
-
-                            GestureNameEditScreen(
-                                mappingId = mappingId,
-                                currentName = currentName,
-                                onBackClick = { navController.popBackStack() },
-                                onSuccess = {
-                                    // 수정 완료 시 이전 상세 화면으로 돌아가기
-                                    navController.popBackStack()
-                                }
-                            )
-                        }
-
-                        // ==========================================
-                        // 3. 프리셋 상세 화면 (GestureDetailScreen)
-                        // ==========================================
-                        composable(
-                            route = "gesture_detail/{mappingId}/{presetTitle}", // 🔥 경로 수정
-                            arguments = listOf(
-                                navArgument("mappingId") { type = NavType.IntType },
-                                navArgument("presetTitle") { type = NavType.StringType }
-                            )
-                        ) { backStackEntry ->
-                            val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
-                            val presetTitle = backStackEntry.arguments?.getString("presetTitle") ?: ""
-
-                            GestureDetailScreen(
-                                navController = navController,
-                                mappingId = mappingId,
-                                initialTitle = presetTitle, // 🔥 초기 타이틀 전달
-                                onAddClick = {
-                                    navController.navigate("gesture_action_selection/$mappingId")
-                                }
-                            )
-                        }
-
-                        // ==========================================
-                        // 4. 기능 선택 화면 (GestureActionSelectionScreen)
-                        // ==========================================
-                        composable(
-                            route = "gesture_action_selection/{mappingId}",
-                            arguments = listOf(navArgument("mappingId") { type = NavType.IntType })
-                        ) { backStackEntry ->
-                            val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
-
-                            GestureActionSelectionScreen(
-                                mappingId = mappingId,
-                                onBackClick = { navController.popBackStack() },
-                                onActionSelected = { actionItem ->
-                                    // 한글 깨짐 방지 인코딩
-                                    val encodedTitle = URLEncoder.encode(actionItem.title, StandardCharsets.UTF_8.toString())
-                                    val encodedDesc = URLEncoder.encode(actionItem.description ?: "", StandardCharsets.UTF_8.toString())
-
-                                    // 다음 단계(할당)로: 매핑ID + 기능ID + 제목 + 설명 전달
-                                    navController.navigate("gesture_assignment/$mappingId/${actionItem.id}/$encodedTitle/$encodedDesc")
-                                }
-                            )
-                        }
-
-                        // ==========================================
-                        // 5. 제스처 할당 화면 (GestureAssignmentScreen)
-                        // ==========================================
-                        composable(
-                            route = "gesture_assignment/{mappingId}/{actionId}/{actionTitle}/{actionDescription}",
-                            arguments = listOf(
-                                navArgument("mappingId") { type = NavType.IntType }, // 어떤 프리셋인지
-                                navArgument("actionId") { type = NavType.IntType },  // 어떤 기능인지
-                                navArgument("actionTitle") { type = NavType.StringType },
-                                navArgument("actionDescription") { type = NavType.StringType }
-                            )
-                        ) { backStackEntry ->
-                            val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
-                            val actionId = backStackEntry.arguments?.getInt("actionId") ?: 0
-                            val title = backStackEntry.arguments?.getString("actionTitle") ?: ""
-                            val desc = backStackEntry.arguments?.getString("actionDescription") ?: ""
-
-                            GestureAssignmentScreen(
-                                mappingId = mappingId,
-                                actionId = actionId,
-                                actionTitle = title,
-                                actionDescription = desc,
-                                onBackClick = { navController.popBackStack() },
-                                onSaveComplete = {
-                                    // 저장 완료 후 상세 페이지로 돌아가기 (목록 갱신됨)
-                                    navController.popBackStack("gesture_detail/$mappingId", inclusive = false)
-                                }
-                            )
-                        }
-
-                        // 인증번호 입력 화면
+                        // 설정 > 비밀번호 변경 > 인증코드 입력
                         composable("password_verify") {
                             val uiState by authFlowViewModel.uiState.collectAsState()
 
@@ -303,12 +243,10 @@ class MainActivity : ComponentActivity() {
                                 codeError = uiState.codeError,
                                 onBack = { navController.popBackStack() },
                                 onNext = {
-                                    // 인증 성공 시 PASSWORD 단계로 넘어가므로 화면 이동 로직 작성
                                     authFlowViewModel.onPrimaryClick()
                                 }
                             )
 
-                            // 인증 성공하여 다음 단계(PASSWORD)가 되면 비번 입력 화면으로 이동
                             LaunchedEffect(uiState.step) {
                                 if (uiState.step == AuthStep.PASSWORD) {
                                     navController.navigate("password_change_input")
@@ -316,14 +254,13 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        // 비밀번호 입력 화면
+                        // 설정 > 비밀번호 변경 > 입력 화면 (현재 비밀번호 포함)
                         composable("password_change_input") {
                             val uiState by authFlowViewModel.uiState.collectAsState()
 
                             PasswordChangePage(
                                 onBack = { navController.popBackStack() },
                                 onSubmit = { current, next, confirm ->
-                                    // ViewModel 로직 호출
                                     authFlowViewModel.onCurrentPasswordChange(current)
                                     authFlowViewModel.onPasswordChange(next)
                                     authFlowViewModel.onPasswordConfirmChange(confirm)
@@ -331,7 +268,6 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
 
-                            // 최종 완료 시 설정창으로 복귀
                             LaunchedEffect(uiState.isComplete) {
                                 if (uiState.isComplete) {
                                     Toast.makeText(context, "비밀번호가 변경되었습니다.", Toast.LENGTH_SHORT).show()
@@ -340,32 +276,129 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
+                        // 회원탈퇴
                         composable("withdraw") {
-                            // AuthViewModel 가져오기
                             val authViewModel: AuthViewModel = hiltViewModel()
                             val isWithdrawn by authViewModel.isWithdrawn.collectAsState()
-                            val context = LocalContext.current
 
                             WithdrawPage(
-                                onStay = {
-                                    navController.popBackStack()
-                                },
-                                onWithdraw = {
-                                    // 실제 탈퇴 API 호출
-                                    authViewModel.withdrawAccount()
-                                }
+                                onStay = { navController.popBackStack() },
+                                onWithdraw = { authViewModel.withdrawAccount() }
                             )
 
-                            // 탈퇴 처리가 완료되면 로그인 화면으로 이동
                             LaunchedEffect(isWithdrawn) {
                                 if (isWithdrawn) {
                                     Toast.makeText(context, "탈퇴가 완료되었습니다.", Toast.LENGTH_SHORT).show()
                                     navController.navigate("login") {
-                                        // 모든 백스택을 비우고 로그인 화면을 시작점으로 설정
                                         popUpTo(0) { inclusive = true }
                                     }
                                 }
                             }
+                        }
+
+                        // ==========================================
+                        // 4. 기타 경로 (제스처 등 기존 유지)
+                        // ==========================================
+
+                        // + 버튼 클릭 시 생성
+                        composable("gesture_name_input") {
+                            GestureNameEditScreen(
+                                mappingId = 0,
+                                currentName = "",
+                                onBackClick = { navController.popBackStack() },
+                                onSuccess = { navController.popBackStack() }
+                            )
+                        }
+
+                        // 기존 수정 경로
+                        composable(
+                            route = "gesture_name_edit/{mappingId}/{currentName}",
+                            arguments = listOf(
+                                navArgument("mappingId") { type = NavType.IntType },
+                                navArgument("currentName") { type = NavType.StringType }
+                            )
+                        ) { backStackEntry ->
+                            val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
+                            val currentName = java.net.URLDecoder.decode(
+                                backStackEntry.arguments?.getString("currentName") ?: "",
+                                "UTF-8"
+                            )
+
+                            GestureNameEditScreen(
+                                mappingId = mappingId,
+                                currentName = currentName,
+                                onBackClick = { navController.popBackStack() },
+                                onSuccess = { navController.popBackStack() }
+                            )
+                        }
+
+                        // 상세 화면
+                        composable(
+                            route = "gesture_detail/{mappingId}/{presetTitle}",
+                            arguments = listOf(
+                                navArgument("mappingId") { type = NavType.IntType },
+                                navArgument("presetTitle") { type = NavType.StringType }
+                            )
+                        ) { backStackEntry ->
+                            val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
+                            val presetTitle = backStackEntry.arguments?.getString("presetTitle") ?: ""
+
+                            GestureDetailScreen(
+                                navController = navController,
+                                mappingId = mappingId,
+                                initialTitle = presetTitle,
+                                onAddClick = {
+                                    navController.navigate("gesture_action_selection/$mappingId")
+                                }
+                            )
+                        }
+
+                        // 기능 선택 화면
+                        composable(
+                            route = "gesture_action_selection/{mappingId}",
+                            arguments = listOf(navArgument("mappingId") { type = NavType.IntType })
+                        ) { backStackEntry ->
+                            val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
+
+                            GestureActionSelectionScreen(
+                                mappingId = mappingId,
+                                onBackClick = { navController.popBackStack() },
+                                onActionSelected = { actionItem ->
+                                    val encodedTitle = URLEncoder.encode(actionItem.title, StandardCharsets.UTF_8.toString())
+                                    val encodedDesc = URLEncoder.encode(actionItem.description ?: "", StandardCharsets.UTF_8.toString())
+                                    navController.navigate("gesture_assignment/$mappingId/${actionItem.id}/$encodedTitle/$encodedDesc/-1")
+                                }
+                            )
+                        }
+
+                        // 할당 화면
+                        composable(
+                            route = "gesture_assignment/{mappingId}/{actionId}/{actionTitle}/{actionDescription}/{currentGestureId}",
+                            arguments = listOf(
+                                navArgument("mappingId") { type = NavType.IntType },
+                                navArgument("actionId") { type = NavType.IntType },
+                                navArgument("actionTitle") { type = NavType.StringType },
+                                navArgument("actionDescription") { type = NavType.StringType },
+                                navArgument("currentGestureId") { type = NavType.IntType }
+                            )
+                        ) { backStackEntry ->
+                            val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
+                            val actionId = backStackEntry.arguments?.getInt("actionId") ?: 0
+                            val title = backStackEntry.arguments?.getString("actionTitle") ?: ""
+                            val desc = backStackEntry.arguments?.getString("actionDescription") ?: ""
+                            val currentGestureId = backStackEntry.arguments?.getInt("currentGestureId") ?: -1
+
+                            GestureAssignmentScreen(
+                                mappingId = mappingId,
+                                actionId = actionId,
+                                actionTitle = title,
+                                actionDescription = desc,
+                                currentGestureId = currentGestureId,
+                                onBackClick = { navController.popBackStack() },
+                                onSaveComplete = {
+                                    navController.popBackStack("gesture_detail/{mappingId}/{presetTitle}", inclusive = false)
+                                }
+                            )
                         }
                     }
 

@@ -40,7 +40,7 @@ class AuthViewModel @Inject constructor(
         _loginError.value = null
     }
 
-    fun login(email: String, pw: String) {
+    fun login(email: String, pw: String, isAutoLogin: Boolean) {
         // 1. 입력 형식 검증
         val isEmailValid = Patterns.EMAIL_ADDRESS.matcher(email).matches()
         val isPasswordValid = pw.isNotBlank()
@@ -61,11 +61,13 @@ class AuthViewModel @Inject constructor(
                 if (response.isSuccessful) {
                     val loginData = response.body()
                     if (loginData != null) {
-                        val refreshToken = loginData.refreshToken ?: ""
-
-                        // 토큰과 함께 실제 사용한 이메일을 기기에 저장.
-                        tokenManager.saveTokens(loginData.accessToken, refreshToken)
+                        // 토큰 저장
+                        tokenManager.saveTokens(loginData.accessToken, loginData.refreshToken ?: "")
                         tokenManager.saveUserEmail(email)
+
+                        // 자동 로그인 설정값 저장
+                        Log.d("AUTH_TEST", "로그인 성공! 자동 로그인 저장 시도: $isAutoLogin")
+                        tokenManager.setAutoLogin(isAutoLogin)
 
                         _loginState.value = "SUCCESS"
                     } else {
@@ -85,6 +87,22 @@ class AuthViewModel @Inject constructor(
             }
         }
     }
+
+    // 앱 시작 시 자동 로그인 체크
+    fun checkAutoLogin(onAuthorized: () -> Unit) {
+        val token = tokenManager.getAccessToken()
+        val isAuto = tokenManager.isAutoLogin()
+
+        // 앱 켤 때 저장된 값 확인
+        Log.d("AUTH_TEST", "자동 로그인 체크 - 토큰: ${token?.take(10)}..., 설정값: $isAuto")
+
+        if (!token.isNullOrEmpty() && isAuto) {
+            Log.d("AUTH_TEST", "✅ 조건 만족! 메인으로 이동")
+            onAuthorized()
+        } else {
+            Log.d("AUTH_TEST", "❌ 조건 불만족. 로그인 화면 유지")
+        }
+    }   
 
     /**
      * 1.7 인증번호 발송
@@ -159,6 +177,38 @@ class AuthViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 Log.e("AUTH", "❌ 네트워크 에러로 탈퇴 실패", e)
+            }
+        }
+    }
+
+    /**
+     * 로그아웃
+     * 1. 서버 API 호출 (토큰 무효화)
+     * 2. 로컬 데이터(토큰, 자동로그인 설정) 삭제
+     * 3. 로그인 화면으로 이동
+     */
+    fun logout(onLogoutSuccess: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                // 1. 서버에 로그아웃 요청
+                val response = repository.logout()
+
+                if (response.isSuccessful) {
+                    Log.d("AUTH", "서버 로그아웃 성공")
+                } else {
+                    Log.w("AUTH", "서버 로그아웃 실패: ${response.code()}")
+                }
+
+            } catch (e: Exception) {
+                // 네트워크 에러가 나도 앱에서는 로그아웃 처리해야 함
+                Log.e("AUTH", "로그아웃 통신 에러 (무시하고 진행)", e)
+            } finally {
+                // 2. 서버 응답과 관계없이 로컬 데이터는 무조건 삭제
+                tokenManager.clearTokens()
+                Log.d("AUTH", "로컬 데이터 삭제 완료")
+
+                // 3. 화면 이동
+                onLogoutSuccess()
             }
         }
     }

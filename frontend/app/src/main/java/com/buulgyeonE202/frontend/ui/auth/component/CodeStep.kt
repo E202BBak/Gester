@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessTime
@@ -14,12 +15,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import com.buulgyeonE202.frontend.ui.theme.LightGray
 import com.buulgyeonE202.frontend.ui.theme.Primary500
 import com.buulgyeonE202.frontend.ui.theme.White
@@ -28,10 +30,12 @@ import com.buulgyeonE202.frontend.ui.theme.White
 fun CodeStep(
     mainTitle: String,
     code: String,
-    onCodeChange: (String) -> Unit, // ✅ [필수 추가] 입력값 받아오는 함수
+    onCodeChange: (String) -> Unit,
     codeLength: Int = 4,
     secondsLeft: Int,
-    errorMessage: String? = null
+    errorMessage: String? = null,
+    focusRequester: FocusRequester? = null,
+    onDone: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -49,18 +53,28 @@ fun CodeStep(
 
         Spacer(modifier = Modifier.height(83.dp))
 
-        // ✅ [핵심 수정] BasicTextField가 박스들을 감싸서 입력을 처리함
         BasicTextField(
             value = code,
             onValueChange = {
-                // 숫자만 입력 가능 & 길이 제한
                 if (it.length <= codeLength && it.all { char -> char.isDigit() }) {
                     onCodeChange(it)
                 }
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            // 포커스 연결
+            modifier = Modifier
+                .focusRequester(focusRequester ?: FocusRequester.Default),
+
+            // 숫자 키패드 & 엔터키 설정
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.NumberPassword,
+                imeAction = ImeAction.Done
+            ),
+            // 엔터 누를 때 동작
+            keyboardActions = KeyboardActions(
+                onDone = { onDone?.invoke() }
+            ),
+
             decorationBox = {
-                // 실제 화면에 보이는 건 이 박스들임 (TextField는 투명하게 기능만 함)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -164,19 +178,4 @@ private fun formatSeconds(total: Int): String {
     val m = total / 60
     val s = total % 60
     return "%d:%02d".format(m, s)
-}
-
-@Preview(showBackground = true)
-@Composable
-fun CodeStepPreview() {
-    FrontendTheme {
-        CodeStep(
-            mainTitle = "입력하신 이메일로\n인증 문자를 전송했습니다.",
-            code = "12",
-            onCodeChange = {},
-            codeLength = 4,
-            secondsLeft = 180,
-            errorMessage = "인증번호가 올바르지 않습니다."
-        )
-    }
 }

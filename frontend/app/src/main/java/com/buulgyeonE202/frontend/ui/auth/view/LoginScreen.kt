@@ -1,3 +1,5 @@
+// ui/auth/view/LoginScreen.kt
+
 package com.buulgyeonE202.frontend.ui.auth.view
 
 import androidx.compose.foundation.background
@@ -24,32 +26,44 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.buulgyeonE202.frontend.ui.auth.viewmodel.AuthViewModel
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
-import com.buulgyeonE202.frontend.ui.theme.LightGray // ✅ 배경색 임포트 확인 (없으면 추가)
+import com.buulgyeonE202.frontend.ui.theme.LightGray
 
 // 실제 기능 (Hilt)
 @Composable
 fun LoginScreen(
     navController: NavController,
-    viewModel: AuthViewModel = hiltViewModel()
+    viewModel: AuthViewModel = hiltViewModel(),
+    onFindPasswordClick: () -> Unit
 ) {
     val loginState by viewModel.loginState.collectAsState()
     val loginError by viewModel.loginError.collectAsState()
 
+    // 1. 로그인 상태가 "SUCCESS"로 바뀌면 화면 이동
     LaunchedEffect(loginState) {
         if (loginState == "SUCCESS") {
             navController.navigate("gesture_home") {
-                popUpTo("login") { inclusive = true }
+                popUpTo("login_screen") { inclusive = true }
+            }
+        }
+    }
+
+    // 2. 자동 로그인 체크
+    LaunchedEffect(Unit) {
+        viewModel.checkAutoLogin {
+            navController.navigate("gesture_home") {
+                popUpTo("login_screen") { inclusive = true }
             }
         }
     }
 
     LoginContent(
-        onLoginClick = { email, password ->
-            viewModel.login(email, password)
+        onLoginClick = { email, password, isAuto ->
+            viewModel.login(email, password, isAuto)
         },
         onSignupClick = {
             navController.navigate("signup")
         },
+        onFindPasswordClick = onFindPasswordClick,
         isAutoLoginChecked = false,
         onAutoLoginChange = {},
         loginError = loginError,
@@ -60,8 +74,9 @@ fun LoginScreen(
 // 순수 디자인
 @Composable
 fun LoginContent(
-    onLoginClick: (String, String) -> Unit,
+    onLoginClick: (String, String, Boolean) -> Unit,
     onSignupClick: () -> Unit,
+    onFindPasswordClick: () -> Unit,
     isAutoLoginChecked: Boolean,
     onAutoLoginChange: (Boolean) -> Unit,
     loginError: String? = null,
@@ -75,15 +90,14 @@ fun LoginContent(
         .width(355.dp)
         .height(49.dp)
 
-    // ✅ 1. Scaffold로 감싸서 배경색 및 구조 통일
     Scaffold(
-        containerColor = LightGray // 다른 페이지와 동일한 배경색
+        containerColor = LightGray
     ) { innerPadding ->
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding) // ✅ Scaffold 패딩 적용
+                .padding(innerPadding)
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
@@ -118,10 +132,7 @@ fun LoginContent(
                 modifier = componentModifier,
                 shape = RoundedCornerShape(30.dp),
                 isError = loginError != null,
-
-                // ✅ 2. 이메일 전용 키보드 설정 (영문 우선)
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White,
@@ -159,7 +170,6 @@ fun LoginContent(
                 singleLine = true
             )
 
-            // 로그인 에러 메시지
             if (loginError != null) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
@@ -221,19 +231,21 @@ fun LoginContent(
                     )
                 }
 
+                // 텍스트 변경 및 클릭 연결
                 Text(
-                    text = "아이디/비밀번호 찾기",
+                    text = "비밀번호 찾기",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.Gray,
-                    modifier = Modifier.clickable { }
+                    modifier = Modifier.clickable { onFindPasswordClick() }
                 )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // 로그인 버튼
             Button(
-                onClick = { onLoginClick(email, password) },
+                onClick = {
+                    onLoginClick(email, password, isAutoLogin)
+                },
                 modifier = componentModifier,
                 shape = RoundedCornerShape(30.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -250,7 +262,6 @@ fun LoginContent(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // 회원가입 링크
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "계정이 없다면? ",
@@ -273,8 +284,9 @@ fun LoginContent(
 fun LoginScreenPreview() {
     FrontendTheme {
         LoginContent(
-            onLoginClick = { _, _ -> },
+            onLoginClick = { _, _, _ -> },
             onSignupClick = {},
+            onFindPasswordClick = {}, // 🔥 빈 함수 전달
             isAutoLoginChecked = false,
             onAutoLoginChange = {},
             loginError = "이메일 또는 비밀번호가 올바르지 않습니다."
