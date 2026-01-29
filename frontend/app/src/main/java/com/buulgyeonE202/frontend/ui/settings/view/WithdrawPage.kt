@@ -20,7 +20,6 @@ import com.buulgyeonE202.frontend.ui.theme.White
 
 @Composable
 fun WithdrawPage(
-    userName: String = "OOO",
     onStay: () -> Unit = {},
     onWithdraw: () -> Unit = {}
 ) {
@@ -54,7 +53,6 @@ fun WithdrawPage(
                 color = White
             ) {
                 WithdrawInfoStep(
-                    userName = userName,
                     checked = checked,
                     onCheckedChange = { checked = it }
                 )

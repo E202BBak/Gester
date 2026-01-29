@@ -3,10 +3,12 @@ package com.buulgyeonE202.frontend.ui.gesture.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.buulgyeonE202.frontend.data.model.request.PresetSaveRequest
+import com.buulgyeonE202.frontend.R
+import com.buulgyeonE202.frontend.data.model.response.preset.PresetItem
 import com.buulgyeonE202.frontend.data.repository.AuthRepository
 import com.buulgyeonE202.frontend.data.repository.GestureRepository
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureActionItem
+import com.buulgyeonE202.frontend.ui.gesture.model.GestureDetailItem
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureOption
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,96 +23,202 @@ class GestureViewModel @Inject constructor(
     private val authRepository: AuthRepository
 ) : ViewModel() {
 
-    // 1. [수정] getAllPresets() 대신 직접 상태를 관리하는 변수를 사용합니다.
-    private val _serverPresets = MutableStateFlow<List<PresetSaveRequest>>(emptyList())
-    val serverPresets: StateFlow<List<PresetSaveRequest>> = _serverPresets.asStateFlow()
+    private val _presetList = MutableStateFlow<List<PresetItem>>(emptyList())
+    val presetList: StateFlow<List<PresetItem>> = _presetList.asStateFlow()
 
-    // 2. 메타데이터 목록
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
     private val _actionList = MutableStateFlow<List<GestureActionItem>>(emptyList())
-    val actionList: StateFlow<List<GestureActionItem>> = _actionList
+    val actionList: StateFlow<List<GestureActionItem>> = _actionList.asStateFlow()
 
     private val _gestureList = MutableStateFlow<List<GestureOption>>(emptyList())
-    val gestureList: StateFlow<List<GestureOption>> = _gestureList
+    val gestureList: StateFlow<List<GestureOption>> = _gestureList.asStateFlow()
 
-    // 3. 초기 데이터 로드
+    private val _currentMappingId = MutableStateFlow<Int?>(null)
+    val currentMappingId = _currentMappingId.asStateFlow()
+
+    private val _mappingDetailItems = MutableStateFlow<List<GestureDetailItem>>(emptyList())
+    val mappingDetailItems: StateFlow<List<GestureDetailItem>> = _mappingDetailItems.asStateFlow()
+
+    private val _presetTitle = MutableStateFlow("")
+    val presetTitle = _presetTitle.asStateFlow()
+
     fun loadInitialData() {
-        fetchActions()
-        fetchGestures()
-        fetchUserPresets()
+        fetchPresets()
     }
 
-    /**
-     * 4. [수정] 서버 API(getPresetsFromApi)를 호출하여 직접 상태를 갱신합니다.
-     * 이제 "Unresolved reference: refreshPresets" 에러가 사라집니다.
-     */
-    fun fetchUserPresets() {
+    // 프리셋 목록 조회
+    fun fetchPresets() {
         viewModelScope.launch {
-            Log.d("GestureDEBUG", "🔄 서버 프리셋 목록 갱신 요청")
-            // 레포지토리에 있는 실제 함수인 getPresetsFromApi()를 호출합니다.
-            val result = repository.getPresetsFromApi()
-            _serverPresets.value = result // 가져온 결과로 화면 갱신
-        }
-    }
-
-    /**
-     * 5. [수정] 레포지토리의 savePreset(request) 규격에 맞춰 호출합니다.
-     */
-    fun updateGestureAssignment(
-        presetName: String,
-        actionTitle: String,
-        actionDescription: String,
-        gestureId: Int,
-        onSuccess: () -> Unit
-    ) {
-        viewModelScope.launch {
-            // 저장용 객체 생성
-            val request = PresetSaveRequest(
-                name = presetName,
-                actionTitle = actionTitle,
-                actionDescription = actionDescription,
-                gestureId = gestureId.toString()
-            )
-
-            // 레포지토리의 savePreset(request) 호출
-            val isSuccess = repository.savePreset(request)
-
-            if (isSuccess) {
-                Log.d("GestureDEBUG", "✅ 서버 저장 성공")
-                fetchUserPresets() // 목록 갱신
-                onSuccess()
-            } else {
-                Log.e("GestureDEBUG", "❌ 서버 저장 실패")
-                onSuccess()
+            try {
+                val response = repository.getMappingList()
+                if (response.isSuccessful && response.body()?.isSuccess == true) {
+                    _presetList.value = response.body()?.data ?: emptyList()
+                    Log.d("GestureVM", "✅ 프리셋 목록 로드 성공: ${_presetList.value.size}개")
+                }
+            } catch (e: Exception) {
+                Log.e("GestureVM", "❌ 네트워크 에러", e)
             }
         }
     }
 
-    // --- 메타데이터 조회 (기존 유지) ---
-    fun fetchActions() {
+    // 초기 프리셋 생성
+    fun createInitialPreset(name: String, onSuccess: (Int) -> Unit) {
         viewModelScope.launch {
-            val response = authRepository.getActions()
-            if (response.isSuccessful) _actionList.value = response.body()?.result ?: emptyList()
+            val response = repository.createPreset(name)
+            if (response.isSuccessful && response.body()?.isSuccess == true) {
+                val id = response.body()?.mappingId ?: 0
+                _currentMappingId.value = id
+                onSuccess(id)
+            }
         }
     }
 
-    fun fetchGestures() {
+    // 매핑 등록 (저장)
+    fun registerMapping(mappingId: Int, actionId: Int, gestureId: Int, onComplete: () -> Unit) {
         viewModelScope.launch {
-            val response = authRepository.getGestures()
-            if (response.isSuccessful) _gestureList.value = response.body()?.result ?: emptyList()
+            val response = repository.addMappingItem(mappingId, actionId, gestureId)
+
+            if (response.isSuccessful && response.body()?.isSuccess == true) {
+                fetchPresets()
+                onComplete()
+            } else {
+                Log.e("GestureVM", "매핑 등록 실패: ${response.code()}")
+                onComplete()
+            }
         }
     }
 
-    // 대표 설정 (레포지토리 함수명 확인)
-    fun setRepresentative(id: String) {
+    // ✅ 1. 기능 목록 조회
+    fun fetchActions(mappingId: Int) { // 🔥 파라미터 추가
         viewModelScope.launch {
-            if (repository.setRepresentative(id)) fetchUserPresets()
+            _isLoading.value = true
+            try {
+                val response = repository.getAvailableActions(mappingId)
+
+                if (response.isSuccessful) {
+                    val serverData = response.body() ?: emptyList()
+
+                    _actionList.value = serverData.map { item ->
+                        GestureActionItem(
+                            id = item.actionId,
+                            title = item.name,
+                            description = item.description ?: "",
+                            category = item.category ?: "기타"
+                        )
+                    }
+                } else if (response.code() == 404) {
+                    _actionList.value = emptyList() // 404는 빈 리스트 처리
+                }
+            } catch (e: Exception) {
+                Log.e("GestureVM", "기능 목록 에러", e)
+                _actionList.value = emptyList()
+            } finally {
+                _isLoading.value = false
+            }
         }
     }
 
-    // 삭제 기능 (레포지토리 함수명 확인)
-    fun deletePreset(id: Long) {
+    // ✅ 2. 제스처 목록 조회
+    fun fetchGestures(mappingId: Int) { // 🔥 파라미터 추가
         viewModelScope.launch {
-            if (repository.deletePreset(id)) fetchUserPresets()
+            _isLoading.value = true
+            try {
+                val response = repository.getAvailableGestures(mappingId)
+
+                if (response.isSuccessful) {
+                    val serverData = response.body() ?: emptyList()
+
+                    // 서버 모델(GestureResponseItem) -> UI 모델(GestureOption) 변환
+                    _gestureList.value = serverData.map { item ->
+                        GestureOption(
+                            id = item.gestureId,     // 자동완성: gestureId
+                            name = item.name, // 자동완성: gestureName
+                            description = ""         // UI 모델 필수값 채우기
+                        )
+                    }
+                } else if (response.code() == 404) {
+                    _gestureList.value = emptyList() // 404는 빈 리스트 처리
+                }
+            } catch (e: Exception) {
+                Log.e("GestureVM", "제스처 목록 에러", e)
+                _gestureList.value = emptyList()
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    // 상세 조회
+    fun fetchMappingDetail(mappingId: Int) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                val response = repository.getMappingDetail(mappingId)
+                if (response.isSuccessful && response.body()?.isSuccess == true) {
+                    val data = response.body()?.data
+                    if (data != null) {
+                        _presetTitle.value = data.title
+
+                        _mappingDetailItems.value = data.items.map { item ->
+                            GestureDetailItem(
+                                id = item.mappingId,
+                                actionId = item.actionId,
+                                category = item.category ?: "기타",
+                                actionName = item.actionName,
+                                description = item.actionDescription,
+                                gestureName = item.gestureName,
+                                iconRes = getIconByGestureName(item.gestureName)
+                            )
+                        }
+                    }
+                } else {
+                    _presetTitle.value = "정보 없음"
+                    _mappingDetailItems.value = emptyList()
+                }
+            } catch (e: Exception) {
+                Log.e("GestureVM", "❌ 상세 조회 에러", e)
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    private fun getIconByGestureName(name: String): Int {
+        return when (name) {
+            "손 들기" -> R.drawable.ic_launcher_foreground
+            // 필요한 경우 추가 아이콘 매핑
+            else -> R.drawable.ic_launcher_foreground
+        }
+    }
+
+    fun setRepresentative(presetId: Int) {
+        viewModelScope.launch {
+            try {
+                val response = repository.setRepresentative(presetId)
+                if (response.isSuccessful && response.body()?.isSuccess == true) {
+                    fetchPresets()
+                }
+            } catch (e: Exception) {
+                Log.e("GestureVM", "대표 설정 에러", e)
+            }
+        }
+    }
+
+    fun deletePreset(mappingId: Int) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                val response = repository.deleteMapping(mappingId)
+                if (response.isSuccessful && response.body()?.isSuccess == true) {
+                    fetchPresets()
+                }
+            } catch (e: Exception) {
+                Log.e("GestureVM", "삭제 에러", e)
+            } finally {
+                _isLoading.value = false
+            }
         }
     }
 }

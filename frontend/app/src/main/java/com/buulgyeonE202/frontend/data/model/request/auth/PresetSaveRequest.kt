@@ -1,4 +1,4 @@
-package com.buulgyeonE202.frontend.data.model.request
+package com.buulgyeonE202.frontend.data.model.request.auth
 
 // 서버와 통신하는 DTO
 data class PresetSaveRequest(

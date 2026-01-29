@@ -22,7 +22,7 @@ android {
 
     defaultConfig {
         applicationId = "com.buulgyeonE202.frontend"
-        minSdk = 26
+        minSdk = 28
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
@@ -126,4 +126,7 @@ dependencies {
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
+
+    // 8. 통신 로그
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
 }

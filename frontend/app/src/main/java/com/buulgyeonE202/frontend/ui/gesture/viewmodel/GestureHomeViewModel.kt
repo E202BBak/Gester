@@ -3,14 +3,16 @@ package com.buulgyeonE202.frontend.ui.gesture.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.buulgyeonE202.frontend.data.model.request.PresetSaveRequest
+import com.buulgyeonE202.frontend.data.model.response.CommonResponse
+import com.buulgyeonE202.frontend.data.model.response.preset.PresetItem
 import com.buulgyeonE202.frontend.data.repository.AuthRepository
 import com.buulgyeonE202.frontend.data.repository.GestureRepository
-import com.buulgyeonE202.frontend.ui.gesture.model.GestureActionItem
-import com.buulgyeonE202.frontend.ui.gesture.model.GestureOption
+import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -19,118 +21,123 @@ import javax.inject.Inject
 class GestureHomeViewModel @Inject constructor(
     private val repository: GestureRepository,
     private val authRepository: AuthRepository
+    // gestureRepository는 repository와 같으므로 중복 제거했습니다.
 ) : ViewModel() {
 
-    // 1. 서버 프리셋 목록 상태 관리
-    // UI(HomeScreen, DetailScreen)에서 이 변수를 구독하여 화면을 그립니다.
-    private val _serverPresets = MutableStateFlow<List<PresetSaveRequest>>(emptyList())
-    val serverPresets: StateFlow<List<PresetSaveRequest>> = _serverPresets.asStateFlow()
+    private val _presetList = MutableStateFlow<List<PresetItem>>(emptyList())
+    val presetList: StateFlow<List<PresetItem>> = _presetList.asStateFlow()
 
-    // 2. 메타데이터 목록 (기능 선택 및 제스처 선택용)
-    private val _actionList = MutableStateFlow<List<GestureActionItem>>(emptyList())
-    val actionList: StateFlow<List<GestureActionItem>> = _actionList
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading = _isLoading.asStateFlow()
 
-    private val _gestureList = MutableStateFlow<List<GestureOption>>(emptyList())
-    val gestureList: StateFlow<List<GestureOption>> = _gestureList
+    private val _errorEvent = MutableSharedFlow<String>()
+    val errorEvent = _errorEvent.asSharedFlow()
 
-    /**
-     * 초기 데이터 로드
-     * 화면 진입 시 필요한 모든 정보를 한 번에 불러옵니다.
-     */
     fun loadInitialData() {
-        fetchActions()
-        fetchGestures()
-        fetchUserPresets()
+        fetchPresets()
     }
 
-    /**
-     * 서버에서 프리셋 목록을 가져와 상태(StateFlow)를 업데이트합니다.
-     */
-    fun fetchUserPresets() {
+    // 프리셋 목록 조회
+    fun fetchPresets() {
         viewModelScope.launch {
-            Log.d("GestureDEBUG", "🔄 서버 프리셋 갱신 요청")
-            // Repository에서 API를 통해 데이터를 직접 가져옵니다.
-            val presets = repository.getPresetsFromApi()
-            _serverPresets.value = presets
-        }
-    }
-
-    /**
-     * 새로운 제스처 프리셋을 서버에 저장합니다.
-     */
-    fun savePreset(
-        presetName: String,
-        actionTitle: String,
-        actionDescription: String,
-        gestureId: String,
-        onSuccess: () -> Unit
-    ) {
-        viewModelScope.launch {
-            val request = PresetSaveRequest(
-                name = presetName,
-                actionTitle = actionTitle,
-                actionDescription = actionDescription,
-                gestureId = gestureId
-            )
-
-            val isSuccess = repository.savePreset(request)
-            if (isSuccess) {
-                Log.d("GestureDEBUG", "✅ 서버 저장 성공")
-                fetchUserPresets() // 저장 후 목록을 즉시 갱신하여 UI를 동기화합니다.
-                onSuccess()
-            } else {
-                Log.e("GestureDEBUG", "❌ 서버 저장 실패")
+            _isLoading.value = true
+            try {
+                val response = repository.getMappingList()
+                if (response.isSuccessful && response.body()?.isSuccess == true) {
+                    _presetList.value = response.body()?.data ?: emptyList()
+                    Log.d("GestureHome", "목록 갱신 완료: ${_presetList.value.size}개")
+                } else {
+                    Log.e("GestureHome", "목록 로드 실패: ${response.code()}")
+                }
+            } catch (e: Exception) {
+                Log.e("GestureHome", "네트워크 에러", e)
+            } finally {
+                _isLoading.value = false
             }
         }
     }
 
-    /**
-     * 서버에 등록된 기능(Action) 목록을 조회합니다.
-     */
-    fun fetchActions() {
+    // 신규 생성
+    fun createNewPreset(title: String, onSuccess: () -> Unit) {
         viewModelScope.launch {
-            val response = authRepository.getActions()
-            if (response.isSuccessful) {
-                _actionList.value = response.body()?.result ?: emptyList()
+            _isLoading.value = true // 로딩 시작
+            try {
+                val response = repository.createPreset(title)
+                if (response.isSuccessful && response.body()?.isSuccess == true) {
+                    fetchPresets()
+                    onSuccess()
+                }
+            } catch (e: Exception) {
+                Log.e("GestureHome", "생성 실패", e)
+                _errorEvent.emit("생성 중 오류가 발생했습니다.")
+            } finally {
+                _isLoading.value = false
             }
         }
     }
 
-    /**
-     * 서버에 등록된 제스처(Gesture) 종류 목록을 조회합니다.
-     */
-    fun fetchGestures() {
+    // 대표 설정
+    fun setRepresentative(presetId: Int) {
         viewModelScope.launch {
-            val response = authRepository.getGestures()
-            if (response.isSuccessful) {
-                _gestureList.value = response.body()?.result ?: emptyList()
+            try {
+                val response = repository.setRepresentative(presetId)
+                if (response.isSuccessful && response.body()?.isSuccess == true) {
+                    fetchPresets() // 목록 갱신 (정렬 반영)
+                }
+            } catch (e: Exception) {
+                Log.e("GestureHome", "대표 설정 실패", e)
             }
         }
     }
 
-    /**
-     * 특정 프리셋을 대표 제스처로 설정합니다.
-     */
-    fun setRepresentative(id: String) {
+    // 삭제
+    fun deletePreset(mappingId: Int) {
         viewModelScope.launch {
-            val success = repository.setRepresentative(id)
-            if (success) {
-                Log.d("GestureDEBUG", "✅ 대표 설정 성공")
-                fetchUserPresets() // 상태 동기화
+            _isLoading.value = true
+            try {
+                val response = repository.deleteMapping(mappingId)
+
+                if (response.isSuccessful && response.body()?.isSuccess == true) {
+                    Log.d("GestureHomeVM", "✅ 삭제 성공")
+                    fetchPresets() // 목록 갱신
+                    _errorEvent.emit("삭제되었습니다.")
+                } else {
+                    val errorBody = parseErrorBody(response)
+                    val message = when (errorBody?.code) {
+                        "E409-002" -> "대표 매핑셋은 삭제할 수 없습니다."
+                        "E403-001" -> "삭제 권한이 없습니다."
+                        else -> errorBody?.message ?: "삭제에 실패했습니다."
+                    }
+                    _errorEvent.emit(message)
+                }
+            } catch (e: Exception) {
+                Log.e("GestureHomeVM", "네트워크 오류", e)
+                _errorEvent.emit("네트워크 오류가 발생했습니다.")
+            } finally {
+                _isLoading.value = false
             }
         }
     }
 
-    /**
-     * 특정 프리셋을 삭제합니다.
-     */
-    fun deletePreset(id: Long) {
+    // 이름 변경
+    fun updatePresetName(mappingId: Int, newTitle: String, onSuccess: () -> Unit) {
         viewModelScope.launch {
-            val success = repository.deletePreset(id)
-            if (success) {
-                Log.d("GestureDEBUG", "✅ 삭제 성공")
-                fetchUserPresets() // 삭제 후 목록 갱신
+            try {
+                val response = repository.updateMappingName(mappingId, newTitle)
+                if (response.isSuccessful && response.body()?.isSuccess == true) {
+                    fetchPresets()
+                    onSuccess()
+                }
+            } catch (e: Exception) {
+                Log.e("GestureHome", "이름 변경 실패", e)
             }
         }
+    }
+
+    private fun parseErrorBody(response: retrofit2.Response<*>): CommonResponse<*>? {
+        return try {
+            val errorJson = response.errorBody()?.string()
+            Gson().fromJson(errorJson, CommonResponse::class.java)
+        } catch (e: Exception) { null }
     }
 }

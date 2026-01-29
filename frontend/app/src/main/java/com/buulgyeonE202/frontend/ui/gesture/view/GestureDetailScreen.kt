@@ -2,28 +2,43 @@ package com.buulgyeonE202.frontend.ui.gesture.view
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
+
 import androidx.compose.runtime.*
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
 import androidx.hilt.navigation.compose.hiltViewModel
+
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+
 import androidx.navigation.NavController
-import com.buulgyeonE202.frontend.ui.component.ScrollableScreenTemplate
+
 import com.buulgyeonE202.frontend.ui.component.MainBottomBar
-import com.buulgyeonE202.frontend.ui.gesture.model.GestureAction
-import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureHomeViewModel
+import com.buulgyeonE202.frontend.ui.component.ScrollableScreenTemplate
+
+import com.buulgyeonE202.frontend.ui.gesture.component.GestureActionItemCard
+import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureViewModel
+
+import com.buulgyeonE202.frontend.ui.theme.*
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
@@ -31,49 +46,50 @@ import java.nio.charset.StandardCharsets
 @Composable
 fun GestureDetailScreen(
     navController: NavController,
-    presetName: String,
-    viewModel: GestureHomeViewModel = hiltViewModel()
+    mappingId: Int,
+    initialTitle: String,
+    onAddClick: () -> Unit,
+    viewModel: GestureViewModel = hiltViewModel()
 ) {
-    // 1. [핵심] ViewModel에서 serverPresets를 상태로 관찰합니다.
-    val serverPresets by viewModel.serverPresets.collectAsState()
-
-    // 2. 화면 진입 시 데이터 갱신
-    LaunchedEffect(Unit) {
-        viewModel.fetchUserPresets()
+    // 디코딩 처리
+    val decodedTitle = remember(initialTitle) {
+        java.net.URLDecoder.decode(initialTitle, "UTF-8")
     }
 
-    // 3. 로컬 상태 (UI 표시용 리스트)
-    val localActions = remember { mutableStateListOf<GestureAction>() }
+    // 1. 상태 구독
+    val detailItems by viewModel.mappingDetailItems.collectAsState()
+    val presetTitle by viewModel.presetTitle.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
 
-    // 4. 데이터 동기화 로직 (서버 데이터나 프리셋 이름이 바뀔 때 실행)
-    LaunchedEffect(serverPresets, presetName) {
-        val filtered = serverPresets
-            .filter { it.name == presetName }
-            .map { preset ->
-                GestureAction(
-                    // ✅ [해결] String?을 Long으로 변환하여 image_f44c2d.png 에러 해결
-                    id = preset.id?.toLongOrNull() ?: 0L,
+    // 2. 초기 데이터 요청
+    LaunchedEffect(mappingId) {
+        viewModel.fetchMappingDetail(mappingId)
+    }
 
-                    // ✅ [해결] 서버 데이터 필드에 맞춰 title과 description 매핑 (빈 카드 해결)
-                    title = preset.actionTitle ?: preset.name,
-                    description = preset.actionDescription ?: "설명이 없습니다.",
-
-                    assignedGestureId = preset.gestureId ?: "POINT"
-                )
+    // 3. 다시 돌아왔을 때 새로고침
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && !isLoading) {
+                viewModel.fetchMappingDetail(mappingId)
             }
-        localActions.clear()
-        localActions.addAll(filtered)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
-    // 5. 템플릿 적용
+    // 4. 카테고리 그룹화 연산
+    val groupedItems = remember(detailItems) {
+        detailItems.groupBy { it.category }
+    }
+
     ScrollableScreenTemplate(
-        title = presetName,
+        title = presetTitle.ifEmpty { "프리셋 상세" },
         onBackClick = { navController.popBackStack() },
         actions = {
-            IconButton(onClick = {
-                val encodedName = URLEncoder.encode(presetName, StandardCharsets.UTF_8.toString())
-                navController.navigate("gesture_action_selection/$encodedName")
-            }) {
+            IconButton(onClick = onAddClick) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = "Add", tint = Color.Black)
             }
         },
@@ -94,94 +110,58 @@ fun GestureDetailScreen(
             )
         }
     ) { paddingValues ->
-        // 컨텐츠 영역 레이아웃 유지... (생략)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .background(Color(0xFFF5F5F5))
         ) {
-            if (localActions.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (isLoading && detailItems.isEmpty()) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = Primary500
+                )
+            } else if (detailItems.isEmpty()) {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     Text("등록된 기능이 없습니다.", color = Color.Gray)
+                    Text("+ 버튼을 눌러 기능을 추가해보세요!", color = Color.LightGray, fontSize = 12.sp)
                 }
             } else {
-                val groupedActions = remember(localActions) {
-                    // 실제로는 데이터 모델에 category 필드를 추가하는 것이 가장 좋습니다.
-                    localActions.groupBy { "PPT" } // 임시로 PPT 그룹화
-                }
-
                 LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxSize()
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    groupedActions.forEach { (category, actions) ->
-                        // ✅ [추가] 카테고리 헤더 (PPT, OBS 등)
-                        item {
+                    groupedItems.forEach { (category, items) ->
+                        item(key = category) {
                             Text(
                                 text = category,
-                                fontSize = 22.sp,
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(vertical = 8.dp)
+                                modifier = Modifier.padding(top = 10.dp, bottom = 4.dp, start = 4.dp)
                             )
                         }
 
-                        items(actions, key = { it.id }) { item ->
-                            ActionItemCard(action = item, onClick = { /* ... */ })
+                        items(items, key = { it.id }) { item ->
+                            GestureActionItemCard(
+                                action = item,
+                                onClick = {
+                                    // 클릭 시 수정 화면(GestureAssignmentScreen)으로 이동
+                                    val encodedTitle = URLEncoder.encode(item.actionName, StandardCharsets.UTF_8.toString())
+                                    val encodedDesc = URLEncoder.encode(item.description, StandardCharsets.UTF_8.toString())
+
+                                    // ※ 주의: item.actionId가 필요합니다.
+                                    // (GestureDetailItem 모델에 actionId가 없다면 추가해주세요!)
+                                    navController.navigate("gesture_assignment/$mappingId/${item.actionId}/$encodedTitle/$encodedDesc")
+                                }
+                            )
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ActionItemCard(
-    action: GestureAction,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 96.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(30.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 25.dp, end = 15.dp)
-        ) {
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // [A] 기능 제목 (Text에 null이 들어가지 않도록 위에서 처리했습니다)
-            Text(
-                text = action.title,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black,
-                lineHeight = 22.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(7.dp))
-
-            // [B] 기능 설명
-            Text(
-                text = action.description,
-                fontSize = 12.sp,
-                color = Color(0xFF8E8E93),
-                lineHeight = 17.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(26.dp))
         }
     }
 }
