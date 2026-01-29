@@ -261,13 +261,15 @@ class MainActivity : ComponentActivity() {
                             GestureActionSelectionScreen(
                                 mappingId = mappingId,
                                 onBackClick = { navController.popBackStack() },
+
                                 onActionSelected = { actionItem ->
-                                    // 한글 깨짐 방지 인코딩
+                                    // 한글/특수문자 깨짐 방지 인코딩
                                     val encodedTitle = URLEncoder.encode(actionItem.title, StandardCharsets.UTF_8.toString())
                                     val encodedDesc = URLEncoder.encode(actionItem.description ?: "", StandardCharsets.UTF_8.toString())
 
-                                    // 다음 단계(할당)로: 매핑ID + 기능ID + 제목 + 설명 전달
-                                    navController.navigate("gesture_assignment/$mappingId/${actionItem.id}/$encodedTitle/$encodedDesc")
+                                    // 경로 맨 끝에 '/-1' 추가
+                                    // (새로 추가하는 것이므로 기존 제스처 ID가 없다는 뜻으로 -1을 보냄)
+                                    navController.navigate("gesture_assignment/$mappingId/${actionItem.id}/$encodedTitle/$encodedDesc/-1")
                                 }
                             )
                         }
@@ -275,14 +277,15 @@ class MainActivity : ComponentActivity() {
                         // ==========================================
                         // 5. 제스처 할당 화면 (GestureAssignmentScreen)
                         // ==========================================
-                        // 5. 제스처 할당 화면
                         composable(
-                            route = "gesture_assignment/{mappingId}/{actionId}/{actionTitle}/{actionDescription}",
+                            route = "gesture_assignment/{mappingId}/{actionId}/{actionTitle}/{actionDescription}/{currentGestureId}",
                             arguments = listOf(
                                 navArgument("mappingId") { type = NavType.IntType },
                                 navArgument("actionId") { type = NavType.IntType },
                                 navArgument("actionTitle") { type = NavType.StringType },
-                                navArgument("actionDescription") { type = NavType.StringType }
+                                navArgument("actionDescription") { type = NavType.StringType },
+                                // 2. 파라미터 정의 추가
+                                navArgument("currentGestureId") { type = NavType.IntType }
                             )
                         ) { backStackEntry ->
                             val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
@@ -290,11 +293,15 @@ class MainActivity : ComponentActivity() {
                             val title = backStackEntry.arguments?.getString("actionTitle") ?: ""
                             val desc = backStackEntry.arguments?.getString("actionDescription") ?: ""
 
+                            // 3. 넘어온 ID 꺼내기 (없으면 -1)
+                            val currentGestureId = backStackEntry.arguments?.getInt("currentGestureId") ?: -1
+
                             GestureAssignmentScreen(
                                 mappingId = mappingId,
                                 actionId = actionId,
                                 actionTitle = title,
                                 actionDescription = desc,
+                                currentGestureId = currentGestureId, // 4. 화면으로 전달 (이 파라미터가 빨간줄 뜨면 Screen 파일에 파라미터 추가 필요)
                                 onBackClick = { navController.popBackStack() },
                                 onSaveComplete = {
                                     navController.popBackStack("gesture_detail/{mappingId}/{presetTitle}", inclusive = false)

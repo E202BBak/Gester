@@ -30,6 +30,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+
 import androidx.navigation.NavController
 
 import com.buulgyeonE202.frontend.ui.component.MainBottomBar
@@ -60,6 +64,11 @@ fun GestureDetailScreen(
     val detailItems by viewModel.mappingDetailItems.collectAsState()
     val presetTitle by viewModel.presetTitle.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val isEditMode by viewModel.isEditMode.collectAsState()
+
+    BackHandler(enabled = isEditMode) {
+        viewModel.setEditMode(false)
+    }
 
     // 2. 초기 데이터 요청
     LaunchedEffect(mappingId) {
@@ -87,10 +96,19 @@ fun GestureDetailScreen(
 
     ScrollableScreenTemplate(
         title = presetTitle.ifEmpty { "프리셋 상세" },
-        onBackClick = { navController.popBackStack() },
+        onBackClick = {
+            if (isEditMode) {
+                viewModel.setEditMode(false) // 편집 모드 종료
+            } else {
+                navController.popBackStack()
+            }
+        },
         actions = {
-            IconButton(onClick = onAddClick) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "Add", tint = Color.Black)
+            // 편집 모드가 아닐 때만 추가 버튼 표시
+            if (!isEditMode) {
+                IconButton(onClick = onAddClick) {
+                    Icon(imageVector = Icons.Default.Add, contentDescription = "Add", tint = Color.Black)
+                }
             }
         },
         bottomBar = {
@@ -115,6 +133,12 @@ fun GestureDetailScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .background(Color(0xFFF5F5F5))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    if (isEditMode) viewModel.setEditMode(false)
+                }
         ) {
             if (isLoading && detailItems.isEmpty()) {
                 CircularProgressIndicator(
@@ -148,14 +172,24 @@ fun GestureDetailScreen(
                         items(items, key = { it.id }) { item ->
                             GestureActionItemCard(
                                 action = item,
+                                isEditMode = isEditMode, // 편집 모드 상태 전달
                                 onClick = {
-                                    // 클릭 시 수정 화면(GestureAssignmentScreen)으로 이동
-                                    val encodedTitle = URLEncoder.encode(item.actionName, StandardCharsets.UTF_8.toString())
-                                    val encodedDesc = URLEncoder.encode(item.description, StandardCharsets.UTF_8.toString())
-
-                                    // ※ 주의: item.actionId가 필요합니다.
-                                    // (GestureDetailItem 모델에 actionId가 없다면 추가해주세요!)
-                                    navController.navigate("gesture_assignment/$mappingId/${item.actionId}/$encodedTitle/$encodedDesc")
+                                    if (isEditMode) {
+                                        // 편집 모드일 때 클릭 동작
+                                    } else {
+                                        // 일반 모드: 수정 화면 이동
+                                        val encodedTitle = URLEncoder.encode(item.actionName, StandardCharsets.UTF_8.toString())
+                                        val encodedDesc = URLEncoder.encode(item.description, StandardCharsets.UTF_8.toString())
+                                        navController.navigate("gesture_assignment/$mappingId/${item.actionId}/$encodedTitle/$encodedDesc/${item.gestureId}")
+                                    }
+                                },
+                                onLongClick = {
+                                    // 롱클릭 시 편집 모드 진입
+                                    viewModel.setEditMode(true)
+                                },
+                                onDeleteClick = {
+                                    // 삭제 로직 호출
+                                    viewModel.deleteItem(mappingId, item.id)
                                 }
                             )
                         }

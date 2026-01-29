@@ -1,5 +1,6 @@
 package com.buulgyeonE202.frontend.data.repository
 
+import DeleteMappingItemResponse
 import com.buulgyeonE202.frontend.data.api.GestureService
 import com.buulgyeonE202.frontend.data.model.request.preset.AddPresetItemRequest
 import com.buulgyeonE202.frontend.data.model.request.preset.CreatePresetRequest
@@ -73,5 +74,8 @@ class GestureRepository @Inject constructor(
         return gestureService.applyRepresentative(presetId)
     }
 
-    // 필요 시 전체 조회 메서드도 추가 가능
+    // 매핑 아이템 삭제 함수
+    suspend fun deleteMappingItem(mappingId: Int, mappingItemId: Int): Response<DeleteMappingItemResponse> {
+        return gestureService.deleteMappingItem(mappingId, mappingItemId)
+    }
 }

@@ -1,12 +1,15 @@
+// GestureActionItemCard.kt
+
 package com.buulgyeonE202.frontend.ui.gesture.component
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi // ✅ 추가
+import androidx.compose.foundation.combinedClickable // ✅ 추가
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -18,23 +21,27 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureDetailItem
 
+@OptIn(ExperimentalFoundationApi::class) // ✅ combinedClickable 사용을 위해 필요
 @Composable
 fun GestureActionItemCard(
     action: GestureDetailItem,
-    onClick: () -> Unit
+    isEditMode: Boolean, // ✅ 편집 모드 여부 받기
+    onClick: () -> Unit,
+    onLongClick: () -> Unit, // ✅ 롱클릭 콜백 추가
+    onDeleteClick: () -> Unit
 ) {
-    // 클릭 상태를 감지하는 소스 (애니메이션 제거를 위해 필요)
     val interactionSource = remember { MutableInteractionSource() }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .height(80.dp)
-            // indication = null 로 설정하여 애니메이션 제거
-            .clickable(
+            // ✅ combinedClickable로 변경 (클릭 & 롱클릭 모두 처리)
+            .combinedClickable(
                 interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
+                indication = null, // 리플 효과 제거
+                onClick = onClick,
+                onLongClick = onLongClick
             ),
         shape = RoundedCornerShape(30.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -63,6 +70,21 @@ fun GestureActionItemCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+
+            // ✅ 편집 모드일 때만 삭제 버튼 표시
+            if (isEditMode) {
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(
+                    onClick = onDeleteClick,
+                    modifier = Modifier.size(24.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "삭제",
+                        tint = Color.LightGray // 또는 Color.Red
+                    )
+                }
             }
         }
     }
