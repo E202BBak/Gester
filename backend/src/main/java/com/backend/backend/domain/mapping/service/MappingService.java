@@ -6,7 +6,6 @@ import com.backend.backend.domain.mapping.dto.ApplyMappingSetResponse;
 import com.backend.backend.domain.mapping.dto.ApplyMappingResponse;
 import com.backend.backend.domain.mapping.dto.ChangeMappingSetNameRequest;
 import com.backend.backend.domain.mapping.dto.ChangeMappingSetNameResponse;
-import com.backend.backend.domain.mapping.dto.DeleteMappingItemRequest;
 import com.backend.backend.domain.mapping.dto.MappingCreateRequest;
 import com.backend.backend.domain.mapping.dto.MappingDetailItemResponse;
 import com.backend.backend.domain.mapping.dto.MappingDetailResponse;
@@ -282,19 +281,13 @@ public class MappingService {
 
     @Transactional
     public Long deleteMappingItem(Long mappingId, Long mappingItemId) {
-        // 매핑셋 존재 여부 확인
-        Mapping mapping = mappingMapper.findById(mappingId);
-        if (mapping == null) {
-            throw new CustomException(ErrorCode.MAPPING_NOT_FOUND);
-        }
-
         // 매핑 아이템 존재 여부 확인
         MappingItem mappingItem = mappingItemMapper.findById(mappingItemId);
         if (mappingItem == null) {
             throw new CustomException(ErrorCode.MAPPING_ITEM_NOT_FOUND);
         }
 
-        // 해당 매핑셋에 속한 아이템인지 확인
+        // 해당 매핑셋에 속한 아이템인지 확인 (매핑셋 존재 여부도 함께 검증)
         if (!mappingItem.getMapping().getId().equals(mappingId)) {
             throw new CustomException(ErrorCode.MAPPING_ITEM_NOT_BELONG);
         }
