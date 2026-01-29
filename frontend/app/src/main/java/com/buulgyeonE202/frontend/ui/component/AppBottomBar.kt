@@ -10,6 +10,8 @@ import androidx.compose.material.icons.filled.WavingHand
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.buulgyeonE202.frontend.ui.theme.Primary500
+import com.buulgyeonE202.frontend.ui.theme.TriadicRed
 
 // ==========================================
 // 1. 메인 하단바 (화면 이동용)
@@ -37,7 +39,7 @@ fun MainBottomBar(
             )
         )
 
-        // 🔥 1-2. Camera 탭 (Videos -> Camera 변경)
+        // 1-2. Camera 탭 (Videos -> Camera 변경)
         NavigationBarItem(
             selected = currentRoute == "camera", // 라우트 이름 변경
             onClick = { onNavigate("camera") },  // 클릭 시 "camera" 경로로 이동 요청
@@ -83,10 +85,10 @@ fun EditBottomBar(
             selected = false,
             onClick = onSelectClick,
             icon = { Icon(Icons.Default.Star, contentDescription = "Save") },
-            label = { Text("Save") },
+            label = { Text("Favorite") },
             colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = Color.Black,
-                unselectedTextColor = Color.Black
+                unselectedIconColor = Primary500,
+                unselectedTextColor = Primary500
             )
         )
         NavigationBarItem(
@@ -105,8 +107,8 @@ fun EditBottomBar(
             icon = { Icon(Icons.Default.Delete, contentDescription = "Delete") },
             label = { Text("Delete") },
             colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = Color.Black,
-                unselectedTextColor = Color.Black
+                unselectedIconColor = TriadicRed,
+                unselectedTextColor = TriadicRed
             )
         )
     }
