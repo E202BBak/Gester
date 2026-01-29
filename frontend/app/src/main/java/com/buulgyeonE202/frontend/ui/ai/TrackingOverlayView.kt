@@ -68,6 +68,32 @@ class TrackingOverlayView @JvmOverloads constructor(
         invalidate()
     }
 
+    private fun normalizedToView(nx: Float, ny: Float, viewW: Int, viewH: Int, imgW: Int, imgH: Int): Pair<Float, Float> {
+        if (imgW == 0 || imgH == 0) return Pair(nx * viewW, ny * viewH)
+
+        val imageAspect = imgW.toFloat() / imgH
+        val viewAspect = viewW.toFloat() / viewH
+
+        val scaledW: Float
+        val scaledH: Float
+        if (imageAspect > viewAspect) {
+            // 이미지가 더 넓음 → 높이 맞추고 좌우 crop
+            scaledH = viewH.toFloat()
+            scaledW = viewH * imageAspect
+        } else {
+            // 이미지가 더 좁음 → 너비 맞추고 상하 crop
+            scaledW = viewW.toFloat()
+            scaledH = viewW / imageAspect
+        }
+
+        val offsetX = (scaledW - viewW) / 2f
+        val offsetY = (scaledH - viewH) / 2f
+
+        val x = nx * scaledW - offsetX
+        val y = ny * scaledH - offsetY
+        return Pair(x, y)
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
@@ -81,17 +107,21 @@ class TrackingOverlayView @JvmOverloads constructor(
         canvas.drawLine(w2_3, 0f, w2_3, h.toFloat(), guidelinePaint)
 
         val state = trackingState ?: return
+        val imgW = state.imageWidth
+        val imgH = state.imageHeight
 
-        // 눈
-        state.eyePos?.let { (x, y) ->
-            val drawX = if (isFrontCamera) w - x else x
-            canvas.drawCircle(drawX.toFloat(), y.toFloat(), 16f, eyePaint)
+        // 눈 (정규화 좌표 → FILL_CENTER 보정 → View 좌표)
+        state.eyePos?.let { (nx, ny) ->
+            val mirroredX = if (isFrontCamera) 1f - nx else nx
+            val (drawX, drawY) = normalizedToView(mirroredX, ny, w, h, imgW, imgH)
+            canvas.drawCircle(drawX, drawY, 16f, eyePaint)
         }
 
-        // 어깨
-        state.shoulderPos?.let { (x, y) ->
-            val drawX = if (isFrontCamera) w - x else x
-            canvas.drawCircle(drawX.toFloat(), y.toFloat(), 16f, shoulderPaint)
+        // 어깨 (정규화 좌표 → FILL_CENTER 보정 → View 좌표)
+        state.shoulderPos?.let { (nx, ny) ->
+            val mirroredX = if (isFrontCamera) 1f - nx else nx
+            val (drawX, drawY) = normalizedToView(mirroredX, ny, w, h, imgW, imgH)
+            canvas.drawCircle(drawX, drawY, 16f, shoulderPaint)
         }
 
         // 상체

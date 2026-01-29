@@ -41,6 +41,15 @@ class HumanTrackingManager @Inject constructor(
         connectToRaspberryPi()
     }
 
+    fun connectBluetooth() {
+        viewModelScope.launch {
+            if (!bluetoothManager.isConnected) {
+                val success = bluetoothManager.connectToPi()
+                Log.d(TAG, if (success) "라즈베리파이 연결 성공" else "라즈베리파이 연결 실패")
+            }
+        }
+    }
+
     private fun connectToRaspberryPi() {
         viewModelScope.launch {
             Log.d(TAG, "라즈베리파이 블루투스 자동 연결 시도 중...")
@@ -80,10 +89,12 @@ class HumanTrackingManager @Inject constructor(
         val direction: String = "CENTER",
         val eyePos: Pair<Float, Float>? = null,
         val shoulderPos: Pair<Float, Float>? = null,
-//        val torsoPos: Pair<Int, Int>? = null,
+//        val torsoPos: Pair<Float, Float>? = null,
         val eyeSpeed: Int = 0,
         val shoulderSpeed: Int = 0,
 //        val torsoSpeed: Int = 0
+        val imageWidth: Int = 0,
+        val imageHeight: Int = 0
     )
 
     private val _trackingState = MutableStateFlow(TrackingState())
@@ -135,8 +146,10 @@ class HumanTrackingManager @Inject constructor(
             shoulderPos = currentPixels["s"],
 //            torsoPos = currentPixels["t"]?.let { Pair(it.first.toInt(), it.second.toInt()) },
             eyeSpeed = speeds["e"]?.toInt() ?: 0,
-            shoulderSpeed = speeds["s"]?.toInt() ?: 0
+            shoulderSpeed = speeds["s"]?.toInt() ?: 0,
 //            torsoSpeed = speeds["t"]?.toInt() ?: 0
+            imageWidth = width,
+            imageHeight = height
         )
 
         // [10Hz] 전송 시 필요
