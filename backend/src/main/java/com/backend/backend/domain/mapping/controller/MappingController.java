@@ -19,7 +19,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/v1/mappings")
@@ -64,6 +68,21 @@ public class MappingController {
         List<GestureResponse> notUseGesture = gestureService.findNotUseGesture(mappingId.intValue());
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(notUseGesture);
+    }
+
+    @DeleteMapping("/v1/mappings/{mappingId}")
+    public ResponseEntity<Map<String, Object>> deleteMapping(@PathVariable Long mappingId , HttpServletRequest request) {
+
+        Long detail = mappingService.deleteMapping(request,mappingId);
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("code", "S200-004");
+        response.put("message", "매핑셋이 성공적으로 삭제되었습니다.");
+        response.put("status", 200);
+        response.put("data", Map.of("mappingId", mappingId));
+        response.put("timestamp", OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME));
+
+        return ResponseEntity.ok(response);
     }
 
 
