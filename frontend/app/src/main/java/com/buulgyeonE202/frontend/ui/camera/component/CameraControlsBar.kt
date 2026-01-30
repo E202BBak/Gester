@@ -89,7 +89,7 @@ fun CameraControlsBar(
                 uiRotation = uiRotation,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 30.dp)
+                    .padding(end = 38.dp)
             )
         }
     }
