@@ -54,7 +54,10 @@ fun CameraPage(
     var latestGestureResult by remember { mutableStateOf<GestureRecognizerResult?>(null) }
     var gestureImgW by remember { mutableIntStateOf(0) }
     var gestureImgH by remember { mutableIntStateOf(0) }
+    var gestureRotatedImgW by remember { mutableIntStateOf(0) }
+    var gestureRotatedImgH by remember { mutableIntStateOf(0) }
     var Imgrotation by remember { mutableIntStateOf(0) } // [백수연] 각도
+    var gestureAppliedRotation by remember { mutableIntStateOf(0) } // 결과에 적용된 회전값
     val trackingState by humanTrackingManager.trackingState.collectAsState()
 
     // 룰러 UI 상태
@@ -75,12 +78,16 @@ fun CameraPage(
     val isRecordingState = rememberUpdatedState(state.isRecording)
 
     // [1] AI 헬퍼들 초기화
+    // 제스처 인식에 사용된 회전값을 캡처 (비동기 결과와 매칭용)
+    var lastSentRotation by remember { mutableIntStateOf(0) }
+
     val gestureRecognizerHelper = remember {
         GestureRecognizerHelper(context) { result, _, _ ->
             // 🚨 안전장치: 여기서 에러가 나면 AI 파이프라인이 멈추므로 try-catch 필수
             try {
                 aiViewModel.onGestureDetected(result)
                 latestGestureResult = result
+                gestureAppliedRotation = lastSentRotation
             } catch (e: Exception) {
                 Log.e("CameraPage", "ViewModel 전달 중 에러: ${e.message}")
             }
@@ -137,10 +144,11 @@ fun CameraPage(
 
                     try {
                         // 1. ImageProxy -> Bitmap 변환 (메모리 카피)
-                        val rotation = imageProxy.imageInfo.rotationDegrees
+                        val sensorRotation = imageProxy.imageInfo.rotationDegrees
                         val bitmap = imageProxy.toBitmap()
+                        Log.d("CameraPage", "sensorRotation=$sensorRotation, Imgrotation=$Imgrotation")
 
-                        val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
+                        val matrix = Matrix().apply { postRotate(sensorRotation.toFloat()) }
                         bitmapToProcess = Bitmap.createBitmap(
                             bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true
                         )
@@ -159,7 +167,18 @@ fun CameraPage(
                     // 4. 변환된 비트맵이 있다면 AI에게 전달 (카메라 닫은 후 실행)
                     bitmapToProcess?.let { bmp ->
                         try {
-                            gestureRecognizerHelper.recognizeBitmap(bmp)
+                            // 제스처 인식용: 폰 기울기 추가 보정된 복사본
+                            val gestureBmp = if (Imgrotation != 0) {
+                                val extraMatrix = Matrix().apply { postRotate(-Imgrotation.toFloat()) }
+                                Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, extraMatrix, true)
+                            } else {
+                                bmp
+                            }
+                            gestureRotatedImgW = gestureBmp.width
+                            gestureRotatedImgH = gestureBmp.height
+                            lastSentRotation = Imgrotation
+                            gestureRecognizerHelper.recognizeBitmap(gestureBmp)
+                            // pose 인식용: 기존 비트맵 (HumanTrackingManager가 자체 좌표 보정)
                             poseLandmarkerHelper.recognizeBitmap(bmp)
                         } catch (e: Exception) {
                             Log.e("CameraPage", "AI 분석 요청 실패: ${e.message}")
@@ -238,7 +257,7 @@ fun CameraPage(
                     update = { view ->
                         latestGestureResult?.let {
                             val isFront = state.lensFacing == LensFacing.FRONT
-                            view.setResults(it, isFront, gestureImgW, gestureImgH)
+                            view.setResults(it, isFront, gestureImgW, gestureImgH, gestureAppliedRotation, gestureRotatedImgW, gestureRotatedImgH)
                         }
                     }
                 )
