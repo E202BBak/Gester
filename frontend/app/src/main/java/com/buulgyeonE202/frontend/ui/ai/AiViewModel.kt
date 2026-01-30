@@ -37,16 +37,14 @@ class AiViewModel @Inject constructor(
     private val _lastActionId = MutableLiveData<String>()
     val lastActionId: LiveData<String> get() = _lastActionId
 
+    // ★ 2초 딜레이용
+    private var lastSentTime = 0L
+    private val sendDelayMs = 1200L  // 2초
+
     // 제스처 → HID 키코드 매핑 (PPT 단축키 등)
     private val gestureToKeyCode = mapOf(
-        "ID_THUMB_UP" to 0x1E.toByte(),
-        "ID_VICTORY" to 0x1F.toByte(),
-        "ID_CHOPSTICKS_HORIZONTAL" to 0x20.toByte(),
-        "ID_CHOPSTICKS_VERTICAL" to 0x21.toByte(),
-        "ID_DIAL_TURN" to 0x22.toByte(),
-        // 확장: 새로운 제스처 매핑 추가
-        // "ID_POINTING_UP" to 0x23.toByte(),
-        // "ID_OPEN_PALM" to 0x24.toByte(),
+        "ID_VICTORY" to 0x4F.toByte(),          // → 다음 페이지 (Right Arrow)
+        "ID_VICTORY_90" to 0x50.toByte(),        // ← 이전 페이지 (Left Arrow)
     )
 
     /**
@@ -87,7 +85,15 @@ class AiViewModel @Inject constructor(
             return
         }
 
+        // ★ 2초 딜레이 체크
+        val currentTime = System.currentTimeMillis()
+        if (currentTime - lastSentTime < sendDelayMs) {
+            return  // 아직 2초 안 지남
+        }
+
+        lastSentTime = currentTime
         hidControlManager.sendKey(keyCode)
+        Log.d(TAG, "키 전송: $actionId")
     }
 
     /**
