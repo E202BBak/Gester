@@ -10,8 +10,7 @@ import androidx.compose.material.icons.filled.WavingHand
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.buulgyeonE202.frontend.ui.theme.Primary500
-import com.buulgyeonE202.frontend.ui.theme.TriadicRed
+import androidx.compose.ui.draw.rotate
 
 // ==========================================
 // 1. 메인 하단바 (화면 이동용)
@@ -19,7 +18,8 @@ import com.buulgyeonE202.frontend.ui.theme.TriadicRed
 @Composable
 fun MainBottomBar(
     currentRoute: String,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    uiRotation: Float = 0f
 ) {
     NavigationBar(
         containerColor = Color(0xFFF5F5F5)
@@ -71,7 +71,6 @@ fun MainBottomBar(
     }
 }
 
-// ... EditBottomBar는 기존 코드 유지 ...
 @Composable
 fun EditBottomBar(
     onSelectClick: () -> Unit,
@@ -85,10 +84,10 @@ fun EditBottomBar(
             selected = false,
             onClick = onSelectClick,
             icon = { Icon(Icons.Default.Star, contentDescription = "Save") },
-            label = { Text("Favorite") },
+            label = { Text("Save") },
             colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = Primary500,
-                unselectedTextColor = Primary500
+                unselectedIconColor = Color.Black,
+                unselectedTextColor = Color.Black
             )
         )
         NavigationBarItem(
@@ -107,8 +106,8 @@ fun EditBottomBar(
             icon = { Icon(Icons.Default.Delete, contentDescription = "Delete") },
             label = { Text("Delete") },
             colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = TriadicRed,
-                unselectedTextColor = TriadicRed
+                unselectedIconColor = Color.Black,
+                unselectedTextColor = Color.Black
             )
         )
     }

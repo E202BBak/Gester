@@ -3,10 +3,12 @@
 package com.buulgyeonE202.frontend.ui
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +25,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.navigation.navArgument
 
@@ -92,7 +95,34 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             FrontendTheme {
+                // =================================================================
+                // 앱 실행 시 카메라/오디오 권한 즉시 요청 로직
+                // =================================================================
+                val context = LocalContext.current
+                val permissions = arrayOf(
+                    Manifest.permission.CAMERA,
+                    Manifest.permission.RECORD_AUDIO
+                )
 
+                val launcher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestMultiplePermissions()
+                ) { result ->
+                    // 권한 결과 처리
+                    val allGranted = result.values.all { it }
+                    if (!allGranted) {
+                        // 권한 거부 시 처리 로직 (필요시 추가)
+                    }
+                }
+
+                LaunchedEffect(Unit) {
+                    val hasPermissions = permissions.all {
+                        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+                    }
+                    if (!hasPermissions) {
+                        launcher.launch(permissions)
+                    }
+                }
+                // =================================================================
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

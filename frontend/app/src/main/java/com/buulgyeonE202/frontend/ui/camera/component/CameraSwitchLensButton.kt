@@ -11,12 +11,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun CameraSwitchLensButton(
     onClick: () -> Unit,
+    uiRotation: Float,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -29,7 +31,8 @@ fun CameraSwitchLensButton(
         Icon(
             imageVector = Icons.Outlined.Cameraswitch,
             contentDescription = "Switch camera",
-            tint = Color.White
+            tint = Color.White,
+            modifier = Modifier.rotate(uiRotation)
         )
     }
 }
