@@ -38,12 +38,12 @@ fun rememberCameraRecorderController(): CameraRecorderController =
 @Composable
 fun CameraPreview(
     modifier: Modifier = Modifier,
-    // 🚨 [수정 1] Int 대신 Enum을 직접 받음
+    // Int 대신 Enum을 직접 받음
     lensFacing: LensFacing,
     zoomRatio: Float,
     recorderController: CameraRecorderController,
 
-    // 🚨 [수정 2] 콜백도 Enum을 돌려줌 (Int -> Enum 변환 과정 삭제)
+    // 콜백도 Enum을 돌려줌 (Int -> Enum 변환 과정 삭제)
     onZoomBoundsReady: (lens: LensFacing, min: Float, max: Float, current: Float) -> Unit,
 
     onAppliedZoomChanged: (current: Float) -> Unit,
@@ -64,7 +64,7 @@ fun CameraPreview(
     var videoCapture: VideoCapture<Recorder>? by remember { mutableStateOf(null) }
     var recording: Recording? by remember { mutableStateOf(null) }
 
-    // 🚨 Enum 자체가 Key가 됨
+    // Enum 자체가 Key가 됨
     DisposableEffect(lensFacing) {
         val providerFuture = ProcessCameraProvider.getInstance(context)
         val executor = ContextCompat.getMainExecutor(context)

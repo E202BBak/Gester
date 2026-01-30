@@ -1,5 +1,6 @@
 package com.buulgyeonE202.frontend.ui.camera.view
 
+import LockScreenOrientation
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +22,8 @@ import com.buulgyeonE202.frontend.ui.camera.component.rememberCameraRecorderCont
 import com.buulgyeonE202.frontend.ui.camera.viewmodel.CameraIntent
 import com.buulgyeonE202.frontend.ui.camera.viewmodel.CameraViewModel
 import kotlinx.coroutines.delay
+import android.content.pm.ActivityInfo
+import rememberDeviceRotation
 
 @Composable
 fun CameraPage(
@@ -28,6 +31,9 @@ fun CameraPage(
     modifier: Modifier = Modifier,
     cameraViewModel: CameraViewModel = viewModel()
 ) {
+    val uiRotation = rememberDeviceRotation()
+    LockScreenOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+
     val context = LocalContext.current
     val state by cameraViewModel.state.collectAsState()
     val recorderController = rememberCameraRecorderController()
@@ -83,7 +89,8 @@ fun CameraPage(
                             restoreState = true
                         }
                     }
-                }
+                },
+                uiRotation = uiRotation // 여기서 각도를 넘겨줌
             )
         }
     ) { innerPadding ->
@@ -92,7 +99,7 @@ fun CameraPage(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                // 🚨 [수정] 핀치 줌 발생 시 -> triggerRuler() 호출하여 룰러 켜기
+                // 핀치 줌 발생 시 -> triggerRuler() 호출하여 룰러 켜기
                 .pointerInput(Unit) {
                     detectTransformGestures { _, _, zoom, _ ->
                         cameraViewModel.onIntent(CameraIntent.OnZoomPinch(zoom))
@@ -131,8 +138,10 @@ fun CameraPage(
                 selectedZoom = state.targetZoom,
                 minZoom = state.minZoom,
                 maxZoom = state.maxZoom,
+                // UI 회전 감지
+                uiRotation = uiRotation,
 
-                // 🚨 [연결] 상태 및 콜백 전달
+                // 상태 및 콜백 전달
                 showRuler = showRuler,
                 onRulerInteraction = { triggerRuler() }, // 룰러 만지면 시간 연장
                 onRequestShowRuler = { triggerRuler() }, // 꾹 누르면 룰러 켜기
@@ -152,7 +161,7 @@ fun CameraPage(
                         cameraViewModel.onIntent(CameraIntent.OnStartRecording)
                     }
                 },
-                modifier = Modifier.padding(bottom = 16.dp)
+                modifier = Modifier.padding(bottom = 16.dp),
             )
         }
     }

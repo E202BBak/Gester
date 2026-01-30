@@ -9,8 +9,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -39,8 +39,7 @@ fun CameraRulerSlider(
     val textMeasurer = rememberTextMeasurer()
     val context = LocalContext.current
 
-    // 🚨 [핵심 수정 1] 최신 줌 값을 항상 바라보는 상태 변수 생성
-    // 이게 없으면 포인터 입력(pointerInput) 블록 안에서 옛날 줌 값을 계속 참조하게 됨
+    // 최신 줌 값을 항상 바라보는 상태 변수
     val currentZoomState by rememberUpdatedState(currentZoom)
 
     val vibrator = remember(context) {
@@ -57,14 +56,14 @@ fun CameraRulerSlider(
 
     var dragStartZoom by remember { mutableFloatStateOf(currentZoom) }
     var totalDragDistance by remember { mutableFloatStateOf(0f) }
-
     var lastIntZoom by remember { mutableIntStateOf(currentZoom.toInt()) }
 
-    // 스타일
-    val majorTickHeight = 16.dp
-    val middleTickHeight = 12.dp
-    val minorTickHeight = 8.dp
-    val majorStrokeWidth = 1.5.dp
+    // 눈금 스타일
+    val majorTickHeight = 25.dp   // 긴 눈금 (노란색, 굵은 흰색)
+    val middleTickHeight = 25.dp  // 중간 눈금
+    val minorTickHeight = 15.dp   // 작은 눈금
+
+    val majorStrokeWidth = 2.dp
     val minorStrokeWidth = 1.dp
 
     val currentZoomTextStyle = TextStyle(
@@ -77,13 +76,13 @@ fun CameraRulerSlider(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(60.dp)
+            // 높이는 부모(CameraControlsBar)에서 정해주므로 fillMaxSize 권장
+            .fillMaxSize()
             .background(Color.Transparent)
-            .pointerInput(Unit) { // Unit 키: 한 번만 생성됨 -> 내부 변수 갱신 안 됨 -> State 사용 필수
+            .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = {
                         onInteraction()
-                        // 🚨 [핵심 수정 2] 드래그 시작 시, '가장 최신 줌 값(State)'을 가져옴
                         dragStartZoom = currentZoomState
                         totalDragDistance = 0f
                     },
@@ -95,9 +94,9 @@ fun CameraRulerSlider(
 
                     totalDragDistance += dragAmount
                     val zoomChange = -(totalDragDistance / pixelsPerUnit)
-
                     val newZoom = (dragStartZoom + zoomChange).coerceIn(minZoom, maxZoom)
 
+                    // 햅틱 피드백 (정수 단위 변경 시)
                     if (newZoom.toInt() != lastIntZoom) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
@@ -112,10 +111,11 @@ fun CameraRulerSlider(
                 }
             }
     ) {
-        Canvas(modifier = Modifier.fillMaxWidth().height(60.dp)) {
-            val centerX = size.width / 2
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val centerX = size.width / 2f
 
-            // 그리기 영역은 리컴포지션이 잘 되므로 currentZoom 그대로 사용해도 됨
+            val bottomY = size.height
+
             val visibleRange = (size.width / 2) / pixelsPerUnit
             val startVal = (currentZoom - visibleRange - 1).toInt()
             val endVal = (currentZoom + visibleRange + 1).toInt()
@@ -136,48 +136,58 @@ fun CameraRulerSlider(
                     val distanceFromCenter = abs(drawX - centerX)
                     val alpha = (1f - (distanceFromCenter / (size.width / 2))).coerceIn(0f, 1f)
 
+                    // -----------------------------------------------------------
+                    // [그리기 로직] 바닥(bottomY) 기준으로 위로 뻗어나감
+                    // -----------------------------------------------------------
                     if (isMajor) {
                         drawLine(
                             color = Color.White.copy(alpha = alpha),
-                            start = Offset(drawX, size.height - majorTickHeight.toPx()),
-                            end = Offset(drawX, size.height),
+                            // 바닥에서 눈금 높이만큼 뺀 곳에서 시작 (위->아래)
+                            start = Offset(drawX, bottomY - majorTickHeight.toPx()),
+                            // 바닥까지 그림
+                            end = Offset(drawX, bottomY),
                             strokeWidth = majorStrokeWidth.toPx()
                         )
                     } else if (isMiddle) {
                         drawLine(
                             color = Color.White.copy(alpha = alpha * 0.8f),
-                            start = Offset(drawX, size.height - middleTickHeight.toPx()),
-                            end = Offset(drawX, size.height),
+                            start = Offset(drawX, bottomY - middleTickHeight.toPx()),
+                            end = Offset(drawX, bottomY),
                             strokeWidth = minorStrokeWidth.toPx()
                         )
                     } else {
                         drawLine(
                             color = Color.Gray.copy(alpha = alpha * 0.6f),
-                            start = Offset(drawX, size.height - minorTickHeight.toPx()),
-                            end = Offset(drawX, size.height),
+                            start = Offset(drawX, bottomY - minorTickHeight.toPx()),
+                            end = Offset(drawX, bottomY),
                             strokeWidth = minorStrokeWidth.toPx()
                         )
                     }
                 }
             }
 
+// 중앙 기준선 (노란색)
             drawLine(
                 color = Color.Yellow,
-                start = Offset(centerX, size.height - 20.dp.toPx()),
-                end = Offset(centerX, size.height),
+                // 노란선은 조금 더 길게 위로 솟아오르게
+                start = Offset(centerX, bottomY - majorTickHeight.toPx() - 10.dp.toPx()),
+                end = Offset(centerX, bottomY),
                 strokeWidth = 2.dp.toPx()
             )
 
+            // 현재 배율 텍스트
             val currentZoomText = String.format("%.1fx", currentZoom)
             val currentTextLayout = textMeasurer.measure(
                 text = currentZoomText,
                 style = currentZoomTextStyle
             )
+
+            // 텍스트 위치: 노란선 끝보다 조금 더 위에 그림
             drawText(
                 currentTextLayout,
                 topLeft = Offset(
                     centerX - (currentTextLayout.size.width / 2),
-                    size.height - 24.dp.toPx() - currentTextLayout.size.height
+                    bottomY - majorTickHeight.toPx() - 10.dp.toPx() - currentTextLayout.size.height - 4.dp.toPx()
                 )
             )
         }

@@ -21,9 +21,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.rotate
 import kotlin.math.abs
 import kotlin.math.roundToInt
-
 @Composable
 fun CameraZoomPresets(
     selectedZoom: Float,
@@ -36,7 +36,7 @@ fun CameraZoomPresets(
 ) {
     val steps = remember(minZoom, maxZoom) { buildZoomSteps(minZoom, maxZoom) }
 
-    // 🚨 [매우 중요] 현재 배율 상태를 기억해둠 (꾹 눌렀을 때 여기서부터 시작하기 위함)
+    // 현재 배율 상태를 기억해둠 (꾹 눌렀을 때 여기서부터 시작하기 위함)
     val currentZoomState by rememberUpdatedState(selectedZoom)
 
     val context = LocalContext.current
@@ -87,15 +87,20 @@ fun CameraZoomPresets(
                             var lastIntZoom = dragStartZoom.toInt()
 
                             try {
-                                // 500ms 안에 손을 떼면 클릭(Tap)으로 처리
-                                withTimeout(500) {
+                                // 100ms 안에 손을 떼면 클릭(Tap)으로 처리
+                                withTimeout(100) {
                                     waitForUpOrCancellation()
                                     // 탭 성공 -> 해당 버튼 값으로 이동
                                     onSelect(step)
                                 }
                             } catch (e: androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException) {
-                                // ⏰ 롱클릭 발생! -> 드래그 모드 진입
-
+                                // 롱터치가 인식되어 룰러가 뜨는 순간 진동 발생
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK))
+                                } else {
+                                    @Suppress("DEPRECATION")
+                                    vibrator.vibrate(30) // 룰러 시작은 조금 더 강하게 30ms
+                                }
                                 // 1. 룰러 켜기 (현재 줌 값 유지)
                                 onLongPressDrag(dragStartZoom)
 
