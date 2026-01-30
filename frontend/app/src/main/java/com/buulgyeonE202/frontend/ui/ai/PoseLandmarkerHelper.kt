@@ -47,11 +47,16 @@ class PoseLandmarkerHelper(
 
     // [이 함수가 없어서 에러가 났던 것입니다. 추가해주세요!]
     // 비동기 인식 돌리는 코드
+    private var lastTimestamp = 0L
+
     fun recognizeBitmap(bitmap: Bitmap) {
         try {
             val frameTime = SystemClock.uptimeMillis()
+            // 단조 증가 보장: 이전 timestamp와 같거나 작으면 +1
+            val safeTime = if (frameTime <= lastTimestamp) lastTimestamp + 1 else frameTime
+            lastTimestamp = safeTime
             val mpImage = BitmapImageBuilder(bitmap).build()
-            poseLandmarker?.detectAsync(mpImage, frameTime)
+            poseLandmarker?.detectAsync(mpImage, safeTime)
         } catch (e: Exception) {
             Log.e("PoseHelper", "인식 오류: ${e.message}")
         }
