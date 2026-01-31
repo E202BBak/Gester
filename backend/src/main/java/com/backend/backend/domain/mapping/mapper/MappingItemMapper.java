@@ -10,6 +10,8 @@ import java.util.List;
 @Mapper
 public interface MappingItemMapper {
 
+    MappingItem findById(@Param("id") Long id);
+
     List<MappingItem> findByMappingId(@Param("mappingId") Long mappingId);
 
     List<MappingDetailItemResponse> findDetailByMappingId(@Param("mappingId") Long mappingId);

@@ -20,6 +20,21 @@
         );
     </select>
 
+    <select id="findAllWithGesture" resultType="com.backend.backend.domain.mapping.dto.ActionResponse">
+        SELECT
+            a.action_id AS actionId,
+            a.action_name AS name,
+            a.category AS category,
+            a.action_description AS description,
+            CASE WHEN mi.mapping_item_id IS NOT NULL THEN true ELSE false END AS isUsed,
+            g.gesture_id AS gestureId,
+            g.gesture_name AS gestureName
+        FROM actions a
+        LEFT JOIN mapping_items mi ON a.action_id = mi.action_id AND mi.mapping_id = #{mappingId}
+        LEFT JOIN gestures g ON mi.gesture_id = g.gesture_id
+        ORDER BY a.action_id
+    </select>
+
     <select id="existsById" resultType="boolean">
         SELECT EXISTS(SELECT 1 FROM actions WHERE action_id = #{actionId})
     </select>

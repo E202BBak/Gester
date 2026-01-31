@@ -10,5 +10,7 @@ public interface ActionMapper {
 
     List<ActionResponse> findNotUseMapping(@Param("mappingId") int mappingId);
 
+    List<ActionResponse> findAllWithGesture(@Param("mappingId") int mappingId);
+
     boolean existsById(@Param("actionId") Long actionId);
 }

@@ -27,4 +27,16 @@ public class ActionService {
 
         return actionList;
     }
+
+    public List<ActionResponse> findAllActionsWithGesture(int mappingId){
+        validator.validatePositiveId(mappingId);
+
+        List<ActionResponse> actionList = actionMapper.findAllWithGesture(mappingId);
+
+        if (actionList == null || actionList.isEmpty()) {
+            throw new CustomException(ErrorCode.ACTION_NOT_FOUND);
+        }
+
+        return actionList;
+    }
 }
