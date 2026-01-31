@@ -191,7 +191,9 @@ class MainActivity : ComponentActivity() {
                             // 검증 완료되면 재설정 페이지로 이동
                             LaunchedEffect(uiState.step) {
                                 if (uiState.step == AuthStep.PASSWORD) {
-                                    navController.navigate("find_password_reset")
+                                    navController.navigate("find_password_reset") {
+                                        popUpTo("find_password_code") { inclusive = true }
+                                    }
                                 }
                             }
                         }
@@ -276,7 +278,9 @@ class MainActivity : ComponentActivity() {
 
                             LaunchedEffect(uiState.step) {
                                 if (uiState.step == AuthStep.PASSWORD) {
-                                    navController.navigate("password_change_input")
+                                    navController.navigate("password_change_input") {
+                                        popUpTo("password_verify") { inclusive = true }
+                                    }
                                 }
                             }
                         }

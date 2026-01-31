@@ -34,6 +34,8 @@ fun AuthCodePage(
 
     // 화면 진입 시 자동 포커스 및 키보드 올리기
     LaunchedEffect(Unit) {
+        // 화면에 들어오자마자 입력값을 빈 문자열로 리셋
+        onCodeChange("")
         // 컴포지션이 완료된 후 약간의 딜레이를 주어야 안정적으로 포커스가 잡힘
         delay(100)
         focusRequester.requestFocus()
