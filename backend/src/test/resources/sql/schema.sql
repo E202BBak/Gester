@@ -20,8 +20,9 @@ CREATE TABLE IF NOT EXISTS gestures (
 -- actions 테이블
 CREATE TABLE IF NOT EXISTS actions (
     action_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    description TEXT,
+    action_name VARCHAR(100) NOT NULL,
+    action_category VARCHAR(100),
+    action_description TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
