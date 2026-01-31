@@ -5,43 +5,30 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
-
 import androidx.compose.runtime.*
-
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
 import androidx.hilt.navigation.compose.hiltViewModel
-
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-
 import androidx.navigation.NavController
-
 import com.buulgyeonE202.frontend.ui.component.MainBottomBar
 import com.buulgyeonE202.frontend.ui.component.ScrollableScreenTemplate
-
 import com.buulgyeonE202.frontend.ui.gesture.component.GestureActionItemCard
 import com.buulgyeonE202.frontend.ui.gesture.viewmodel.GestureViewModel
-
 import com.buulgyeonE202.frontend.ui.theme.*
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -51,18 +38,18 @@ import java.nio.charset.StandardCharsets
 fun GestureDetailScreen(
     navController: NavController,
     mappingId: Int,
-    initialTitle: String,
+    initialTitle: String, // MainActivity에서 받아온 이름
     onAddClick: () -> Unit,
     viewModel: GestureViewModel = hiltViewModel()
 ) {
-    // 디코딩 처리
+    // 1. 받아온 이름 디코딩 (즉시 사용 가능)
     val decodedTitle = remember(initialTitle) {
         java.net.URLDecoder.decode(initialTitle, "UTF-8")
     }
 
-    // 1. 상태 구독
+    // 상태 구독
     val detailItems by viewModel.mappingDetailItems.collectAsState()
-    val presetTitle by viewModel.presetTitle.collectAsState()
+    val presetTitle by viewModel.presetTitle.collectAsState() // 서버에서 불러온 이름 (로딩 필요)
     val isLoading by viewModel.isLoading.collectAsState()
     val isEditMode by viewModel.isEditMode.collectAsState()
 
@@ -70,12 +57,10 @@ fun GestureDetailScreen(
         viewModel.setEditMode(false)
     }
 
-    // 2. 초기 데이터 요청
     LaunchedEffect(mappingId) {
         viewModel.fetchMappingDetail(mappingId)
     }
 
-    // 3. 다시 돌아왔을 때 새로고침
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -89,22 +74,21 @@ fun GestureDetailScreen(
         }
     }
 
-    // 4. 카테고리 그룹화 연산
     val groupedItems = remember(detailItems) {
         detailItems.groupBy { it.category }
     }
 
     ScrollableScreenTemplate(
-        title = presetTitle.ifEmpty { "프리셋 상세" },
+        // 서버 데이터가 아직 없으면(로딩중이면) 넘겨받은 decodedTitle을 먼저 보여줌
+        title = presetTitle.ifEmpty { decodedTitle },
         onBackClick = {
             if (isEditMode) {
-                viewModel.setEditMode(false) // 편집 모드 종료
+                viewModel.setEditMode(false)
             } else {
                 navController.popBackStack()
             }
         },
         actions = {
-            // 편집 모드가 아닐 때만 추가 버튼 표시
             if (!isEditMode) {
                 IconButton(onClick = onAddClick) {
                     Icon(imageVector = Icons.Default.Add, contentDescription = "Add", tint = Color.Black)
@@ -172,23 +156,20 @@ fun GestureDetailScreen(
                         items(items, key = { it.id }) { item ->
                             GestureActionItemCard(
                                 action = item,
-                                isEditMode = isEditMode, // 편집 모드 상태 전달
+                                isEditMode = isEditMode,
                                 onClick = {
                                     if (isEditMode) {
-                                        // 편집 모드일 때 클릭 동작
+                                        // 편집 모드 클릭 동작 없음
                                     } else {
-                                        // 일반 모드: 수정 화면 이동
                                         val encodedTitle = URLEncoder.encode(item.actionName, StandardCharsets.UTF_8.toString())
                                         val encodedDesc = URLEncoder.encode(item.description, StandardCharsets.UTF_8.toString())
                                         navController.navigate("gesture_assignment/$mappingId/${item.actionId}/$encodedTitle/$encodedDesc/${item.gestureId}")
                                     }
                                 },
                                 onLongClick = {
-                                    // 롱클릭 시 편집 모드 진입
                                     viewModel.setEditMode(true)
                                 },
                                 onDeleteClick = {
-                                    // 삭제 로직 호출
                                     viewModel.deleteItem(mappingId, item.id)
                                 }
                             )

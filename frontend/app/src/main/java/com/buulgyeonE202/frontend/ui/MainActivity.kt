@@ -334,6 +334,7 @@ class MainActivity : ComponentActivity() {
                         // + 버튼 클릭 시 생성
                         composable("gesture_name_input") {
                             GestureNameEditScreen(
+                                navController = navController,
                                 mappingId = 0,
                                 currentName = "",
                                 onBackClick = { navController.popBackStack() },
@@ -356,6 +357,7 @@ class MainActivity : ComponentActivity() {
                             )
 
                             GestureNameEditScreen(
+                                navController = navController,
                                 mappingId = mappingId,
                                 currentName = currentName,
                                 onBackClick = { navController.popBackStack() },
@@ -392,6 +394,7 @@ class MainActivity : ComponentActivity() {
                             val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
 
                             GestureActionSelectionScreen(
+                                navController = navController,
                                 mappingId = mappingId,
                                 onBackClick = { navController.popBackStack() },
                                 onActionSelected = { actionItem ->
@@ -420,6 +423,7 @@ class MainActivity : ComponentActivity() {
                             val currentGestureId = backStackEntry.arguments?.getInt("currentGestureId") ?: -1
 
                             GestureAssignmentScreen(
+                                navController = navController,
                                 mappingId = mappingId,
                                 actionId = actionId,
                                 actionTitle = title,
