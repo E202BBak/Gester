@@ -77,6 +77,13 @@ public class MappingController {
                 .body(notUseGesture);
     }
 
+    @GetMapping("/meta/gestures/{mappingId}/fix")
+    public ResponseEntity<List<GestureFixResponse>> getAllGesturesWithAction(@PathVariable Long mappingId){
+        List<GestureFixResponse> gestureList = gestureService.findAllGesturesWithAction(mappingId.intValue());
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(gestureList);
+    }
+
     @DeleteMapping("/{mappingId}")
     public ResponseEntity<Map<String, Object>> deleteMapping(@PathVariable Long mappingId , HttpServletRequest request) {
 
