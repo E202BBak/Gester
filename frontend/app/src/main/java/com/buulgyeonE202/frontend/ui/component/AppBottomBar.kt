@@ -10,8 +10,8 @@ import androidx.compose.material.icons.filled.WavingHand
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.buulgyeonE202.frontend.ui.theme.Primary500
-import com.buulgyeonE202.frontend.ui.theme.TriadicRed
+import androidx.compose.ui.draw.rotate
+import com.buulgyeonE202.frontend.ui.theme.*
 
 // ==========================================
 // 1. 메인 하단바 (화면 이동용)
@@ -19,7 +19,8 @@ import com.buulgyeonE202.frontend.ui.theme.TriadicRed
 @Composable
 fun MainBottomBar(
     currentRoute: String,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    uiRotation: Float = 0f
 ) {
     NavigationBar(
         containerColor = Color(0xFFF5F5F5)
@@ -32,8 +33,8 @@ fun MainBottomBar(
             label = { Text("Gesture") },
             colors = NavigationBarItemDefaults.colors(
                 indicatorColor = Color.Transparent,
-                selectedIconColor = Color.Black,
-                selectedTextColor = Color.Black,
+                selectedIconColor = Black,
+                selectedTextColor = Black,
                 unselectedIconColor = Color.Gray,
                 unselectedTextColor = Color.Gray
             )
@@ -47,8 +48,8 @@ fun MainBottomBar(
             label = { Text("Camera") },
             colors = NavigationBarItemDefaults.colors(
                 indicatorColor = Color.Transparent,
-                selectedIconColor = Color.Black,
-                selectedTextColor = Color.Black,
+                selectedIconColor = Black,
+                selectedTextColor = Black,
                 unselectedIconColor = Color.Gray,
                 unselectedTextColor = Color.Gray
             )
@@ -62,8 +63,8 @@ fun MainBottomBar(
             label = { Text("Setting") },
             colors = NavigationBarItemDefaults.colors(
                 indicatorColor = Color.Transparent,
-                selectedIconColor = Color.Black,
-                selectedTextColor = Color.Black,
+                selectedIconColor = Black,
+                selectedTextColor = Black,
                 unselectedIconColor = Color.Gray,
                 unselectedTextColor = Color.Gray
             )
@@ -71,7 +72,6 @@ fun MainBottomBar(
     }
 }
 
-// ... EditBottomBar는 기존 코드 유지 ...
 @Composable
 fun EditBottomBar(
     onSelectClick: () -> Unit,
@@ -97,8 +97,8 @@ fun EditBottomBar(
             icon = { Icon(Icons.Default.Edit, contentDescription = "Rename") },
             label = { Text("Rename") },
             colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = Color.Black,
-                unselectedTextColor = Color.Black
+                unselectedIconColor = Black,
+                unselectedTextColor = Black
             )
         )
         NavigationBarItem(

@@ -55,7 +55,7 @@ fun PresetNameTextField(
     val fieldShape = RoundedCornerShape(28.dp)
     val borderWidth = 2.dp
 
-    // ✅ 입력/플레이스홀더 공통 텍스트 스타일 (줄인 크기)
+    // 입력/플레이스홀더 공통 텍스트 스타일 (줄인 크기)
     val inputTextStyle = TextStyle(
         fontSize = 20.sp,
         fontWeight = FontWeight.SemiBold,

@@ -1,20 +1,19 @@
 package com.buulgyeonE202.frontend.ui.settings.view
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Scaffold // ✅ 추가
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.buulgyeonE202.frontend.ui.auth.flow.component.AuthTopBar // ✅ 추가
 import com.buulgyeonE202.frontend.ui.component.CenteredConfirmPopup
 import com.buulgyeonE202.frontend.ui.component.PrimaryButton
-import com.buulgyeonE202.frontend.ui.settings.component.ConfirmDialog
 import com.buulgyeonE202.frontend.ui.settings.component.PasswordChangeStep
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 import com.buulgyeonE202.frontend.ui.theme.LightGray
@@ -30,61 +29,74 @@ fun PasswordChangePage(
 
     var showConfirm by remember { mutableStateOf(false) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LightGray)
-    ) {
-        Column(
+    BackHandler(onBack = onBack)
+
+    Scaffold(
+        containerColor = LightGray,
+        topBar = {
+            AuthTopBar(
+                title = "",
+                progressText = "", // 단일 화면이므로 비워둠
+                onBack = onBack
+            )
+        }
+    ) { innerPadding ->
+
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp)
+                .padding(innerPadding) // ✅ 패딩 적용
         ) {
-            // ✅ 타이틀 (가운데 정렬)
-            Spacer(modifier = Modifier.height(72.dp))
-            Text(
-                text = "비밀번호 변경",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp)
+            ) {
+                // ✅ 기존 Spacer(72.dp) 제거하고 적당한 간격만 유지
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Text(
+                    text = "비밀번호 변경",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(40.dp))
+
+                PasswordChangeStep(
+                    currentPassword = currentPassword,
+                    newPassword = newPassword,
+                    newPasswordConfirm = newPasswordConfirm,
+                    onCurrentPasswordChange = { currentPassword = it },
+                    onNewPasswordChange = { newPassword = it },
+                    onNewPasswordConfirmChange = { newPasswordConfirm = it }
+                )
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                PrimaryButton(
+                    text = "비밀번호 변경",
+                    onClick = { showConfirm = true }
+                )
+
+                Spacer(modifier = Modifier.height(28.dp))
+            }
+
+            CenteredConfirmPopup(
+                expanded = showConfirm,
+                onDismissRequest = { showConfirm = false },
+                title = "비밀번호 변경 확인",
+                message = "비밀번호를 변경하시겠습니까?",
+                confirmText = "변경하기",
+                onConfirm = {
+                    showConfirm = false
+                    onSubmit(currentPassword, newPassword, newPasswordConfirm)
+                },
+                onCancel = { showConfirm = false }
             )
-
-            Spacer(modifier = Modifier.height(40.dp))
-
-            // ✅ 입력 3개
-            PasswordChangeStep(
-                currentPassword = currentPassword,
-                newPassword = newPassword,
-                newPasswordConfirm = newPasswordConfirm,
-                onCurrentPasswordChange = { currentPassword = it },
-                onNewPasswordChange = { newPassword = it },
-                onNewPasswordConfirmChange = { newPasswordConfirm = it }
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            // ✅ 하단 버튼 (auth PrimaryButton 재사용)
-            PrimaryButton(
-                text = "비밀번호 변경",
-                onClick = { showConfirm = true }
-            )
-
-            Spacer(modifier = Modifier.height(28.dp))
         }
-
-        CenteredConfirmPopup(
-            expanded = showConfirm,
-            onDismissRequest = { showConfirm = false },
-            title = "비밀번호 변경 확인",
-            message = "비밀번호를 변경하시겠습니까?",
-            confirmText = "변경하기",
-            onConfirm = {
-                showConfirm = false
-                onSubmit(currentPassword, newPassword, newPasswordConfirm)
-            },
-            onCancel = { showConfirm = false }
-        )
     }
 }
 

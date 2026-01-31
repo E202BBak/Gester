@@ -22,6 +22,7 @@ fun CameraControlsBar(
     onSwitchLens: () -> Unit,
     onSelectZoom: (Float) -> Unit,
     onToggleRecord: () -> Unit,
+    uiRotation: Float,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -30,13 +31,15 @@ fun CameraControlsBar(
     ) {
         if (currentLens == LensFacing.BACK) {
             Box(
-                contentAlignment = Alignment.Center,
+                // Center -> BottomCenter (내용물을 바닥쪽으로 내림)
+                contentAlignment = Alignment.BottomCenter,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(60.dp)
+                    .height(120.dp) // 터치 영역은 넓게 유지
             ) {
+                val innerModifier = Modifier
+
                 // 1. [바닥] 버튼 (Presets)
-                // 룰러가 뜨면 alpha가 0이 되어 안 보이지만, 터치 드래그는 계속 처리함
                 val presetsAlpha by animateFloatAsState(targetValue = if (showRuler) 0f else 1f, label = "presetsAlpha")
 
                 CameraZoomPresets(
@@ -45,15 +48,14 @@ fun CameraControlsBar(
                     maxZoom = maxZoom,
                     onSelect = onSelectZoom,
                     onLongPressDrag = { zoom ->
-                        onRequestShowRuler() // 룰러 켜기
-                        onSelectZoom(zoom)   // 줌 변경
-                        onRulerInteraction() // 타이머 연장
+                        onRequestShowRuler()
+                        onSelectZoom(zoom)
+                        onRulerInteraction()
                     },
-                    modifier = Modifier.alpha(presetsAlpha)
+                    modifier = innerModifier.alpha(presetsAlpha),
                 )
 
                 // 2. [위] 룰러 (Ruler)
-                // 버튼 위에 덮어씌워짐 -> 룰러가 활성화되면 버튼 터치 방지됨
                 val rulerAlpha by animateFloatAsState(targetValue = if (showRuler) 1f else 0f, label = "rulerAlpha")
 
                 if (showRuler || rulerAlpha > 0f) {
@@ -66,13 +68,14 @@ fun CameraControlsBar(
                             onRulerInteraction()
                         },
                         onInteraction = onRulerInteraction,
-                        modifier = Modifier.alpha(rulerAlpha)
+                        modifier = innerModifier.alpha(rulerAlpha)
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        // 간격 조금 조절 (필요하면 줄이거나 늘리세요)
+        Spacer(modifier = Modifier.height(10.dp))
 
         Box(modifier = Modifier.fillMaxWidth()) {
             CameraRecordButton(
@@ -83,7 +86,10 @@ fun CameraControlsBar(
 
             CameraSwitchLensButton(
                 onClick = onSwitchLens,
-                modifier = Modifier.align(Alignment.CenterEnd)
+                uiRotation = uiRotation,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 38.dp)
             )
         }
     }

@@ -3,10 +3,12 @@
 package com.buulgyeonE202.frontend.ui
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +25,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.navigation.navArgument
 
@@ -95,7 +98,34 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             FrontendTheme {
+                // =================================================================
+                // 앱 실행 시 카메라/오디오 권한 즉시 요청 로직
+                // =================================================================
+                val context = LocalContext.current
+                val permissions = arrayOf(
+                    Manifest.permission.CAMERA,
+                    Manifest.permission.RECORD_AUDIO
+                )
 
+                val launcher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestMultiplePermissions()
+                ) { result ->
+                    // 권한 결과 처리
+                    val allGranted = result.values.all { it }
+                    if (!allGranted) {
+                        // 권한 거부 시 처리 로직 (필요시 추가)
+                    }
+                }
+
+                LaunchedEffect(Unit) {
+                    val hasPermissions = permissions.all {
+                        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+                    }
+                    if (!hasPermissions) {
+                        launcher.launch(permissions)
+                    }
+                }
+                // =================================================================
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -164,7 +194,9 @@ class MainActivity : ComponentActivity() {
                             // 검증 완료되면 재설정 페이지로 이동
                             LaunchedEffect(uiState.step) {
                                 if (uiState.step == AuthStep.PASSWORD) {
-                                    navController.navigate("find_password_reset")
+                                    navController.navigate("find_password_reset") {
+                                        popUpTo("find_password_code") { inclusive = true }
+                                    }
                                 }
                             }
                         }
@@ -249,7 +281,9 @@ class MainActivity : ComponentActivity() {
 
                             LaunchedEffect(uiState.step) {
                                 if (uiState.step == AuthStep.PASSWORD) {
-                                    navController.navigate("password_change_input")
+                                    navController.navigate("password_change_input") {
+                                        popUpTo("password_verify") { inclusive = true }
+                                    }
                                 }
                             }
                         }
@@ -303,6 +337,7 @@ class MainActivity : ComponentActivity() {
                         // + 버튼 클릭 시 생성
                         composable("gesture_name_input") {
                             GestureNameEditScreen(
+                                navController = navController,
                                 mappingId = 0,
                                 currentName = "",
                                 onBackClick = { navController.popBackStack() },
@@ -325,6 +360,7 @@ class MainActivity : ComponentActivity() {
                             )
 
                             GestureNameEditScreen(
+                                navController = navController,
                                 mappingId = mappingId,
                                 currentName = currentName,
                                 onBackClick = { navController.popBackStack() },
@@ -361,6 +397,7 @@ class MainActivity : ComponentActivity() {
                             val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
 
                             GestureActionSelectionScreen(
+                                navController = navController,
                                 mappingId = mappingId,
                                 onBackClick = { navController.popBackStack() },
                                 onActionSelected = { actionItem ->
@@ -389,6 +426,7 @@ class MainActivity : ComponentActivity() {
                             val currentGestureId = backStackEntry.arguments?.getInt("currentGestureId") ?: -1
 
                             GestureAssignmentScreen(
+                                navController = navController,
                                 mappingId = mappingId,
                                 actionId = actionId,
                                 actionTitle = title,

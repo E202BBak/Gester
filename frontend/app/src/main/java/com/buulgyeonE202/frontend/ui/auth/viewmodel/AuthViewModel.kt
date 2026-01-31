@@ -66,19 +66,19 @@ class AuthViewModel @Inject constructor(
                         tokenManager.saveUserEmail(email)
 
                         // 자동 로그인 설정값 저장
-                        Log.d("AUTH_TEST", "로그인 성공! 자동 로그인 저장 시도: $isAutoLogin")
+                        Log.d("AUTH_TEST", "로그인 성공! 자동 로그인 설정: $isAutoLogin")
                         tokenManager.setAutoLogin(isAutoLogin)
 
                         _loginState.value = "SUCCESS"
                     } else {
                         Log.e("LOGIN", "데이터 없음")
                         _loginState.value = "ERROR"
-                        _loginError.value = "서버 응답 오류 (데이터 없음)"
+                        _loginError.value = "아이디가 존재하지 않습니다."
                     }
                 } else {
                     Log.e("LOGIN", "실패: ${response.code()}")
                     _loginState.value = "ERROR"
-                    _loginError.value = "로그인 실패 (코드를 확인해주세요)"
+                    _loginError.value = "로그인 실패 (이메일, 비밀번호를 확인해주세요.)"
                 }
             } catch (e: Exception) {
                 Log.e("LOGIN", "에러 발생: ${e.message}")
@@ -135,7 +135,7 @@ class AuthViewModel @Inject constructor(
                     _authCodeError.value = "인증번호가 올바르지 않습니다."
                 }
             } catch (e: Exception) {
-                _authCodeError.value = "네트워크 연결 확인이 필요합니다."
+                _authCodeError.value = "네트워크 연결이 불안정합니다."
             }
         }
     }

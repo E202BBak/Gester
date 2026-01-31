@@ -1,5 +1,6 @@
 package com.buulgyeonE202.frontend.ui.camera.view
 
+import LockScreenOrientation
 import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.Matrix
@@ -27,6 +28,10 @@ import com.buulgyeonE202.frontend.ui.camera.component.rememberCameraRecorderCont
 import com.buulgyeonE202.frontend.ui.camera.viewmodel.CameraIntent
 import com.buulgyeonE202.frontend.ui.camera.viewmodel.CameraViewModel
 import kotlinx.coroutines.delay
+import android.content.pm.ActivityInfo
+import rememberDeviceRotation
+
+// AI 관련 import
 import java.util.concurrent.Executors
 
 import com.buulgyeonE202.frontend.ui.ai.AiViewModel
@@ -46,6 +51,9 @@ fun CameraPage(
     aiViewModel: AiViewModel = hiltViewModel(),
     humanTrackingManager: HumanTrackingManager = hiltViewModel()
 ) {
+    val uiRotation = rememberDeviceRotation()
+    LockScreenOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+
     val context = LocalContext.current
     val state by cameraViewModel.state.collectAsState()
     val recorderController = rememberCameraRecorderController()
@@ -223,12 +231,16 @@ fun CameraPage(
                         launchSingleTop = true
                         restoreState = true
                     }
-                }
+                },
+                uiRotation = uiRotation // 여기서 각도를 넘겨줌
             )
         }
     ) { innerPadding ->
         Box(
-            modifier = Modifier.fillMaxSize().padding(innerPadding)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                // 핀치 줌 발생 시 -> triggerRuler() 호출하여 룰러 켜기
                 .pointerInput(Unit) {
                     detectTransformGestures { _, _, zoom, _ ->
                         cameraViewModel.onIntent(CameraIntent.OnZoomPinch(zoom))
@@ -277,6 +289,10 @@ fun CameraPage(
                 selectedZoom = state.targetZoom,
                 minZoom = state.minZoom,
                 maxZoom = state.maxZoom,
+                // UI 회전 감지
+                uiRotation = uiRotation,
+
+                // 상태 및 콜백 전달
                 showRuler = showRuler,
                 onRulerInteraction = { triggerRuler() },
                 onRequestShowRuler = { triggerRuler() },
@@ -292,7 +308,7 @@ fun CameraPage(
                         cameraViewModel.onIntent(CameraIntent.OnStartRecording)
                     }
                 },
-                modifier = Modifier.padding(bottom = 16.dp)
+                modifier = Modifier.padding(bottom = 16.dp),
             )
         }
     }
