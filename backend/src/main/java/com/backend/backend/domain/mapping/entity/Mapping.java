@@ -5,6 +5,11 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+<<<<<<< HEAD
+
+import com.backend.backend.domain.auth.entity.Account;
+=======
+>>>>>>> aee3d798a1a7a72b8741bf93bb62567d0c2e02c3
 import java.time.LocalDateTime;
 
 @Getter
