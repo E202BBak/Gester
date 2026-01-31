@@ -1,6 +1,7 @@
 // ui/gesture/component/GestureSelectRow.kt
 package com.buulgyeonE202.frontend.ui.gesture.component
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -40,11 +41,10 @@ fun GestureSelectRow(
             modifier = Modifier.size(60.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF9F9F9)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
+            Image(
                 painter = painterResource(id = option.imageRes),
                 contentDescription = null,
-                modifier = Modifier.size(32.dp),
-                tint = if (isSelected) Color(0xFF7C4DFF) else Color.LightGray
+                modifier = Modifier.size(80.dp)
             )
         }
 
