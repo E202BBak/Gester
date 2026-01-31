@@ -58,7 +58,14 @@ public class MappingController {
 
     @GetMapping("/meta/actions/{mappingId}")
     public ResponseEntity<List<ActionResponse>> useAction(@PathVariable Long mappingId){
-        List<ActionResponse> actionList = actionService.findAllActionsWithGesture(mappingId.intValue());
+        List<ActionResponse> notUseAction = actionService.findNotUseAction(mappingId.intValue());
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(notUseAction);
+    }
+
+    @GetMapping("/meta/actions/{mappingId}/fix")
+    public ResponseEntity<List<ActionFixResponse>> getAllActionsWithGesture(@PathVariable Long mappingId){
+        List<ActionFixResponse> actionList = actionService.findAllActionsWithGesture(mappingId.intValue());
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(actionList);
     }
@@ -97,6 +104,21 @@ public class MappingController {
                 .body(MappingCreateResponse.success(mapping.getId()));
     }
 
+
+    @GetMapping("/{mappingId}")
+    public ResponseEntity<ApiResponse<MappingDetailResponse>> getMappingDetail(
+            @PathVariable Long mappingId) {
+
+        MappingDetailResponse detail = mappingService.getMappingDetail(mappingId);
+
+        return ResponseEntity.ok(ApiResponse.<MappingDetailResponse>builder()
+                .isSuccess(true)
+                .code("COMMON200")
+                .message("매핑셋 상세 조회 성공")
+                .data(detail)
+                .build());
+    }
+
     @PostMapping("/{mappingId}/add-item")
     public ResponseEntity<AddMappingItemResponse> addMapping(
             @PathVariable Long mappingId,
@@ -117,19 +139,6 @@ public class MappingController {
     }
 
 
-    @GetMapping("/{mappingId}")
-    public ResponseEntity<ApiResponse<MappingDetailResponse>> getMappingDetail(
-            @PathVariable Long mappingId) {
-
-        MappingDetailResponse detail = mappingService.getMappingDetail(mappingId);
-
-        return ResponseEntity.ok(ApiResponse.<MappingDetailResponse>builder()
-                .isSuccess(true)
-                .code("COMMON200")
-                .message("매핑셋 상세 조회 성공")
-                .data(detail)
-                .build());
-    }
 
     @PostMapping("/{presetId}/apply")
     public ResponseEntity<ApiResponse<ApplyMappingSetResponse>> applyMappingSet(
