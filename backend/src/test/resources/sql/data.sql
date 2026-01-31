@@ -14,12 +14,12 @@ INSERT INTO gestures (gesture_id, gesture_code,gesture_name , gesture_descriptio
 (5, 5,'Double Tap', 'Double tap gesture');
 
 -- 기능 데이터
-INSERT INTO actions (action_id, action_name, action_description) VALUES
-(1, 'Next Slide', 'Move to next slide'),
-(2, 'Previous Slide', 'Move to previous slide'),
-(3, 'Start Presentation', 'Start presentation'),
-(4, 'End Presentation', 'End presentation'),
-(5, 'Toggle Laser', 'Toggle laser pointer');
+INSERT INTO actions (action_id, action_name, action_category, action_description) VALUES
+(1, 'Next Slide', 'PPT', 'Move to next slide'),
+(2, 'Previous Slide', 'PPT', 'Move to previous slide'),
+(3, 'Start Presentation', 'PPT', 'Start presentation'),
+(4, 'End Presentation', 'PPT', 'End presentation'),
+(5, 'Toggle Laser', 'PPT', 'Toggle laser pointer');
 
 -- 매핑 데이터
 INSERT INTO mappings (mapping_id, account_id, title, is_representative) VALUES
