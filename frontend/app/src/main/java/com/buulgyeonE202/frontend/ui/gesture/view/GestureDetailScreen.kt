@@ -163,10 +163,10 @@ fun GestureDetailScreen(
                                     if (isEditMode) {
                                         // 편집 중엔 클릭 무시
                                     } else {
-                                        // 상세 보기 이동은 허용 (거기서 저장 버튼이 안 보임)
                                         val encodedTitle = URLEncoder.encode(item.actionName, StandardCharsets.UTF_8.toString())
                                         val encodedDesc = URLEncoder.encode(item.description, StandardCharsets.UTF_8.toString())
-                                        navController.navigate("gesture_assignment/$mappingId/${item.actionId}/$encodedTitle/$encodedDesc/${item.gestureId}")
+                                        // 맨 뒤에 /${item.id} 추가 (수정할 항목의 ID 전달)
+                                        navController.navigate("gesture_assignment/$mappingId/${item.actionId}/$encodedTitle/$encodedDesc/${item.gestureId}/${item.id}")
                                     }
                                 },
                                 // 3. 오프라인이면 롱클릭(편집모드 진입) 차단
