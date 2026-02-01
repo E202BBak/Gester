@@ -52,6 +52,8 @@ fun GestureAssignmentScreen(
 
     var selectedGestureId by remember { mutableIntStateOf(currentGestureId) }
 
+    val isOffline = viewModel.isOfflineMode
+
     LaunchedEffect(Unit, mappingId) {
         viewModel.fetchGestures(mappingId)
     }
@@ -67,7 +69,7 @@ fun GestureAssignmentScreen(
     ScrollableScreenTemplate(
         title = decodedTitle,
         onBackClick = onBackClick,
-        // ✅ 1. 스캐폴드의 바텀바 자리에는 탭바(MainBottomBar)를 넣습니다.
+        // 1. 스캐폴드의 바텀바 자리에는 탭바(MainBottomBar)를 넣습니다.
         bottomBar = {
             MainBottomBar(
                 currentRoute = "gesture_home",
@@ -129,7 +131,12 @@ fun GestureAssignmentScreen(
                                 GestureSelectRow(
                                     option = option,
                                     isSelected = (selectedGestureId == option.id),
-                                    onClick = { selectedGestureId = option.id }
+                                    onClick = {
+                                        // 오프라인이 아닐 때만 선택 변경 허용
+                                        if (!isOffline) {
+                                            selectedGestureId = option.id
+                                        }
+                                    }
                                 )
                             }
                         }
@@ -138,31 +145,34 @@ fun GestureAssignmentScreen(
             }
 
             // [B] 저장 버튼 (탭바 바로 위에 고정)
-            Surface(
-                color = LightGray,
-                shadowElevation = 8.dp // 살짝 그림자를 주어 리스트와 구분
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
+            // 오프라인이면 버튼 영역 자체를 렌더링하지 않음
+            if (!isOffline) {
+                Surface(
+                    color = LightGray,
+                    shadowElevation = 8.dp
                 ) {
-                    PrimaryButton(
-                        text = "저장",
-                        enabled = selectedGestureId != -1,
-                        onClick = {
-                            if (selectedGestureId != -1) {
-                                viewModel.registerMapping(
-                                    mappingId = mappingId,
-                                    actionId = actionId,
-                                    gestureId = selectedGestureId
-                                ) {
-                                    Toast.makeText(context, "저장되었습니다.", Toast.LENGTH_SHORT).show()
-                                    onSaveComplete()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 16.dp)
+                    ) {
+                        PrimaryButton(
+                            text = "저장",
+                            enabled = selectedGestureId != -1,
+                            onClick = {
+                                if (selectedGestureId != -1) {
+                                    viewModel.registerMapping(
+                                        mappingId = mappingId,
+                                        actionId = actionId,
+                                        gestureId = selectedGestureId
+                                    ) {
+                                        Toast.makeText(context, "저장되었습니다.", Toast.LENGTH_SHORT).show()
+                                        onSaveComplete()
+                                    }
                                 }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
