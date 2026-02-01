@@ -1,5 +1,6 @@
 package com.backend.backend.domain.mapping.mapper;
 
+import com.backend.backend.domain.mapping.dto.GestureFixResponse;
 import com.backend.backend.domain.mapping.dto.GestureResponse;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -10,6 +11,8 @@ import java.util.List;
 public interface GestureMapper {
 
     List<GestureResponse> findNotUseMapping(@Param("mappingId")int mappingId);
+
+    List<GestureFixResponse> findAllWithAction(@Param("mappingId") int mappingId);
 
     boolean existsById(@Param("gestureId") Long gestureId);
 }
