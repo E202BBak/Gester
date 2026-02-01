@@ -2,8 +2,8 @@ package com.buulgyeonE202.frontend.ui.settings.view
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState // 🔥 추가
-import androidx.compose.foundation.verticalScroll // 🔥 추가
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,6 +32,7 @@ fun SettingsPage(
     pcConnected: Boolean,
     onGimbalClick: () -> Unit,
     onPcClick: () -> Unit,
+    isOfflineMode: Boolean, // 오프라인 여부 파라미터
     modifier: Modifier = Modifier
 ) {
     // 스크롤 상태 기억
@@ -60,23 +61,25 @@ fun SettingsPage(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .background(LightGray)
-                // 수직 스크롤 추가
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
         ) {
             Spacer(modifier = Modifier.height(20.dp))
 
-            // 1) 계정 정보 섹션
-            AccountInfoStep(
-                email = email,
-                onPasswordChangeClick = onPasswordChangeClick,
-                onLogoutClick = onLogoutClick,
-                onWithdrawClick = onWithdrawClick
-            )
+            // 오프라인이 아닐 때만 계정 정보 표시
+            if (!isOfflineMode) {
+                // 1) 계정 정보 섹션
+                AccountInfoStep(
+                    email = email,
+                    onPasswordChangeClick = onPasswordChangeClick,
+                    onLogoutClick = onLogoutClick,
+                    onWithdrawClick = onWithdrawClick
+                )
 
-            Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(28.dp))
+            }
 
-            // 2) 네트워크 통신 연결 섹션 타이틀
+            // 2) 네트워크 통신 연결 섹션 (오프라인이어도 짐벌/PC 연결은 로컬이라 필요함)
             Text(
                 text = "네트워크 통신 연결",
                 style = MaterialTheme.typography.titleMedium,
@@ -107,7 +110,7 @@ fun SettingsPage(
                 }
             }
 
-            // 🔥 하단 바에 가려지지 않도록 마지막에 여백 추가
+            // 하단 여백
             Spacer(modifier = Modifier.height(20.dp))
         }
     }

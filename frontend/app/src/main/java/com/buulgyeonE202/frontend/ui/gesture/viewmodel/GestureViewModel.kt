@@ -23,6 +23,8 @@ class GestureViewModel @Inject constructor(
     private val authRepository: AuthRepository
 ) : ViewModel() {
 
+    val isOfflineMode: Boolean = repository.isOfflineMode
+
     private val _presetList = MutableStateFlow<List<PresetItem>>(emptyList())
     val presetList: StateFlow<List<PresetItem>> = _presetList.asStateFlow()
 

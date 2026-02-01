@@ -30,9 +30,15 @@ class GestureHomeViewModel @Inject constructor(
 
     private val _errorEvent = MutableSharedFlow<String>()
     val errorEvent = _errorEvent.asSharedFlow()
+    val isOfflineMode: Boolean
+        get() = repository.isOfflineMode
 
     fun loadInitialData() {
         fetchPresets()
+    }
+
+    fun disableOfflineMode() {
+        repository.isOfflineMode = false
     }
 
     // 프리셋 목록 조회

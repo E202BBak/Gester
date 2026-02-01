@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.buulgyeonE202.frontend.data.manager.TokenManager // ✅ TokenManager 추가
 import com.buulgyeonE202.frontend.data.repository.AuthRepository
+import com.buulgyeonE202.frontend.data.repository.GestureRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +16,8 @@ import javax.inject.Inject
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val repository: AuthRepository,
-    private val tokenManager: TokenManager // 토큰 저장을 위해 주입
+    private val tokenManager: TokenManager, // 토큰 저장을 위해 주입
+    private val gestureRepository: GestureRepository
 ) : ViewModel() {
 
     private val _loginState = MutableStateFlow("IDLE")
@@ -35,6 +37,9 @@ class AuthViewModel @Inject constructor(
 
     private val _isWithdrawn = MutableStateFlow(false)
     val isWithdrawn: StateFlow<Boolean> = _isWithdrawn
+
+    val isOfflineMode: Boolean
+        get() = gestureRepository.isOfflineMode
 
     fun clearLoginError() {
         _loginError.value = null
@@ -64,10 +69,9 @@ class AuthViewModel @Inject constructor(
                         // 토큰 저장
                         tokenManager.saveTokens(loginData.accessToken, loginData.refreshToken ?: "")
                         tokenManager.saveUserEmail(email)
-
-                        // 자동 로그인 설정값 저장
-                        Log.d("AUTH_TEST", "로그인 성공! 자동 로그인 설정: $isAutoLogin")
                         tokenManager.setAutoLogin(isAutoLogin)
+
+                        gestureRepository.isOfflineMode = false
 
                         _loginState.value = "SUCCESS"
                     } else {
@@ -211,5 +215,10 @@ class AuthViewModel @Inject constructor(
                 onLogoutSuccess()
             }
         }
+    }
+
+    // 오프라인 모드 활성화
+    fun enableOfflineMode() {
+        gestureRepository.isOfflineMode = true
     }
 }
