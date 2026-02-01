@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.buulgyeonE202.frontend.R
+import com.buulgyeonE202.frontend.data.model.response.gesture.GestureResponseItem
 import com.buulgyeonE202.frontend.data.model.response.preset.PresetItem
 import com.buulgyeonE202.frontend.data.repository.AuthRepository
 import com.buulgyeonE202.frontend.data.repository.GestureRepository
@@ -11,7 +12,11 @@ import com.buulgyeonE202.frontend.ui.gesture.model.GestureActionItem
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureDetailItem
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureOption
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
+
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -34,17 +39,23 @@ class GestureViewModel @Inject constructor(
     private val _actionList = MutableStateFlow<List<GestureActionItem>>(emptyList())
     val actionList: StateFlow<List<GestureActionItem>> = _actionList.asStateFlow()
 
-    private val _gestureList = MutableStateFlow<List<GestureOption>>(emptyList())
-    val gestureList: StateFlow<List<GestureOption>> = _gestureList.asStateFlow()
+    // 제스처 목록 상태
+    private val _gestureList = MutableStateFlow<List<GestureResponseItem>>(emptyList())
+    val gestureList: StateFlow<List<GestureResponseItem>> = _gestureList
 
     private val _currentMappingId = MutableStateFlow<Int?>(null)
     val currentMappingId = _currentMappingId.asStateFlow()
+
+    private val _errorEvent = MutableSharedFlow<String>()
+    val errorEvent: SharedFlow<String> = _errorEvent.asSharedFlow()
 
     private val _mappingDetailItems = MutableStateFlow<List<GestureDetailItem>>(emptyList())
     val mappingDetailItems: StateFlow<List<GestureDetailItem>> = _mappingDetailItems.asStateFlow()
 
     private val _presetTitle = MutableStateFlow("")
     val presetTitle = _presetTitle.asStateFlow()
+
+
 
     fun loadInitialData() {
         fetchPresets()
@@ -123,29 +134,22 @@ class GestureViewModel @Inject constructor(
     }
 
     // 2. 제스처 목록 조회
-    fun fetchGestures(mappingId: Int) {
+    fun fetchGesturesForAction(mappingId: Int, actionId: Int) {
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                val response = repository.getAvailableGestures(mappingId)
+                // Repository 함수 호출 시에도 두 인자를 모두 전달해야 합니다.
+                // (Repository에도 getGesturesForAction(mappingId, actionId)가 구현되어 있어야 함)
+                val response = repository.getGesturesForAction(mappingId, actionId)
 
-                if (response.isSuccessful) {
-                    val serverData = response.body() ?: emptyList()
-
-                    // 서버 모델(GestureResponseItem) -> UI 모델(GestureOption) 변환
-                    _gestureList.value = serverData.map { item ->
-                        GestureOption(
-                            id = item.gestureId,     // 자동완성: gestureId
-                            name = item.name, // 자동완성: gestureName
-                            description = ""         // UI 모델 필수값 채우기
-                        )
-                    }
-                } else if (response.code() == 404) {
-                    _gestureList.value = emptyList() // 404는 빈 리스트 처리
+                if (response.isSuccessful && response.body() != null) {
+                    _gestureList.value = response.body()!!
+                } else {
+                    // 에러 처리
+                    _errorEvent.emit("제스처 목록을 불러오는데 실패했습니다.")
                 }
             } catch (e: Exception) {
-                Log.e("GestureVM", "제스처 목록 에러", e)
-                _gestureList.value = emptyList()
+                _errorEvent.emit("네트워크 오류가 발생했습니다.")
             } finally {
                 _isLoading.value = false
             }
@@ -196,29 +200,19 @@ class GestureViewModel @Inject constructor(
         }
     }
 
-    fun setRepresentative(presetId: Int) {
-        viewModelScope.launch {
-            try {
-                val response = repository.setRepresentative(presetId)
-                if (response.isSuccessful && response.body()?.isSuccess == true) {
-                    fetchPresets()
-                }
-            } catch (e: Exception) {
-                Log.e("GestureVM", "대표 설정 에러", e)
-            }
-        }
-    }
-
-    fun deletePreset(mappingId: Int) {
+    // 매핑 수정 요청
+    fun modifyMapping(itemId: Int, mappingId: Int, actionId: Int, gestureId: Int, onSuccess: () -> Unit) {
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                val response = repository.deleteMapping(mappingId)
-                if (response.isSuccessful && response.body()?.isSuccess == true) {
-                    fetchPresets()
+                val response = repository.modifyMapping(itemId, mappingId, actionId, gestureId)
+                if (response.isSuccessful) {
+                    onSuccess()
+                } else {
+                    _errorEvent.emit("수정 실패: ${response.code()} ${response.message()}")
                 }
             } catch (e: Exception) {
-                Log.e("GestureVM", "삭제 에러", e)
+                _errorEvent.emit("네트워크 오류가 발생했습니다.")
             } finally {
                 _isLoading.value = false
             }
