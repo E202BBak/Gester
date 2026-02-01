@@ -164,6 +164,8 @@ fun CameraPage(
                         // 2. 오버레이용 사이즈 업데이트
                         gestureImgW = bitmapToProcess.width
                         gestureImgH = bitmapToProcess.height
+                        // CameraPage.kt 의 imageAnalyzer.setAnalyzer 내부에서 bitmapToProcess 생성 직후
+                        Log.d("MemoryCheck", "Bitmap 생성됨: ${bitmapToProcess?.width}x${bitmapToProcess?.height}")
 
                     } catch (e: Exception) {
                         Log.e("CameraPage", "이미지 변환 실패: ${e.message}")
