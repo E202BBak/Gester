@@ -7,7 +7,7 @@ import com.buulgyeonE202.frontend.data.model.request.preset.MappingNameChangeReq
 import com.buulgyeonE202.frontend.data.model.request.preset.MappingUpdateRequest
 import com.buulgyeonE202.frontend.data.model.response.CommonResponse
 import com.buulgyeonE202.frontend.data.model.response.action.ActionItem
-import com.buulgyeonE202.frontend.data.model.response.action.GestureResponseItem
+import com.buulgyeonE202.frontend.data.model.response.gesture.GestureResponseItem
 import com.buulgyeonE202.frontend.data.model.response.mapping.MappingDetailData
 import com.buulgyeonE202.frontend.data.model.response.preset.CreatePresetResponse
 import com.buulgyeonE202.frontend.data.model.response.preset.PresetItem
