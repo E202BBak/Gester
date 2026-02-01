@@ -12,7 +12,7 @@ public interface GestureMapper {
 
     List<GestureResponse> findNotUseMapping(@Param("mappingId")int mappingId);
 
-    List<GestureFixResponse> findAllWithAction(@Param("mappingId") int mappingId);
+    List<GestureFixResponse> findAvailableGesturesForAction(@Param("mappingId") int mappingId, @Param("actionId") Long actionId);
 
     boolean existsById(@Param("gestureId") Long gestureId);
 }
