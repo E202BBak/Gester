@@ -232,6 +232,11 @@ class MainActivity : ComponentActivity() {
                         // ==========================================
                         composable("setting") {
                             val authViewModel: AuthViewModel = hiltViewModel()
+
+                            // 뷰모델에서 오프라인 상태 가져오기
+                            val isOffline = authViewModel.isOfflineMode
+
+                            // (기존 코드) 토큰 매니저가 이 범위 내에 있다고 가정합니다
                             val userEmail = remember { tokenManager.getUserEmail() }
 
                             SettingsPage(
@@ -256,7 +261,10 @@ class MainActivity : ComponentActivity() {
                                 gimbalConnected = true,
                                 pcConnected = false,
                                 onGimbalClick = { },
-                                onPcClick = { }
+                                onPcClick = { },
+
+                                // 🔥 [추가] 여기에 값을 넘겨줍니다!
+                                isOfflineMode = isOffline
                             )
                         }
 
