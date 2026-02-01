@@ -115,12 +115,23 @@ fun GestureHomeScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         ScrollableScreenTemplate(
             title = "Gesture",
+            // 뒤로가기 버튼 로직 변경
+            // 편집 모드이거나, 오프라인 모드일 때 뒤로가기 버튼 활성화
             onBackClick = if (isEditMode) {
                 {
+                    // 편집 모드 취소
                     isEditMode = false
                     selectedPreset = null
                 }
+            } else if (isOffline) {
+                {
+                    // 오프라인 모드 종료 -> 로그인 화면으로 이동 & 스택 초기화
+                    navController.navigate("login") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             } else {
+                // 평소(온라인)에는 뒤로가기 버튼 없음
                 null
             },
             actions = {
