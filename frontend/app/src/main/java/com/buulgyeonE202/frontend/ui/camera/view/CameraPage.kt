@@ -307,7 +307,8 @@ fun CameraPage(
                     update = { view ->
                         latestGestureResult?.let {
                             val isFront = state.lensFacing == LensFacing.FRONT
-                            view.setResults(it, isFront, gestureImgW, gestureImgH, gestureAppliedRotation, gestureRotatedImgW, gestureRotatedImgH)
+                            view.setResults(it, isFront, gestureImgW, gestureImgH, gestureAppliedRotation)
+//                            view.setResults(it, isFront, gestureImgW, gestureImgH, gestureAppliedRotation, gestureRotatedImgW, gestureRotatedImgH)
                         }
                     }
                 )
