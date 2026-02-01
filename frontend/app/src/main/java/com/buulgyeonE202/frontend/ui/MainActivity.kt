@@ -206,7 +206,11 @@ class MainActivity : ComponentActivity() {
                                 onBack = { navController.popBackStack() },
                                 onSubmit = { newPw, confirmPw ->
                                     if (newPw != confirmPw) {
-                                        Toast.makeText(context, "비밀번호가 일치하지 않습니다.", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(
+                                            context,
+                                            "비밀번호가 일치하지 않습니다.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     } else {
                                         // 현재 비밀번호 없이 변경 요청
                                         authFlowViewModel.onPasswordChange(newPw)
@@ -219,7 +223,8 @@ class MainActivity : ComponentActivity() {
                             // 완료 시 로그인 화면으로
                             LaunchedEffect(uiState.isComplete) {
                                 if (uiState.isComplete) {
-                                    Toast.makeText(context, "비밀번호가 재설정되었습니다.", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "비밀번호가 재설정되었습니다.", Toast.LENGTH_SHORT)
+                                        .show()
                                     navController.navigate("login") {
                                         popUpTo(0) { inclusive = true }
                                     }
@@ -243,7 +248,10 @@ class MainActivity : ComponentActivity() {
                                 navController = navController,
                                 email = userEmail,
                                 onPasswordChangeClick = {
-                                    authFlowViewModel.initFlow(AuthFlowType.CHANGE_PASSWORD, email = userEmail)
+                                    authFlowViewModel.initFlow(
+                                        AuthFlowType.CHANGE_PASSWORD,
+                                        email = userEmail
+                                    )
                                     navController.navigate("password_verify")
                                 },
                                 onLogoutClick = {
@@ -309,7 +317,8 @@ class MainActivity : ComponentActivity() {
 
                             LaunchedEffect(uiState.isComplete) {
                                 if (uiState.isComplete) {
-                                    Toast.makeText(context, "비밀번호가 변경되었습니다.", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "비밀번호가 변경되었습니다.", Toast.LENGTH_SHORT)
+                                        .show()
                                     navController.popBackStack("setting", inclusive = false)
                                 }
                             }
@@ -327,7 +336,8 @@ class MainActivity : ComponentActivity() {
 
                             LaunchedEffect(isWithdrawn) {
                                 if (isWithdrawn) {
-                                    Toast.makeText(context, "탈퇴가 완료되었습니다.", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "탈퇴가 완료되었습니다.", Toast.LENGTH_SHORT)
+                                        .show()
                                     navController.navigate("login") {
                                         popUpTo(0) { inclusive = true }
                                     }
@@ -382,7 +392,8 @@ class MainActivity : ComponentActivity() {
                             )
                         ) { backStackEntry ->
                             val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
-                            val presetTitle = backStackEntry.arguments?.getString("presetTitle") ?: ""
+                            val presetTitle =
+                                backStackEntry.arguments?.getString("presetTitle") ?: ""
 
                             GestureDetailScreen(
                                 navController = navController,
@@ -408,27 +419,37 @@ class MainActivity : ComponentActivity() {
                                 onActionSelected = { actionItem ->
                                     val encodedTitle = URLEncoder.encode(actionItem.title, StandardCharsets.UTF_8.toString())
                                     val encodedDesc = URLEncoder.encode(actionItem.description ?: "", StandardCharsets.UTF_8.toString())
-                                    navController.navigate("gesture_assignment/$mappingId/${actionItem.id}/$encodedTitle/$encodedDesc/-1")
+
+                                    // 🔥 [수정] 맨 뒤에 /-1 추가 (새로 추가하는 것이므로 itemId 없음)
+                                    navController.navigate("gesture_assignment/$mappingId/${actionItem.id}/$encodedTitle/$encodedDesc/-1/-1")
                                 }
                             )
                         }
 
-                        // 할당 화면
+                        // 할당 화면 (수정/추가 공용)
                         composable(
-                            route = "gesture_assignment/{mappingId}/{actionId}/{actionTitle}/{actionDescription}/{currentGestureId}",
+                            // URL 끝에 /{itemId} 추가
+                            route = "gesture_assignment/{mappingId}/{actionId}/{actionTitle}/{actionDescription}/{currentGestureId}/{itemId}",
                             arguments = listOf(
                                 navArgument("mappingId") { type = NavType.IntType },
                                 navArgument("actionId") { type = NavType.IntType },
                                 navArgument("actionTitle") { type = NavType.StringType },
                                 navArgument("actionDescription") { type = NavType.StringType },
-                                navArgument("currentGestureId") { type = NavType.IntType }
+                                navArgument("currentGestureId") { type = NavType.IntType },
+                                // itemId 파라미터 정의 (기본값 -1)
+                                navArgument("itemId") { type = NavType.IntType; defaultValue = -1 }
                             )
                         ) { backStackEntry ->
                             val mappingId = backStackEntry.arguments?.getInt("mappingId") ?: 0
                             val actionId = backStackEntry.arguments?.getInt("actionId") ?: 0
                             val title = backStackEntry.arguments?.getString("actionTitle") ?: ""
-                            val desc = backStackEntry.arguments?.getString("actionDescription") ?: ""
-                            val currentGestureId = backStackEntry.arguments?.getInt("currentGestureId") ?: -1
+                            val desc =
+                                backStackEntry.arguments?.getString("actionDescription") ?: ""
+                            val currentGestureId =
+                                backStackEntry.arguments?.getInt("currentGestureId") ?: -1
+
+                            // 전달받은 itemId 꺼내기
+                            val itemId = backStackEntry.arguments?.getInt("itemId") ?: -1
 
                             GestureAssignmentScreen(
                                 navController = navController,
@@ -437,9 +458,14 @@ class MainActivity : ComponentActivity() {
                                 actionTitle = title,
                                 actionDescription = desc,
                                 currentGestureId = currentGestureId,
+                                itemId = itemId, // 🔥 화면에 전달
                                 onBackClick = { navController.popBackStack() },
                                 onSaveComplete = {
-                                    navController.popBackStack("gesture_detail/{mappingId}/{presetTitle}", inclusive = false)
+                                    // 상세 화면까지 돌아가기
+                                    navController.popBackStack(
+                                        "gesture_detail/{mappingId}/{presetTitle}",
+                                        inclusive = false
+                                    )
                                 }
                             )
                         }

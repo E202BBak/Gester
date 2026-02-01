@@ -18,6 +18,7 @@ import com.buulgyeonE202.frontend.data.model.response.preset.RepresentativeRespo
 import retrofit2.Response
 
 import com.buulgyeonE202.frontend.data.local.OfflineData
+import com.buulgyeonE202.frontend.data.model.request.MappingModifyRequest
 import okhttp3.ResponseBody.Companion.toResponseBody
 
 import javax.inject.Inject
@@ -63,11 +64,27 @@ class GestureRepository @Inject constructor(
         return gestureService.getAvailableActions(mappingId)
     }
 
-    suspend fun getAvailableGestures(mappingId: Int): Response<List<GestureResponseItem>> {
+    // 제스처 할당 화면용 목록 조회
+    suspend fun getGesturesForAction(mappingId: Int, actionId: Int): Response<List<GestureResponseItem>> {
         if (isOfflineMode) {
             return Response.success(OfflineData.gestureList)
         }
-        return gestureService.getAvailableGestures(mappingId)
+        return gestureService.getGesturesForAction(mappingId, actionId)
+    }
+
+    suspend fun modifyMapping(itemId: Int, mappingId: Int, actionId: Int, gestureId: Int): Response<Unit> {
+        // 오프라인 모드 처리
+        if (isOfflineMode) {
+            return Response.success(Unit)
+        }
+        // 요청 객체 생성
+        val request = MappingModifyRequest(
+            itemId = itemId,
+            mappingId = mappingId,
+            actionId = actionId,
+            gestureId = gestureId
+        )
+        return gestureService.modifyMappingItem(request)
     }
 
     // 3.1 프리셋 생성
