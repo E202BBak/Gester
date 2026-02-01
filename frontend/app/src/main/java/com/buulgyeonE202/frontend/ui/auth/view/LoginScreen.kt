@@ -67,7 +67,15 @@ fun LoginScreen(
         isAutoLoginChecked = false,
         onAutoLoginChange = {},
         loginError = loginError,
-        onInputChange = { viewModel.clearLoginError() }
+        onInputChange = { viewModel.clearLoginError() },
+        // 🔥 [추가] 오프라인 버튼 클릭 시 동작
+        onOfflineClick = {
+            viewModel.enableOfflineMode()
+            // 홈으로 이동 + 뒤로가기 시 로그인화면 스킵
+            navController.navigate("gesture_home") {
+                popUpTo("login_screen") { inclusive = true }
+            }
+        },
     )
 }
 
@@ -80,6 +88,7 @@ fun LoginContent(
     isAutoLoginChecked: Boolean,
     onAutoLoginChange: (Boolean) -> Unit,
     loginError: String? = null,
+    onOfflineClick: () -> Unit,
     onInputChange: () -> Unit = {}
 ) {
     var email by remember { mutableStateOf("") }
@@ -100,8 +109,11 @@ fun LoginContent(
                 .padding(innerPadding)
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            // verticalArrangement = Arrangement.Center // weight를 쓰므로 제거해도 무방하나 둬도 상관없음
         ) {
+            // 1. 위쪽 여백 (화면 상단 ~ 콘텐츠 사이 공간 차지)
+            Spacer(modifier = Modifier.weight(1f))
+
             Text(
                 text = "Galaxy AI\nPresentation",
                 style = MaterialTheme.typography.headlineLarge,
@@ -275,6 +287,22 @@ fun LoginContent(
                     modifier = Modifier.clickable { onSignupClick() }
                 )
             }
+
+            // 2. 아래쪽 여백 (콘텐츠 하단 ~ 오프라인 버튼 사이 공간 차지)
+            Spacer(modifier = Modifier.weight(1f))
+
+            // 오프라인 모드 버튼 (최하단 고정)
+            TextButton(
+                onClick = onOfflineClick,
+                modifier = Modifier.padding(bottom = 16.dp) // 바닥이랑 너무 딱 붙지 않게 약간 띄움
+            ) {
+                Text(
+                    text = "인터넷 없이 사용하기 (오프라인 모드)",
+                    color = Color.Gray,
+                    fontSize = 13.sp,
+                    textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline
+                )
+            }
         }
     }
 }
@@ -289,6 +317,7 @@ fun LoginScreenPreview() {
             onFindPasswordClick = {}, // 🔥 빈 함수 전달
             isAutoLoginChecked = false,
             onAutoLoginChange = {},
+            onOfflineClick = {},
             loginError = "이메일 또는 비밀번호가 올바르지 않습니다."
         )
     }
