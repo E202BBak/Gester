@@ -29,10 +29,10 @@ public class GestureService {
         return gestureList;
     }
 
-    public List<GestureFixResponse> findAllGesturesWithAction(int mappingId){
+    public List<GestureFixResponse> findAvailableGesturesForAction(int mappingId, Long actionId){
         validator.validatePositiveId(mappingId);
 
-        List<GestureFixResponse> gestureList = gestureMapper.findAllWithAction(mappingId);
+        List<GestureFixResponse> gestureList = gestureMapper.findAvailableGesturesForAction(mappingId, actionId);
 
         if (gestureList == null || gestureList.isEmpty()) {
             throw new CustomException(ErrorCode.GESTURE_NOT_FOUND);

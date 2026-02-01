@@ -84,9 +84,11 @@ public class MappingController {
                 .body(notUseGesture);
     }
 
-    @GetMapping("/meta/gestures/{mappingId}/fix")
-    public ResponseEntity<List<GestureFixResponse>> getAllGesturesWithAction(@PathVariable Long mappingId){
-        List<GestureFixResponse> gestureList = gestureService.findAllGesturesWithAction(mappingId.intValue());
+    @GetMapping("/meta/gestures/{mappingId}/fix/{actionId}")
+    public ResponseEntity<List<GestureFixResponse>> getAvailableGesturesForAction(
+            @PathVariable Long mappingId,
+            @PathVariable Long actionId){
+        List<GestureFixResponse> gestureList = gestureService.findAvailableGesturesForAction(mappingId.intValue(), actionId);
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(gestureList);
     }
