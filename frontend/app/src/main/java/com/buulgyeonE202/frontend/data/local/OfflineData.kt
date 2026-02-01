@@ -48,9 +48,16 @@ object OfflineData {
     )
 
     // 3. 전체 제스처 목록 (할당 화면에서 보여줄 목록)
+// 3. 전체 제스처 목록
     val gestureList = listOf(
-        GestureResponseItem(gestureId = 1, name = "검지 펴기", description = "검지 손가락을 펴는 동작"),
-        GestureResponseItem(gestureId = 2, name = "브이(V)", description = "손가락으로 V를 만드는 동작"),
+        GestureResponseItem(
+            gestureId = 1, name = "검지 펴기", description = "검지 손가락을 펴는 동작",
+            isUsed = true, actionName = "다음 슬라이드"
+        ),
+        GestureResponseItem(
+            gestureId = 2, name = "브이(V)", description = "손가락으로 V를 만드는 동작",
+            isUsed = false
+        ),
         GestureResponseItem(gestureId = 3, name = "손 들기", description = "손바닥을 펴서 드는 동작"),
         GestureResponseItem(gestureId = 4, name = "왼쪽 스와이프", description = "손을 왼쪽으로 미는 동작"),
         GestureResponseItem(gestureId = 5, name = "오른쪽 스와이프", description = "손을 오른쪽으로 미는 동작"),
