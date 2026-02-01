@@ -69,10 +69,9 @@ class AuthViewModel @Inject constructor(
                         // 토큰 저장
                         tokenManager.saveTokens(loginData.accessToken, loginData.refreshToken ?: "")
                         tokenManager.saveUserEmail(email)
-
-                        // 자동 로그인 설정값 저장
-                        Log.d("AUTH_TEST", "로그인 성공! 자동 로그인 설정: $isAutoLogin")
                         tokenManager.setAutoLogin(isAutoLogin)
+
+                        gestureRepository.isOfflineMode = false
 
                         _loginState.value = "SUCCESS"
                     } else {
