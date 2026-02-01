@@ -38,6 +38,7 @@ class HumanTrackingManager @Inject constructor(
         private const val TAG = "HumanTrackingManager"
         private const val VISIBILITY_THRESHOLD = 0.6
 
+        // 규동씨랑 이야기해보고 오른쪽으로 갈 수록 0이 되는게 아니면 이걸 바꿀 것
         private const val OUT_LEFT_THRESHOLD = 0.33f    // 이보다 작으면 RIGHT 탈출
         private const val IN_LEFT_THRESHOLD = 0.4125f   // 이보다 커야 CENTER 복귀
         private const val IN_RIGHT_THRESHOLD = 0.5775f  // 이보다 작아야 CENTER 복귀
@@ -136,10 +137,13 @@ class HumanTrackingManager @Inject constructor(
                 Log.d(TAG, "currentPixels: $px $py")
 
                 // 2. 제어용: 폰 회전 및 모터 방향에 맞춘 X 좌표 계산
+                // 규동님이랑 이야기 해보고 바꾸기
+                // 지금 오른쪽으로 갈 수록 좌표 작아짐, 반대였던거 같은데
+                // 반대면 전부 그냥 px를 넣고
                 var controlX = when {
-                    rotation <= 30 || rotation >= 350 -> 1.0f - px
-                    rotation in 80..100 -> 1.0f - py
-                    rotation in 260..280 -> py
+                    rotation == 0 -> 1.0f - px
+                    rotation == 90 -> 1.0f - px
+                    rotation == 180 -> 1.0f - px
                     else -> 1.0f - px
                 }
 
@@ -225,25 +229,6 @@ class HumanTrackingManager @Inject constructor(
         )
         return dist / dt
     }
-
-    /**
-     * 방향 판정 (전면 카메라 기준)
-     */
-//    private fun determineDirection(xCoords: List<Float>, width: Int): String {
-//        if (xCoords.isEmpty()) return "CENTER"
-//
-////        val w1_3 = width / 3.0
-////        val w2_3 = (width * 2) / 3.0
-//
-//        val w1_3 = 0.33f // 정규화
-//        val w2_3 = 0.66f // 정규화
-//
-//        return when {
-//            xCoords.any { it < w1_3 } -> "RIGHT"  // 화면 왼쪽 = 실제 오른쪽
-//            xCoords.any { it > w2_3 } -> "LEFT"   // 화면 오른쪽 = 실제 왼쪽
-//            else -> "CENTER"
-//        }
-//    }
 
     /**
      * 방향 판정 (히스테리시스 로직)

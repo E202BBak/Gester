@@ -317,7 +317,7 @@ fun CameraPage(
                     modifier = Modifier.fillMaxSize(),
                     update = { view ->
                         val isFront = state.lensFacing == LensFacing.FRONT
-                        view.setResults(trackingState, isFront)
+                        view.setResults(trackingState, isFront, Imgrotation)
                     }
                 )
             }

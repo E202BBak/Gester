@@ -2,12 +2,11 @@ package com.buulgyeonE202.frontend.ui.ai
 
 import com.buulgyeonE202.frontend.data.manager.HumanTrackingManager
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
+import android.graphics.* // Canvas, Color, Paint 통합
 import android.util.AttributeSet
-import android.view.View
+import android.view.View // 부모인 View로부터 자신의 크기 정보인 width, height를 물려받음
 import android.util.Log
+
 
 /**
  * 휴먼 트래킹 시각화 오버레이
@@ -15,137 +14,149 @@ import android.util.Log
  * - 1/3, 2/3 가이드라인 표시
  * - 방향 및 속도 텍스트 표시
  */
-class TrackingOverlayView @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null
-) : View(context, attrs) {
+class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
-    private val eyePaint = Paint().apply {
-        color = Color.BLUE
-        style = Paint.Style.FILL
-    }
+    private var trackingState: HumanTrackingManager.TrackingState? = null // 각 인체 중심점 좌표 정보
+    private val eyePaint = Paint()
+    private val shoulderPaint = Paint()
+    private val guidelinePaint = Paint() // 지금은 필요 X
+    private val directionPaint = Paint() // 지금은 필요 X
 
-    private val shoulderPaint = Paint().apply {
-        color = Color.GREEN
-        style = Paint.Style.FILL
-    }
-
-    private val torsoPaint = Paint().apply {
-        color = Color.RED
-        style = Paint.Style.FILL
-    }
-
-    private val guidelinePaint = Paint().apply {
-        color = Color.LTGRAY
-        strokeWidth = 2f
-        style = Paint.Style.STROKE
-    }
-
-    private val textPaint = Paint().apply {
-        color = Color.WHITE
-        textSize = 36f
-        isAntiAlias = true
-        setShadowLayer(3f, 1f, 1f, Color.BLACK)
-    }
-
-    private val directionPaint = Paint().apply {
-        textSize = 56f
-        isAntiAlias = true
-        isFakeBoldText = true
-        setShadowLayer(4f, 2f, 2f, Color.BLACK)
-    }
-
-    private var trackingState: HumanTrackingManager.TrackingState? = null
     private var isFrontCamera: Boolean = true
+    private var phoneRotation: Int = 0
 
-    fun setResults(state: HumanTrackingManager.TrackingState, isFront: Boolean) {
-        trackingState = state
-        isFrontCamera = isFront
-        invalidate()
+    init {
+        initPaints()
     }
 
-    fun clear() {
-        trackingState = null
-        invalidate()
-    }
-
-    private fun normalizedToView(nx: Float, ny: Float, viewW: Int, viewH: Int, imgW: Int, imgH: Int): Pair<Float, Float> {
-        if (imgW == 0 || imgH == 0) return Pair(nx * viewW, ny * viewH)
-
-        val imageAspect = imgW.toFloat() / imgH
-        val viewAspect = viewW.toFloat() / viewH
-
-        val scaledW: Float
-        val scaledH: Float
-        if (imageAspect > viewAspect) {
-            // 이미지가 더 넓음 → 높이 맞추고 좌우 crop
-            scaledH = viewH.toFloat()
-            scaledW = viewH * imageAspect
-        } else {
-            // 이미지가 더 좁음 → 너비 맞추고 상하 crop
-            scaledW = viewW.toFloat()
-            scaledH = viewW / imageAspect
+    private fun initPaints() {
+        eyePaint.apply {
+            color = Color.BLUE
+            style = Paint.Style.FILL
         }
 
-        val offsetX = (scaledW - viewW) / 2f
-        val offsetY = (scaledH - viewH) / 2f
+        shoulderPaint.apply {
+            color = Color.RED
+            style = Paint.Style.FILL
+        }
 
-        val x = nx * scaledW - offsetX
-        val y = ny * scaledH - offsetY
-        return Pair(x, y)
+        guidelinePaint.apply {
+            color = Color.LTGRAY
+            strokeWidth = 2f
+            style = Paint.Style.STROKE
+        }
+
+        directionPaint.apply {
+            color = Color.GREEN
+            textSize = 56f
+            isAntiAlias = true // 글자를 부드럽게
+            isFakeBoldText = true // 글자를 굵게 강조
+        }
+    }
+
+    fun setResults(
+        state: HumanTrackingManager.TrackingState,
+        frontCamera: Boolean = true,
+        rotation: Int = 0,
+    ) {
+        trackingState = state
+        isFrontCamera = frontCamera
+        phoneRotation = rotation
+        postInvalidate()
+
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
-        val w = width
-        val h = height
-
-        // 가이드라인
-        val w1_3 = w / 3f
-        val w2_3 = (w * 2) / 3f
-        canvas.drawLine(w1_3, 0f, w1_3, h.toFloat(), guidelinePaint)
-        canvas.drawLine(w2_3, 0f, w2_3, h.toFloat(), guidelinePaint)
+        // 가이드라인 그리기 (1/3, 2/3 지점)
+//        canvas.drawLine(width / 3f, 0f, width / 3f, height.toFloat(), guidelinePaint)
+//        canvas.drawLine(width * 2 / 3f, 0f, width * 2 / 3f, height.toFloat(), guidelinePaint)
 
         val state = trackingState ?: return
-        val imgW = state.imageWidth
-        val imgH = state.imageHeight
+        val viewW = width.toFloat()
+        val viewH = height.toFloat()
 
-        // 눈 (정규화 좌표 → FILL_CENTER 보정 → View 좌표)
+        // 기기 회전에 따른 이미지-뷰 간 종횡비(Aspect Ratio) 보정
+        val isRotated = phoneRotation == 90 || phoneRotation == 270
+        val actualImgW = if (isRotated) state.imageHeight else state.imageWidth
+        val actualImgH = if (isRotated) state.imageWidth else state.imageHeight
+
+        // PreviewView의 FILL_CENTER(중앙 꽉 채움) 방식에 따른 배율과 오프셋 계산
+        val scale: Float
+        val offsetX: Float
+        val offsetY: Float
+
+        if (actualImgW.toFloat() / actualImgH > viewW / viewH) {
+            scale = viewH / actualImgH
+            offsetX = (viewW - actualImgW * scale) / 2f
+            offsetY = 0f
+        } else {
+            scale = viewW / actualImgW
+            offsetX = 0f
+            offsetY = (viewH - actualImgH * scale) / 2f
+        }
+
+        // 눈 중심점 (Blue) - HumanTrackingManager의 TrackingState.eyePos 사용
         state.eyePos?.let { (nx, ny) ->
-            val mirroredX = if (isFrontCamera) 1f - nx else nx
-            val (drawX, drawY) = normalizedToView(mirroredX, ny, w, h, imgW, imgH)
-            canvas.drawCircle(drawX, drawY, 16f, eyePaint)
-            Log.d("TrackingOverlayView", "eye nx,ny: $nx $ny / draw x, y: $drawX $drawY")
+            val (vx, vy) = getTransformedPoint(
+                nx,
+                ny,
+                scale,
+                offsetX,
+                offsetY,
+                actualImgW,
+                actualImgH
+            )
+            canvas.drawCircle(vx, vy, 16f, eyePaint)
         }
 
-        // 어깨 (정규화 좌표 → FILL_CENTER 보정 → View 좌표)
+        // 어깨 중심점 (Red) - HumanTrackingManager의 TrackingState.shoulderPos 사용
         state.shoulderPos?.let { (nx, ny) ->
-            val mirroredX = if (isFrontCamera) 1f - nx else nx
-            val (drawX, drawY) = normalizedToView(mirroredX, ny, w, h, imgW, imgH)
-            canvas.drawCircle(drawX, drawY, 16f, shoulderPaint)
-            Log.d("TrackingOverlayView", "shoulder nx,ny: $nx $ny / draw x, y: $drawX $drawY")
+            val (vx, vy) = getTransformedPoint(
+                nx,
+                ny,
+                scale,
+                offsetX,
+                offsetY,
+                actualImgW,
+                actualImgH
+            )
+            canvas.drawCircle(vx, vy, 16f, shoulderPaint)
         }
 
-        // 상체
-//        state.torsoPos?.let { (x, y) ->
-//            val drawX = if (isFrontCamera) w - x else x
-//            canvas.drawCircle(drawX.toFloat(), y.toFloat(), 16f, torsoPaint)
-//        }
+//        // 방향 텍스트
+//        val dirText = "DIR: ${state.direction}"
+//        val textWidth = directionPaint.measureText(dirText)
+//        canvas.drawText(dirText, (viewW - textWidth) / 2, 100f, directionPaint)
 
-        // 속도 텍스트 (일단 필요 없어서 주석처리)
-//        textPaint.color = Color.BLUE
-//        canvas.drawText("E_Vel: ${state.eyeSpeed}", 20f, 50f, textPaint)
-//        textPaint.color = Color.GREEN
-//        canvas.drawText("S_Vel: ${state.shoulderSpeed}", 20f, 90f, textPaint)
-//        textPaint.color = Color.RED
-//        canvas.drawText("T_Vel: ${state.torsoSpeed}", 20f, 130f, textPaint)
+    }
 
-        // 방향
-        directionPaint.color = if (state.direction != "CENTER") Color.RED else Color.GREEN
-        val dirText = "DIR: ${state.direction}"
-        val textWidth = directionPaint.measureText(dirText)
-        canvas.drawText(dirText, (w - textWidth) / 2, 70f, directionPaint) // 원래 위치(여유되면 상대 위치로 바꿀 것)
-//        canvas.drawText(dirText, (w - textWidth) / 2, 150f, directionPaint)
+    private fun getTransformedPoint(
+        nx: Float,
+        ny: Float,
+        scale: Float,
+        oX: Float,
+        oY: Float,
+        aW: Int,
+        aH: Int
+    ): Pair<Float, Float> {
+        var finalX = nx
+        var finalY = ny
+        when (phoneRotation) {
+            90 -> {
+                finalX = 1f - ny; finalY = nx
+            }
+
+            180 -> {
+                finalX = 1f - nx; finalY = 1f - ny
+            }
+
+            270 -> {
+                finalX = ny; finalY = 1f - nx
+            }
+        }
+        if (isFrontCamera) finalX = 1f - finalX
+        return Pair(finalX * aW * scale + oX, finalY * aH * scale + oY)
     }
 }
