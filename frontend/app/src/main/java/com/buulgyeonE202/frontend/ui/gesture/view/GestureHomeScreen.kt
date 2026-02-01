@@ -125,7 +125,8 @@ fun GestureHomeScreen(
                 }
             } else if (isOffline) {
                 {
-                    // 오프라인 모드 종료 -> 로그인 화면으로 이동 & 스택 초기화
+                    // 오프라인 모드 끄고 이동
+                    viewModel.disableOfflineMode()
                     navController.navigate("login") {
                         popUpTo(0) { inclusive = true }
                     }

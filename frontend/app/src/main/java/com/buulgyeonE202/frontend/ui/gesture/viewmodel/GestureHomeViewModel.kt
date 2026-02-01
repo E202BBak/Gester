@@ -37,6 +37,10 @@ class GestureHomeViewModel @Inject constructor(
         fetchPresets()
     }
 
+    fun disableOfflineMode() {
+        repository.isOfflineMode = false
+    }
+
     // 프리셋 목록 조회
     fun fetchPresets() {
         viewModelScope.launch {
