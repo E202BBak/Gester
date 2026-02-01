@@ -138,27 +138,18 @@ fun GestureAssignmentScreen(
                             // 1. 리스트 컨텐츠 (로딩 중이어도 사라지지 않음)
                             Column {
                                 if (gestureOptions.isEmpty() && !isLoading) {
-                                    // 데이터 없고 로딩도 아닐 때
                                     Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(20.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(20.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text("사용 가능한 제스처가 없습니다.", color = Color.Gray)
                                     }
                                 } else {
-                                    // gestureOptions -> sortedGestureOptions 사용
+                                    // 정렬된 리스트 사용
                                     sortedGestureOptions.forEach { option ->
 
-                                        val displayName = if (option.isUsed && !option.actionName.isNullOrBlank()) {
-                                            "${option.name} (사용 중)"
-                                        } else {
-                                            option.name
-                                        }
-
                                         GestureSelectRow(
-                                            title = displayName,
+                                            title = option.name,
                                             description = option.description,
                                             isSelected = (selectedGestureId == option.gestureId),
                                             onClick = {
