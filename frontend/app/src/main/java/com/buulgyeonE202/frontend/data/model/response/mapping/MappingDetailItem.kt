@@ -1,17 +1,15 @@
 package com.buulgyeonE202.frontend.data.model.response.mapping
 
-data class MappingDetailData(
-    val presetId: Int,
-    val title: String,
-    val items: List<MappingItemDto>
-)
+import com.google.gson.annotations.SerializedName
 
-data class MappingItemDto(
-    val mappingId: Int,
-    val category: String,
+data class MappingDetailItem(
+    @SerializedName("mappingId")
+    val id: Int,
     val actionId: Int,
     val actionName: String,
+    @SerializedName("actionDescription")
     val actionDescription: String,
+    val category: String?,
     val gestureId: Int,
     val gestureName: String
 )

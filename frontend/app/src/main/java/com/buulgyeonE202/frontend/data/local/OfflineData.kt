@@ -3,68 +3,69 @@ package com.buulgyeonE202.frontend.data.local
 import com.buulgyeonE202.frontend.data.model.response.action.ActionItem
 import com.buulgyeonE202.frontend.data.model.response.gesture.GestureResponseItem
 import com.buulgyeonE202.frontend.data.model.response.mapping.MappingDetailData
-import com.buulgyeonE202.frontend.data.model.response.mapping.MappingItemDto
+import com.buulgyeonE202.frontend.data.model.response.mapping.MappingDetailItem
 import com.buulgyeonE202.frontend.data.model.response.preset.PresetItem
 
 object OfflineData {
-    // 1. 오프라인 프리셋 (대표 설정됨)
     val defaultPresetList = listOf(
         PresetItem(
             presetId = 9999,
             orderIndex = 0,
             title = "오프라인 기본 모드",
-            isRepresentative = true, // 별 꽉 참
-            gestureCount = 4
+            isRepresentative = true,
+            gestureCount = 10 // 매핑된 개수
         )
     )
 
-    // 2. 상세 매핑 정보 (뷰어용)
-    // 여기서 사용된 gestureId (3, 4, 5, 6)가 아래 리스트에도 있어야 체크 표시가 됨
+    // 오프라인 데이터는 우리가 직접 카테고리를 적어줘야 합니다!
     val defaultMappingDetail = MappingDetailData(
-        presetId = 9999,
+        mappingId = 9999,
         title = "오프라인 기본 모드",
-        items = listOf(
-            MappingItemDto(
-                mappingId = 1, category = "발표",
-                actionId = 1, actionName = "다음 슬라이드", actionDescription = "다음 페이지로 이동",
-                gestureId = 3, gestureName = "손 들기"
-            ),
-            MappingItemDto(
-                mappingId = 2, category = "발표",
-                actionId = 2, actionName = "이전 슬라이드", actionDescription = "이전 페이지로 이동",
-                gestureId = 4, gestureName = "왼쪽 스와이프"
-            ),
-            MappingItemDto(
-                mappingId = 3, category = "도구",
-                actionId = 3, actionName = "레이저 포인터", actionDescription = "포인터 활성화",
-                gestureId = 5, gestureName = "오른쪽 스와이프"
-            ),
-            MappingItemDto(
-                mappingId = 4, category = "기타",
-                actionId = 4, actionName = "발표 종료", actionDescription = "발표를 마칩니다",
-                gestureId = 6, gestureName = "주먹 쥐기"
-            )
+        category = "기본",
+        mappingItems = listOf(
+            // --- PPT 제어 ---
+            MappingDetailItem(1, 1, "프레젠테이션 시작", "첫 슬라이드 시작 (F5)", "PPT 제어", 1, "주먹 쥐기"),
+            MappingDetailItem(2, 2, "다음 슬라이드", "다음 페이지 이동 (→)", "PPT 제어", 2, "손바닥 펴기"),
+            MappingDetailItem(3, 3, "이전 슬라이드", "이전 페이지 이동 (←)", "PPT 제어", 3, "사랑해(수화)"),
+            MappingDetailItem(4, 4, "첫 슬라이드로 이동", "Home 키 입력", "PPT 제어", 4, "오케이"),
+            MappingDetailItem(5, 5, "화면 암전", "화면을 검게 가림 (B)", "PPT 제어", 5, "새끼손가락 90도"),
+            MappingDetailItem(6, 6, "화면 백색", "화면을 하얗게 가림 (W)", "PPT 제어", 6, "검지 올리기"),
+            MappingDetailItem(7, 7, "프레젠테이션 종료", "발표 종료 (ESC)", "PPT 제어", 7, "브이"),
+            MappingDetailItem(8, 8, "영상 재생/일시정지", "미디어 토글 (Alt+P)", "미디어 제어", 8, "브이 90도"),
+            MappingDetailItem(9, 9, "가상 데스크탑 전환", "오른쪽으로 이동", "PC 제어", 9, "전화 모양"),
+            MappingDetailItem(10, 10, "기본 데스크탑 전환", "왼쪽으로 이동", "PC 제어", 10, "다이얼 돌리기")
         )
     )
 
-    // 3. 전체 제스처 목록 (할당 화면에서 보여줄 목록)
-// 3. 전체 제스처 목록
+    // AppDatabase와 동일한 14개 제스처
     val gestureList = listOf(
-        GestureResponseItem(
-            gestureId = 1, name = "검지 펴기", description = "검지 손가락을 펴는 동작",
-            isUsed = true, actionName = "다음 슬라이드"
-        ),
-        GestureResponseItem(
-            gestureId = 2, name = "브이(V)", description = "손가락으로 V를 만드는 동작",
-            isUsed = false
-        ),
-        GestureResponseItem(gestureId = 3, name = "손 들기", description = "손바닥을 펴서 드는 동작"),
-        GestureResponseItem(gestureId = 4, name = "왼쪽 스와이프", description = "손을 왼쪽으로 미는 동작"),
-        GestureResponseItem(gestureId = 5, name = "오른쪽 스와이프", description = "손을 오른쪽으로 미는 동작"),
-        GestureResponseItem(gestureId = 6, name = "주먹 쥐기", description = "주먹을 꽉 쥐는 동작"),
-        GestureResponseItem(gestureId = 7, name = "OK 사인", description = "엄지와 검지로 원을 만드는 동작")
+        GestureResponseItem(1, "주먹 쥐기", "Closed_Fist", false),
+        GestureResponseItem(2, "손바닥 펴기", "Curve_Palm", false),
+        GestureResponseItem(3, "사랑해(수화)", "ILoveYou", false),
+        GestureResponseItem(4, "오케이", "Okay", false),
+        GestureResponseItem(5, "새끼손가락 90도", "Pinky_90", false),
+        GestureResponseItem(6, "검지 올리기", "Pointing_Up", false),
+        GestureResponseItem(7, "브이", "Victory", false),
+        GestureResponseItem(8, "브이 90도", "Victory_90", false),
+        GestureResponseItem(9, "전화 모양", "Call_Hand", false),
+        GestureResponseItem(10, "다이얼 돌리기", "Dial_Turn", false),
+        GestureResponseItem(11, "젓가락 세로", "Chopsticks_Vertical", false),
+        GestureResponseItem(12, "젓가락 가로", "Chopsticks_Horizontal", false),
+        GestureResponseItem(13, "11자", "Number_11", false),
+        GestureResponseItem(14, "잼잼", "Jamjam", false)
     )
 
-    // 4. 빈 리스트 (에러 방지용)
-    val emptyActions = emptyList<ActionItem>()
+    // AppDatabase와 동일한 11개 액션 (카테고리 포함)
+    val actionList = listOf(
+        ActionItem(1, "프레젠테이션 시작", "첫 슬라이드 시작", "PPT 제어"),
+        ActionItem(2, "다음 슬라이드", "다음 페이지 이동", "PPT 제어"),
+        ActionItem(3, "이전 슬라이드", "이전 페이지 이동", "PPT 제어"),
+        ActionItem(4, "첫 슬라이드로 이동", "맨 처음으로 이동", "PPT 제어"),
+        ActionItem(5, "화면 암전", "화면을 검게 가림", "PPT 제어"),
+        ActionItem(6, "화면 백색", "화면을 하얗게 가림", "PPT 제어"),
+        ActionItem(7, "프레젠테이션 종료", "쇼 종료", "PPT 제어"),
+        ActionItem(8, "영상 재생/일시정지", "미디어 컨트롤", "미디어 제어"),
+        ActionItem(9, "가상 데스크탑 전환", "오른쪽 화면으로 이동", "PC 제어"),
+        ActionItem(10, "기본 데스크탑 전환", "왼쪽 화면으로 이동", "PC 제어")
+    )
 }

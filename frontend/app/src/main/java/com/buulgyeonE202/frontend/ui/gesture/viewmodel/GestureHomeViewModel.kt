@@ -49,9 +49,11 @@ class GestureHomeViewModel @Inject constructor(
                 val response = repository.getMappingList()
                 if (response.isSuccessful && response.body()?.isSuccess == true) {
                     _presetList.value = response.body()?.data ?: emptyList()
-                    Log.d("GestureHome", "목록 갱신 완료: ${_presetList.value.size}개")
+                    launch {
+                        repository.syncRepresentative()
+                    }
                 } else {
-                    Log.e("GestureHome", "목록 로드 실패: ${response.code()}")
+                    _errorEvent.emit("목록을 불러오는데 실패했습니다.")
                 }
             } catch (e: Exception) {
                 Log.e("GestureHome", "네트워크 에러", e)
@@ -80,16 +82,28 @@ class GestureHomeViewModel @Inject constructor(
         }
     }
 
-    // 대표 설정
+    // 대표 설정 (API 호출 + 로컬 DB 동기화)
     fun setRepresentative(presetId: Int) {
         viewModelScope.launch {
             try {
-                val response = repository.setRepresentative(presetId)
-                if (response.isSuccessful && response.body()?.isSuccess == true) {
-                    fetchPresets() // 목록 갱신 (정렬 반영)
+                // 기존 repository.setRepresentative(presetId) 대신
+                // DB 동기화 로직이 포함된 applyAndSyncPreset 호출
+                val result = repository.applyAndSyncPreset(presetId)
+
+                result.onSuccess {
+                    Log.d("GestureHome", "대표 설정 및 DB 동기화 완료")
+                    fetchPresets() // 목록 갱신 (UI 별표 반영)
                 }
+                    .onFailure { e ->
+                        Log.e("GestureHome", "대표 설정 실패", e)
+                        // 에러 발생 시 사용자에게 알림
+                        _errorEvent.emit("설정에 실패했습니다: ${e.message}")
+                        // 실패했다면 목록을 다시 불러와서 UI 상태(별표)를 롤백하는 것이 안전함
+                        fetchPresets()
+                    }
             } catch (e: Exception) {
-                Log.e("GestureHome", "대표 설정 실패", e)
+                Log.e("GestureHome", "대표 설정 중 예외 발생", e)
+                _errorEvent.emit("오류가 발생했습니다.")
             }
         }
     }

@@ -52,6 +52,9 @@ class GestureViewModel @Inject constructor(
     private val _mappingDetailItems = MutableStateFlow<List<GestureDetailItem>>(emptyList())
     val mappingDetailItems: StateFlow<List<GestureDetailItem>> = _mappingDetailItems.asStateFlow()
 
+    private val _applyEvent = MutableSharedFlow<String>()
+    val applyEvent = _applyEvent.asSharedFlow()
+
     private val _presetTitle = MutableStateFlow("")
     val presetTitle = _presetTitle.asStateFlow()
 
@@ -163,29 +166,26 @@ class GestureViewModel @Inject constructor(
             try {
                 val response = repository.getMappingDetail(mappingId)
                 if (response.isSuccessful && response.body()?.isSuccess == true) {
-                    val data = response.body()?.data
-                    if (data != null) {
-                        _presetTitle.value = data.title
+                    val detailData = response.body()?.data
 
-                        _mappingDetailItems.value = data.items.map { item ->
-                            GestureDetailItem(
-                                id = item.mappingId,
-                                actionId = item.actionId,
-                                gestureId = item.gestureId, // 서버에서 받은 gestureId 연결
-                                category = item.category ?: "기타",
-                                actionName = item.actionName,
-                                description = item.actionDescription,
-                                gestureName = item.gestureName,
-                                iconRes = getIconByGestureName(item.gestureName)
-                            )
-                        }
-                    }
-                } else {
-                    _presetTitle.value = "정보 없음"
-                    _mappingDetailItems.value = emptyList()
+                    // 1. items -> mappingItems로 변경
+                    val detailItems = detailData?.mappingItems?.map { item ->
+                        GestureDetailItem(
+                            id = item.id,
+                            actionId = item.actionId,
+                            gestureId = item.gestureId,
+                            category = item.category ?: "발표",
+                            actionName = item.actionName,
+                            description = item.actionDescription,
+                            gestureName = item.gestureName,
+                            iconRes = getIconByGestureName(item.gestureName) // 제스처 이름 기반 아이콘 매핑 함수 필요
+                        )
+                    } ?: emptyList()
+
+                    _mappingDetailItems.value = detailItems
                 }
             } catch (e: Exception) {
-                Log.e("GestureVM", "❌ 상세 조회 에러", e)
+                Log.e("GESTURE", "상세 조회 실패", e)
             } finally {
                 _isLoading.value = false
             }

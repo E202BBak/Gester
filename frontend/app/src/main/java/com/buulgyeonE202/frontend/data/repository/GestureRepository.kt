@@ -15,10 +15,16 @@ import com.buulgyeonE202.frontend.data.model.response.preset.CreatePresetRespons
 import com.buulgyeonE202.frontend.data.model.response.preset.PresetItem
 import com.buulgyeonE202.frontend.data.model.response.preset.RepresentativeResponse
 
+import android.content.SharedPreferences
+import android.util.Log
+
 import retrofit2.Response
 
 import com.buulgyeonE202.frontend.data.local.OfflineData
+import com.buulgyeonE202.frontend.data.local.dao.MappingDao
+import com.buulgyeonE202.frontend.data.local.entity.CurrentMappingEntity
 import com.buulgyeonE202.frontend.data.model.request.MappingModifyRequest
+
 import okhttp3.ResponseBody.Companion.toResponseBody
 
 import javax.inject.Inject
@@ -26,7 +32,9 @@ import javax.inject.Singleton
 
 @Singleton
 class GestureRepository @Inject constructor(
-    private val gestureService: GestureService
+    private val gestureService: GestureService,
+    private val mappingDao: MappingDao,
+    private val sharedPreferences: SharedPreferences
 ) {
     // 오프라인 모드 플래그
     var isOfflineMode: Boolean = false
@@ -70,6 +78,94 @@ class GestureRepository @Inject constructor(
             return Response.success(OfflineData.gestureList)
         }
         return gestureService.getGesturesForAction(mappingId, actionId)
+    }
+
+    // 스마트한 동기화 함수
+    suspend fun syncRepresentative(): Result<Unit> {
+        return try {
+            if (isOfflineMode) return Result.success(Unit)
+
+            val listResponse = gestureService.getMappingList()
+            if (!listResponse.isSuccessful || listResponse.body()?.isSuccess == false) {
+                return Result.failure(Exception("목록 조회 실패"))
+            }
+            val presetList = listResponse.body()?.data ?: emptyList()
+            val serverRepresentative = presetList.find { it.isRepresentative }
+            val serverRepId = serverRepresentative?.presetId ?: -1
+            val localRepId = sharedPreferences.getInt("cached_rep_id", -1)
+
+            if (serverRepId != -1 && serverRepId == localRepId) {
+                Log.d("GestureRepository", "이미 최신 상태입니다. (ID: $serverRepId)")
+                return Result.success(Unit)
+            }
+
+            if (serverRepresentative == null) {
+                mappingDao.clearAll()
+                saveCachedId(-1)
+                return Result.success(Unit)
+            }
+
+            val detailResponse = gestureService.getMappingDetail(serverRepresentative.presetId)
+            if (detailResponse.isSuccessful && detailResponse.body()?.data != null) {
+                val detailData = detailResponse.body()!!.data!!
+
+                val entities = detailData.mappingItems.map { item ->
+                    CurrentMappingEntity(
+                        gestureId = item.gestureId, // Int 그대로 대입
+                        actionId = item.actionId  // Int 그대로 대입
+                    )
+                }
+                mappingDao.overwriteMappings(entities)
+                saveCachedId(serverRepId) // 캐시 업데이트
+
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("상세 조회 실패"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    // [수정] applyAndSyncPreset 함수
+    suspend fun applyAndSyncPreset(mappingId: Int): Result<Unit> {
+        return try {
+            if (isOfflineMode) return Result.success(Unit)
+
+            val applyResponse = gestureService.applyRepresentative(mappingId)
+
+            if (applyResponse.isSuccessful && applyResponse.body()?.isSuccess == true) {
+                val detailResponse = gestureService.getMappingDetail(mappingId)
+
+                if (detailResponse.isSuccessful && detailResponse.body()?.data != null) {
+                    val detailData = detailResponse.body()!!.data!!
+
+                    val entities = detailData.mappingItems.map { item ->
+                        CurrentMappingEntity(
+                            gestureId = item.gestureId, // Int
+                            actionId = item.actionId  // Int
+                        )
+                    }
+                    mappingDao.overwriteMappings(entities)
+                    saveCachedId(mappingId)
+
+                    Log.d("GestureRepository", "DB 저장 및 동기화 완료: $mappingId")
+                    Result.success(Unit)
+                } else {
+                    Result.failure(Exception("상세 정보 조회 실패"))
+                }
+            } else {
+                Result.failure(Exception("대표 설정 API 실패"))
+            }
+        } catch (e: Exception) {
+            Log.e("GestureRepository", "동기화 중 에러", e)
+            Result.failure(e)
+        }
+    }
+
+    // ID 저장 헬퍼 함수
+    private fun saveCachedId(id: Int) {
+        sharedPreferences.edit().putInt("cached_rep_id", id).apply()
     }
 
     suspend fun modifyMapping(itemId: Int, mappingId: Int, actionId: Int, gestureId: Int): Response<Unit> {
@@ -120,5 +216,10 @@ class GestureRepository @Inject constructor(
     // 매핑 아이템 삭제 함수
     suspend fun deleteMappingItem(mappingId: Int, mappingItemId: Int): Response<DeleteMappingItemResponse> {
         return gestureService.deleteMappingItem(mappingId, mappingItemId)
+    }
+
+    // AI 인식 결과 처리용 함수
+    suspend fun getCommandByGesture(gestureString: String): String? {
+        return mappingDao.findHidCommand(gestureString)
     }
 }
