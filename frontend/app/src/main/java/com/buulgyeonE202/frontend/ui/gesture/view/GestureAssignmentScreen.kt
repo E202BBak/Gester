@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.buulgyeonE202.frontend.ui.component.MainBottomBar // ✅ 탭바 import
+import com.buulgyeonE202.frontend.ui.component.MainBottomBar
 import com.buulgyeonE202.frontend.ui.component.PrimaryButton
 import com.buulgyeonE202.frontend.ui.component.ScrollableScreenTemplate
 import com.buulgyeonE202.frontend.ui.gesture.component.GestureSelectRow
@@ -28,18 +28,20 @@ import java.nio.charset.StandardCharsets
 
 @Composable
 fun GestureAssignmentScreen(
-    navController: NavController, // ✅ 탭바 네비게이션용 추가
+    navController: NavController,
     mappingId: Int,
     actionId: Int,
     actionTitle: String,
     actionDescription: String,
     currentGestureId: Int,
+    itemId: Int = -1, // 수정을 위해 itemId가 필요. (기본값 -1)
     viewModel: GestureViewModel = hiltViewModel(),
     onBackClick: () -> Unit,
     onSaveComplete: () -> Unit
 ) {
     val context = LocalContext.current
 
+    // URL 디코딩 (한글 깨짐 방지)
     val decodedTitle = remember(actionTitle) {
         URLDecoder.decode(actionTitle, StandardCharsets.UTF_8.toString())
     }
@@ -47,18 +49,31 @@ fun GestureAssignmentScreen(
         URLDecoder.decode(actionDescription, StandardCharsets.UTF_8.toString())
     }
 
+    // ViewModel 상태 구독
     val gestureOptions by viewModel.gestureList.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
 
-    var selectedGestureId by remember { mutableIntStateOf(currentGestureId) }
-
-    LaunchedEffect(Unit, mappingId) {
-        viewModel.fetchGestures(mappingId)
+    // 현재 할당된 제스처(currentGestureId)가 있으면 맨 앞으로 오도록 정렬
+    // sortedByDescending { 조건 } : 조건이 true인 게 맨 앞으로 옴
+    val sortedGestureOptions = remember(gestureOptions, currentGestureId) {
+        gestureOptions.sortedByDescending { it.gestureId == currentGestureId }
     }
 
+    // 오프라인 모드 확인
+    val isOffline = viewModel.isOfflineMode
+
+    // 선택된 제스처 ID 관리
+    var selectedGestureId by remember { mutableIntStateOf(currentGestureId) }
+
+    // 화면 진입 시 '기능 할당용 제스처 목록(fix)' API 호출
+    LaunchedEffect(Unit, mappingId, actionId) {
+        viewModel.fetchGesturesForAction(mappingId, actionId)
+    }
+
+    // 목록이 로드되었을 때, 초기 선택값이 없다면 첫 번째 항목 선택 (UX 옵션)
     LaunchedEffect(gestureOptions) {
         if (gestureOptions.isNotEmpty() && selectedGestureId == -1) {
-            selectedGestureId = gestureOptions[0].id
+            selectedGestureId = gestureOptions[0].gestureId // gestureId 주의
         }
     }
 
@@ -67,7 +82,6 @@ fun GestureAssignmentScreen(
     ScrollableScreenTemplate(
         title = decodedTitle,
         onBackClick = onBackClick,
-        // ✅ 1. 스캐폴드의 바텀바 자리에는 탭바(MainBottomBar)를 넣습니다.
         bottomBar = {
             MainBottomBar(
                 currentRoute = "gesture_home",
@@ -86,17 +100,16 @@ fun GestureAssignmentScreen(
         }
     ) { paddingValues ->
 
-        // ✅ 2. 내부 컨텐츠 영역을 분할 (위: 스크롤 내용 / 아래: 저장 버튼)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues) // 상단바, 탭바 사이 영역
+                .padding(paddingValues)
                 .background(Color(0xFFF5F5F5))
         ) {
-            // [A] 스크롤 되는 상세 내용 (남은 공간 꽉 채움)
+            // [A] 스크롤 영역
             Column(
                 modifier = Modifier
-                    .weight(1f) // 버튼 위 공간을 모두 차지
+                    .weight(1f)
                     .verticalScroll(scrollState)
                     .padding(horizontal = 20.dp)
             ) {
@@ -116,20 +129,49 @@ fun GestureAssignmentScreen(
                         Text("제스처 설정", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        if (isLoading) {
-                            Box(modifier = Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = Primary500)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 200.dp), // 로딩바가 뜰 최소 공간 확보
+                            contentAlignment = Alignment.Center
+                        ) {
+                            // 1. 리스트 컨텐츠 (로딩 중이어도 사라지지 않음)
+                            Column {
+                                if (gestureOptions.isEmpty() && !isLoading) {
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("사용 가능한 제스처가 없습니다.", color = Color.Gray)
+                                    }
+                                } else {
+                                    // 정렬된 리스트 사용
+                                    sortedGestureOptions.forEach { option ->
+
+                                        GestureSelectRow(
+                                            title = option.name,
+                                            description = option.description,
+                                            isSelected = (selectedGestureId == option.gestureId),
+                                            onClick = {
+                                                if (!isOffline) {
+                                                    selectedGestureId = option.gestureId
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
                             }
-                        } else if (gestureOptions.isEmpty()) {
-                            Box(modifier = Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
-                                Text("사용 가능한 제스처가 없습니다.", color = Color.Gray)
-                            }
-                        } else {
-                            gestureOptions.forEach { option ->
-                                GestureSelectRow(
-                                    option = option,
-                                    isSelected = (selectedGestureId == option.id),
-                                    onClick = { selectedGestureId = option.id }
+
+                            // 2. 로딩 인디케이터 (isLoading일 때만 화면 중앙에 뜸)
+                            if (isLoading) {
+                                // 배경을 살짝 반투명하게 덮어줌 (선택 사항)
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .background(Color.White.copy(alpha = 0.5f))
+                                )
+                                CircularProgressIndicator(
+                                    color = Primary500
                                 )
                             }
                         }
@@ -137,32 +179,49 @@ fun GestureAssignmentScreen(
                 }
             }
 
-            // [B] 저장 버튼 (탭바 바로 위에 고정)
-            Surface(
-                color = LightGray,
-                shadowElevation = 8.dp // 살짝 그림자를 주어 리스트와 구분
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
+            // [B] 저장 버튼 (오프라인이면 숨김)
+            if (!isOffline) {
+                Surface(
+                    color = LightGray,
+                    shadowElevation = 8.dp
                 ) {
-                    PrimaryButton(
-                        text = "저장",
-                        enabled = selectedGestureId != -1,
-                        onClick = {
-                            if (selectedGestureId != -1) {
-                                viewModel.registerMapping(
-                                    mappingId = mappingId,
-                                    actionId = actionId,
-                                    gestureId = selectedGestureId
-                                ) {
-                                    Toast.makeText(context, "저장되었습니다.", Toast.LENGTH_SHORT).show()
-                                    onSaveComplete()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 16.dp)
+                    ) {
+                        PrimaryButton(
+                            text = "저장",
+                            enabled = selectedGestureId != -1 && !isLoading, // 로딩 중 클릭 방지
+                            onClick = {
+                                if (selectedGestureId != -1) {
+                                    // [분기 처리] itemId가 유효하면 수정, 아니면 추가
+                                    if (itemId != -1) {
+                                        // 1. 수정 (PATCH)
+                                        viewModel.modifyMapping(
+                                            itemId = itemId,
+                                            mappingId = mappingId,
+                                            actionId = actionId,
+                                            gestureId = selectedGestureId
+                                        ) {
+                                            Toast.makeText(context, "수정되었습니다.", Toast.LENGTH_SHORT).show()
+                                            onSaveComplete()
+                                        }
+                                    } else {
+                                        // 2. 추가 (POST)
+                                        viewModel.registerMapping(
+                                            mappingId = mappingId,
+                                            actionId = actionId,
+                                            gestureId = selectedGestureId
+                                        ) {
+                                            Toast.makeText(context, "저장되었습니다.", Toast.LENGTH_SHORT).show()
+                                            onSaveComplete()
+                                        }
+                                    }
                                 }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }

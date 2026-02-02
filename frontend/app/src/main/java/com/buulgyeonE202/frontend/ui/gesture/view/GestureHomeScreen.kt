@@ -110,19 +110,34 @@ fun GestureHomeScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val isOffline = viewModel.isOfflineMode
+
     Box(modifier = Modifier.fillMaxSize()) {
         ScrollableScreenTemplate(
             title = "Gesture",
+            // 뒤로가기 버튼 로직 변경
+            // 편집 모드이거나, 오프라인 모드일 때 뒤로가기 버튼 활성화
             onBackClick = if (isEditMode) {
                 {
+                    // 편집 모드 취소
                     isEditMode = false
                     selectedPreset = null
                 }
+            } else if (isOffline) {
+                {
+                    // 오프라인 모드 끄고 이동
+                    viewModel.disableOfflineMode()
+                    navController.navigate("login") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             } else {
+                // 평소(온라인)에는 뒤로가기 버튼 없음
                 null
             },
             actions = {
-                if (!isEditMode && !showRenameDialog) {
+                // 오프라인이 아닐 때만(!isOffline) 버튼 표시
+                if (!isEditMode && !showRenameDialog && !isOffline) {
                     IconButton(onClick = { navController.navigate("gesture_name_input") }) {
                         Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.Black)
                     }
@@ -246,21 +261,25 @@ fun GestureHomeScreen(
                                         if (isEditMode) {
                                             selectedPreset = if (isSelected) null else item
                                         } else {
+                                            // 뷰어 모드이므로 상세 화면으로 이동은 허용
                                             val encodedTitle = java.net.URLEncoder.encode(item.title, "UTF-8")
                                             navController.navigate("gesture_detail/${item.presetId}/$encodedTitle")
                                         }
                                     },
-                                    onLongClick = if (isEditMode) null else {
+                                    // 오프라인이면 롱클릭(편집 모드 진입) 비활성화
+                                    onLongClick = if (isEditMode || isOffline) null else {
                                         {
                                             isEditMode = true
                                             selectedPreset = item
                                         }
                                     },
                                     onFavoriteClick = {
-                                        viewModel.setRepresentative(item.presetId)
-                                        Toast.makeText(context, "'${item.title}'이(가) 대표 매핑셋으로 설정되었습니다.", Toast.LENGTH_SHORT).show()
-                                        // 즐겨찾기 클릭 즉시 목록 갱신 (정렬을 위해)
-                                        viewModel.fetchPresets()
+                                        // 오프라인이면 즐겨찾기 변경도 막아야 함
+                                        if (!isOffline) {
+                                            viewModel.setRepresentative(item.presetId)
+                                            Toast.makeText(context, "'${item.title}'이(가) 대표 매핑셋으로 설정되었습니다.", Toast.LENGTH_SHORT).show()
+                                            viewModel.fetchPresets()
+                                        }
                                     },
                                     dragModifier = Modifier
                                 )

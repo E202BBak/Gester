@@ -1,13 +1,14 @@
 package com.buulgyeonE202.frontend.data.api
 
 import DeleteMappingItemResponse
+import com.buulgyeonE202.frontend.data.model.request.MappingModifyRequest
 import com.buulgyeonE202.frontend.data.model.request.preset.AddPresetItemRequest
 import com.buulgyeonE202.frontend.data.model.request.preset.CreatePresetRequest
 import com.buulgyeonE202.frontend.data.model.request.preset.MappingNameChangeRequest
 import com.buulgyeonE202.frontend.data.model.request.preset.MappingUpdateRequest
 import com.buulgyeonE202.frontend.data.model.response.CommonResponse
 import com.buulgyeonE202.frontend.data.model.response.action.ActionItem
-import com.buulgyeonE202.frontend.data.model.response.action.GestureResponseItem
+import com.buulgyeonE202.frontend.data.model.response.gesture.GestureResponseItem
 import com.buulgyeonE202.frontend.data.model.response.mapping.MappingDetailData
 import com.buulgyeonE202.frontend.data.model.response.preset.CreatePresetResponse
 import com.buulgyeonE202.frontend.data.model.response.preset.PresetItem
@@ -56,6 +57,19 @@ interface GestureService {
         @Path("mappingId") mappingId: Int,
         @Body request: MappingUpdateRequest
     ): Response<CommonResponse<Any>>
+
+    // 특정 기능에 할당할 제스처 목록 조회 (수정 모드)
+    @GET("v1/mappings/meta/gestures/{mappingId}/fix/{actionId}")
+    suspend fun getGesturesForAction(
+        @Path("mappingId") mappingId: Int,
+        @Path("actionId") actionId: Int
+    ): Response<List<GestureResponseItem>>
+
+    // 명세: PATCH /v1/mappings/meta/actions
+    @PATCH("v1/mappings/meta/actions")
+    suspend fun modifyMappingItem(
+        @Body request: MappingModifyRequest
+    ): Response<Unit>
 
     // 3.6 이름 변경
     @PATCH("v1/mappings/{mappingId}/change-name")

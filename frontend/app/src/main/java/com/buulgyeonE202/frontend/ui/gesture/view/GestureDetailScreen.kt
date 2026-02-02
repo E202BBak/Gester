@@ -78,6 +78,8 @@ fun GestureDetailScreen(
         detailItems.groupBy { it.category }
     }
 
+    val isOffline = viewModel.isOfflineMode
+
     ScrollableScreenTemplate(
         // 서버 데이터가 아직 없으면(로딩중이면) 넘겨받은 decodedTitle을 먼저 보여줌
         title = presetTitle.ifEmpty { decodedTitle },
@@ -89,7 +91,7 @@ fun GestureDetailScreen(
             }
         },
         actions = {
-            if (!isEditMode) {
+            if (!isEditMode && !isOffline) {
                 IconButton(onClick = onAddClick) {
                     Icon(imageVector = Icons.Default.Add, contentDescription = "Add", tint = Color.Black)
                 }
@@ -159,15 +161,19 @@ fun GestureDetailScreen(
                                 isEditMode = isEditMode,
                                 onClick = {
                                     if (isEditMode) {
-                                        // 편집 모드 클릭 동작 없음
+                                        // 편집 중엔 클릭 무시
                                     } else {
                                         val encodedTitle = URLEncoder.encode(item.actionName, StandardCharsets.UTF_8.toString())
                                         val encodedDesc = URLEncoder.encode(item.description, StandardCharsets.UTF_8.toString())
-                                        navController.navigate("gesture_assignment/$mappingId/${item.actionId}/$encodedTitle/$encodedDesc/${item.gestureId}")
+                                        // 맨 뒤에 /${item.id} 추가 (수정할 항목의 ID 전달)
+                                        navController.navigate("gesture_assignment/$mappingId/${item.actionId}/$encodedTitle/$encodedDesc/${item.gestureId}/${item.id}")
                                     }
                                 },
+                                // 3. 오프라인이면 롱클릭(편집모드 진입) 차단
                                 onLongClick = {
-                                    viewModel.setEditMode(true)
+                                    if (!isOffline) {
+                                        viewModel.setEditMode(true)
+                                    }
                                 },
                                 onDeleteClick = {
                                     viewModel.deleteItem(mappingId, item.id)
