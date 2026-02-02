@@ -82,6 +82,8 @@ class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context
         val actualImgW = if (isRotated) state.imageHeight else state.imageWidth
         val actualImgH = if (isRotated) state.imageWidth else state.imageHeight
 
+
+
         // PreviewView의 FILL_CENTER(중앙 꽉 채움) 방식에 따른 배율과 오프셋 계산
         val scale: Float
         val offsetX: Float

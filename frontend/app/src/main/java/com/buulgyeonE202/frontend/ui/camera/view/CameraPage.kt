@@ -191,42 +191,29 @@ fun CameraPage(
 
                     try {
                         originalBitmap = imageProxy.toBitmap()
-//                        saveBitmapForDebug(context, originalBitmap!!, "original")
 
-                        // AI 모델이 학습한 이미지이자, 실제 사용자가 보고 있는 화면에 맞춰서 회전
-                        // 센서가 돌아간 상태로 내장되어 있어서 originalBitmap 자체가 돌아가서 출력되기 때문
                         val targetRotation = (sensorOrientation - Imgrotation + 360) % 360
 
-                        // 각도에 맞는 새로운 비트맵 생성
-                        val matrix = Matrix().apply { postRotate(targetRotation.toFloat())}
-                        bitmapToProcess = Bitmap.createBitmap(
-                            originalBitmap, 0, 0, originalBitmap.width, originalBitmap.height, matrix, true
-                        )
-//                        saveBitmapForDebug(context, bitmapToProcess!!, "processed")
-
-                        // 사용이 끝난 원본 비트맵 즉시 해제 (LOS 메모리 폭발 방지)
-                        // 회전한 bitmapToProcess만 쓸 것이므로 바로 해제
-                        originalBitmap.recycle()
-                        originalBitmap = null
-
-                        // 시각화용 사이즈 업데이트
-                        // Mediapipe는 좌표를 0.0 ~ 1.0 사이의 비율 값으로 보내주므로 실제 화면에 맞추기 위한 너비, 높이 업데이트
-                        gestureImgW = bitmapToProcess.width
-                        gestureImgH = bitmapToProcess.height
+                        if (targetRotation == 90 || targetRotation == 270) {
+                            gestureImgW = originalBitmap.height
+                            gestureImgH = originalBitmap.width
+                        } else {
+                            gestureImgW = originalBitmap.width
+                            gestureImgH = originalBitmap.height
+                        }
 
                         // 비트맵 자체 회전 제거, 현재 각도만 보냄
-                        lastSentRotation = Imgrotation // 똑바로 세웠을 때 0도, 반시계 방향 회전 90, 180, 270
+                        lastSentRotation = Imgrotation
 
-                        // 동일한 비트맵 공유
-                        gestureRecognizerHelper.recognizeBitmap(bitmapToProcess)
-                        poseLandmarkerHelper.recognizeBitmap(bitmapToProcess)
+                        gestureRecognizerHelper.recognizeBitmap(originalBitmap, targetRotation)
+                        poseLandmarkerHelper.recognizeBitmap(originalBitmap, targetRotation)
                     }
                     catch (e: Exception) {
                         Log.e("CameraPage", "이미지 처리 실패: ${e.message}")
                     }
                     finally {
                         // 사용 완료된 비트맵 명시적 해제 및 카메라 해방
-                        bitmapToProcess?.recycle()
+//                        bitmapToProcess?.recycle()
                         originalBitmap?.recycle()
                         imageProxy.close()
                     }

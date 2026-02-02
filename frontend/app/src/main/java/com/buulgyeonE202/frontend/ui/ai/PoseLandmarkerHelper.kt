@@ -10,6 +10,7 @@ import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
+import com.google.mediapipe.tasks.vision.core.ImageProcessingOptions // 추가
 
 class PoseLandmarkerHelper(
     val context: Context,
@@ -49,14 +50,21 @@ class PoseLandmarkerHelper(
     // 비동기 인식 돌리는 코드
     private var lastTimestamp = 0L
 
-    fun recognizeBitmap(bitmap: Bitmap) {
+    fun recognizeBitmap(bitmap: Bitmap, rotationDegrees: Int) {
         try {
             val frameTime = SystemClock.uptimeMillis()
             // 단조 증가 보장: 이전 timestamp와 같거나 작으면 +1
             val safeTime = if (frameTime <= lastTimestamp) lastTimestamp + 1 else frameTime
             lastTimestamp = safeTime
             val mpImage = BitmapImageBuilder(bitmap).build()
-            poseLandmarker?.detectAsync(mpImage, safeTime)
+
+            val imageProcessingOptions = ImageProcessingOptions.builder()
+                .setRotationDegrees(rotationDegrees)
+                .build()
+
+            // 3. detectAsync에 옵션을 같이 전달
+            poseLandmarker?.detectAsync(mpImage, imageProcessingOptions, safeTime)
+
         } catch (e: Exception) {
             Log.e("PoseHelper", "인식 오류: ${e.message}")
         }
