@@ -1,5 +1,7 @@
 package com.buulgyeonE202.frontend.di
 
+import android.content.Context
+import android.content.SharedPreferences
 import com.buulgyeonE202.frontend.data.api.AuthService
 import com.buulgyeonE202.frontend.data.api.GestureService
 import com.buulgyeonE202.frontend.data.manager.BluetoothManager
@@ -7,6 +9,7 @@ import com.buulgyeonE202.frontend.utils.Constants
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -21,5 +24,11 @@ object AppModule {
     @Singleton
     fun provideBluetoothManager(): BluetoothManager {
         return BluetoothManager()
+    }
+
+    @Provides
+    @Singleton
+    fun provideSharedPreferences(@ApplicationContext context: Context): SharedPreferences {
+        return context.getSharedPreferences("gesture_prefs", Context.MODE_PRIVATE)
     }
 }

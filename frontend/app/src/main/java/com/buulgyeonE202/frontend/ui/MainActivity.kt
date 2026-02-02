@@ -6,6 +6,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.navigation.navArgument
+import com.buulgyeonE202.frontend.data.local.AppDatabase
 
 import com.buulgyeonE202.frontend.data.manager.BluetoothManager
 import com.buulgyeonE202.frontend.data.manager.HidControlManager
@@ -57,6 +59,9 @@ import com.buulgyeonE202.frontend.ui.settings.view.WithdrawPage
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import javax.inject.Inject
@@ -91,6 +96,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val db = AppDatabase.getDatabase(applicationContext)
+                // 데이터가 없으면 채워넣기
+                if (db.masterDao().getActionCount() == 0) {
+                    Log.d("AppDatabase", "데이터 없음 감지! 초기 데이터 삽입 실행")
+                    AppDatabase.fillInitialData(applicationContext)
+                } else {
+                    Log.d("AppDatabase", "데이터 이미 있음. 패스")
+                }
+            } catch (e: Exception) {
+                Log.e("AppDatabase", "DB 초기화 에러", e)
+            }
+        }
+
         requestPermissionLauncher.launch(bluetoothPermissions)
         try { hidControlManager.initialize() } catch (e: Exception) { e.printStackTrace() }
 
