@@ -39,10 +39,15 @@ class HumanTrackingManager @Inject constructor(
         private const val VISIBILITY_THRESHOLD = 0.6
 
         // 규동씨랑 이야기해보고 오른쪽으로 갈 수록 0이 되는게 아니면 이걸 바꿀 것
-        private const val OUT_LEFT_THRESHOLD = 0.33f    // 이보다 작으면 RIGHT 탈출
-        private const val IN_LEFT_THRESHOLD = 0.4125f   // 이보다 커야 CENTER 복귀
-        private const val IN_RIGHT_THRESHOLD = 0.5775f  // 이보다 작아야 CENTER 복귀
-        private const val OUT_RIGHT_THRESHOLD = 0.66f   // 이보다 크면 LEFT 탈출
+        private const val OUT_LEFT_THRESHOLD = 0.35f    // 이보다 작으면 RIGHT 탈출
+        private const val IN_LEFT_THRESHOLD = 0.4f   // 이보다 커야 CENTER 복귀
+        private const val IN_RIGHT_THRESHOLD = 0.6f  // 이보다 작아야 CENTER 복귀
+        private const val OUT_RIGHT_THRESHOLD = 0.65f   // 이보다 크면 LEFT 탈출
+
+//        private const val OUT_LEFT_THRESHOLD = 0.33f    // 이보다 작으면 RIGHT 탈출
+//        private const val IN_LEFT_THRESHOLD = 0.4125f   // 이보다 커야 CENTER 복귀
+//        private const val IN_RIGHT_THRESHOLD = 0.5775f  // 이보다 작아야 CENTER 복귀
+//        private const val OUT_RIGHT_THRESHOLD = 0.66f   // 이보다 크면 LEFT 탈출
     }
 
     // [추가] 클래스 생성 시 자동 연결 시도
