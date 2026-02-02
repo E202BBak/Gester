@@ -9,6 +9,7 @@ import com.buulgyeonE202.frontend.data.model.request.preset.MappingUpdateRequest
 import com.buulgyeonE202.frontend.data.model.response.CommonResponse
 import com.buulgyeonE202.frontend.data.model.response.action.ActionItem
 import com.buulgyeonE202.frontend.data.model.response.gesture.GestureResponseItem
+import com.buulgyeonE202.frontend.data.model.response.mapping.AppliedMappingItem
 import com.buulgyeonE202.frontend.data.model.response.mapping.MappingDetailData
 import com.buulgyeonE202.frontend.data.model.response.preset.CreatePresetResponse
 import com.buulgyeonE202.frontend.data.model.response.preset.PresetItem
@@ -85,10 +86,16 @@ interface GestureService {
     ): Response<CommonResponse<Any>>
 
     // 3.4 대표 설정
-    @POST("v1/mappings/{presetId}/apply")
+    @POST("v1/mappings/{mappingId}/apply")
     suspend fun applyRepresentative(
-        @Path("presetId") presetId: Int
+        @Path("mappingId") mappingId: Int
     ): Response<CommonResponse<RepresentativeResponse>>
+
+    // 응답으로 적용된 매핑 리스트(List<AppliedMappingItem>)를 받아옴
+    @POST("v1/mappings/{mappingId}/apply")
+    suspend fun applyPreset(
+        @Path("mappingId") mappingId: Int
+    ): Response<CommonResponse<List<AppliedMappingItem>>>
 
     // 매핑 아이템 삭제
     @DELETE("v1/mappings/{mappingId}/delete-item/{mappingItemId}")
