@@ -165,7 +165,7 @@ fun CameraPage(
     @OptIn(ExperimentalCamera2Interop::class) // Camera2 정보 접근을 위해 필요
     val imageAnalyzer = remember {
         ImageAnalysis.Builder()
-            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_BLOCK_PRODUCER)
             .build()
             .apply {
                 // SENSOR_ORIENTATION은 하드웨어 고유값이므로 분석 시작 전에 한 번만 가져옴

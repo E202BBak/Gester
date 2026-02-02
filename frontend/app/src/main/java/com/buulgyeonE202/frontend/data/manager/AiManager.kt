@@ -6,6 +6,7 @@ import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
 import javax.inject.Inject
 import javax.inject.Singleton
+import android.util.Log
 
 /**
  * 제스처 인식 순수 로직 담당 Manager
@@ -26,7 +27,7 @@ class AiManager @Inject constructor() {
 
         // 임계값
         const val ANGLE_THRESHOLD = 30.0      // 다이얼 회전 각도 임계값
-        const val DISTANCE_THRESHOLD = 0.05f  // 젓가락 거리 임계값
+        const val DISTANCE_THRESHOLD = 0.015f  // 젓가락 거리 임계값
 
         // 다이얼 쿨다운 (밀리초)
         const val DIAL_COOLDOWN_MS = 300L
@@ -145,6 +146,7 @@ class AiManager @Inject constructor() {
         val middleTip = landmarks.getOrNull(12) ?: return currentActionId
 
         val distance = GestureClassifier.getDistance(indexTip, middleTip)
+        Log.d("AiManager", "distance: $distance")
 
         if (distance < DISTANCE_THRESHOLD) {
             return if (smoothedGesture == "Victory") {
