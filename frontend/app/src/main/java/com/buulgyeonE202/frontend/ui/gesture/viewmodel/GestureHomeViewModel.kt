@@ -49,9 +49,11 @@ class GestureHomeViewModel @Inject constructor(
                 val response = repository.getMappingList()
                 if (response.isSuccessful && response.body()?.isSuccess == true) {
                     _presetList.value = response.body()?.data ?: emptyList()
-                    Log.d("GestureHome", "목록 갱신 완료: ${_presetList.value.size}개")
+                    launch {
+                        repository.syncRepresentative()
+                    }
                 } else {
-                    Log.e("GestureHome", "목록 로드 실패: ${response.code()}")
+                    _errorEvent.emit("목록을 불러오는데 실패했습니다.")
                 }
             } catch (e: Exception) {
                 Log.e("GestureHome", "네트워크 에러", e)
