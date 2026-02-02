@@ -9,6 +9,7 @@
         SELECT
             a.action_id AS actionId,
             a.action_name AS name,
+            a.action_category AS category,
             a.action_description AS description
         FROM actions a
         WHERE NOT EXISTS (
