@@ -26,10 +26,10 @@ object GestureClassifier {
 
         val angle1 = getAngle(startWrist, startTip)
         val angle2 = getAngle(endWrist, endTip)
+
         val angle_diff = Math.toDegrees(angle2 - angle1)
-        Log.d("GestureClassifier", "$angle_diff")
 
         // abs(math.degrees(angle2 - angle1)) 대응
-        return abs(Math.toDegrees(angle2 - angle1))
+        return Math.toDegrees(angle2 - angle1)
     }
 }

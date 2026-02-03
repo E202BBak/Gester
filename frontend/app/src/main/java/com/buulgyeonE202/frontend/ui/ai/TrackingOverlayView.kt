@@ -74,6 +74,9 @@ class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context
 //        canvas.drawLine(width * 2 / 3f, 0f, width * 2 / 3f, height.toFloat(), guidelinePaint)
 
         val state = trackingState ?: return
+
+        if (state.imageWidth <= 0 || state.imageHeight <= 0) return
+
         val viewW = width.toFloat()
         val viewH = height.toFloat()
 
@@ -82,8 +85,11 @@ class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context
 //        val actualImgW = if (isRotated) state.imageHeight else state.imageWidth
 //        val actualImgH = if (isRotated) state.imageWidth else state.imageHeight
 
-        val actualImgW = state.imageHeight
-        val actualImgH = state.imageWidth
+        // 뷰의 크기가 아직 결정되지 않았을 때도 방어
+        if (viewW <= 0f || viewH <= 0f) return
+
+        val actualImgW = state.imageHeight.toFloat()
+        val actualImgH = state.imageWidth.toFloat()
 
 
         // PreviewView의 FILL_CENTER(중앙 꽉 채움) 방식에 따른 배율과 오프셋 계산
@@ -139,11 +145,11 @@ class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context
     private fun getSimpleTransformedPoint(
         nx: Float, ny: Float,
         scale: Float, oX: Float, oY: Float,
-        aW: Int, aH: Int // 타입을 Float으로 통일하여 정밀도 유지
+        aW: Float, aH: Float // 타입을 Float으로 통일하여 정밀도 유지
     ): Pair<Float, Float> {
         // 모델이 이미 회전시켰으므로 여기서는 전면 카메라 반전만 처리합니다.
-        var tx = 1f - ny
-        var ty = nx
+        var tx = nx
+        var ty = ny
 
         // 전면 카메라 좌우 반전 (현재 구현 X)
 
@@ -152,31 +158,4 @@ class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context
         return Pair(x, y)
     }
 
-//    private fun getTransformedPoint(
-//        nx: Float,
-//        ny: Float,
-//        scale: Float,
-//        oX: Float,
-//        oY: Float,
-//        aW: Int,
-//        aH: Int
-//    ): Pair<Float, Float> {
-//        var finalX = nx
-//        var finalY = ny
-//        when (phoneRotation) {
-//            90 -> {
-//                finalX = 1f - ny; finalY = nx
-//            }
-//
-//            180 -> {
-//                finalX = 1f - nx; finalY = 1f - ny
-//            }
-//
-//            270 -> {
-//                finalX = ny; finalY = 1f - nx
-//            }
-//        }
-//        if (isFrontCamera) finalX = 1f - finalX
-//        return Pair(finalX * aW * scale + oX, finalY * aH * scale + oY)
-//    }
 }

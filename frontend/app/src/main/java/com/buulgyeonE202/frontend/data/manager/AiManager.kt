@@ -26,7 +26,8 @@ class AiManager @Inject constructor() {
         const val FRAME_BUFFER_SIZE = 5
 
         // 임계값
-        const val ANGLE_THRESHOLD = 30.0      // 다이얼 회전 각도 임계값
+        const val POSITIVE_ANGLE_THRESHOLD = 30.0      // 다이얼 회전 각도 임계값
+        const val NEGATIVE_ANGLE_THRESHOLD = -30.0      // 다이얼 회전 각도 임계값
         const val DISTANCE_THRESHOLD = 0.015f  // 젓가락 거리 임계값
 
         // 다이얼 쿨다운 (밀리초)
@@ -146,7 +147,6 @@ class AiManager @Inject constructor() {
         val middleTip = landmarks.getOrNull(12) ?: return currentActionId
 
         val distance = GestureClassifier.getDistance(indexTip, middleTip)
-        Log.d("AiManager", "distance: $distance")
 
         if (distance < DISTANCE_THRESHOLD) {
             return if (smoothedGesture == "Victory") {
@@ -198,10 +198,16 @@ class AiManager @Inject constructor() {
             end.second     // 끝 검지끝
         )
 
-        if (angleDiff >= ANGLE_THRESHOLD) {
+        Log.d("AiManager", "angleDiff: $angleDiff")
+
+        if (angleDiff >= POSITIVE_ANGLE_THRESHOLD) {
             // 쿨다운 타이머 설정 (버퍼는 유지)
             lastDialDetectedTime = currentTime
-            return "ID_DIAL_TURN"
+            return "ID_POS_DIAL_TURN"
+        }
+        else if (angleDiff <= NEGATIVE_ANGLE_THRESHOLD){
+            lastDialDetectedTime = currentTime
+            return "ID_NEG_DIAL_TURN"
         }
 
         return null
