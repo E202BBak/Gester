@@ -26,7 +26,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.buulgyeonE202.frontend.ui.auth.viewmodel.AuthViewModel
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
-import com.buulgyeonE202.frontend.ui.theme.LightGray
 
 // 실제 기능 (Hilt)
 @Composable
@@ -100,7 +99,7 @@ fun LoginContent(
         .height(49.dp)
 
     Scaffold(
-        containerColor = LightGray
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
 
         Column(
@@ -145,11 +144,22 @@ fun LoginContent(
                 shape = RoundedCornerShape(30.dp),
                 isError = loginError != null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color.White,
-                    focusedContainerColor = Color.White,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary
+                colors = TextFieldDefaults.colors(
+                    // 🟢 배경보다 약간 차이가 나는 surfaceVariant 사용
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+
+                    // 🟢 포커스 되었을 때만 테두리 라인을 보여주어 강조 (선택 사항)
+                    focusedIndicatorColor = MaterialTheme.colorScheme.primary,
+                    unfocusedIndicatorColor = Color.Transparent,
+
+                    cursorColor = MaterialTheme.colorScheme.primary,
+
+                    // 텍스트 및 플레이스홀더 색상도 테마에 맞게 조정
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 ),
                 textStyle = MaterialTheme.typography.bodyLarge,
                 singleLine = true
@@ -172,11 +182,22 @@ fun LoginContent(
                 modifier = componentModifier,
                 shape = RoundedCornerShape(30.dp),
                 isError = loginError != null,
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color.White,
-                    focusedContainerColor = Color.White,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary
+                colors = TextFieldDefaults.colors(
+                    // 🟢 배경보다 약간 차이가 나는 surfaceVariant 사용
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+
+                    // 🟢 포커스 되었을 때만 테두리 라인을 보여주어 강조 (선택 사항)
+                    focusedIndicatorColor = MaterialTheme.colorScheme.primary,
+                    unfocusedIndicatorColor = Color.Transparent,
+
+                    cursorColor = MaterialTheme.colorScheme.primary,
+
+                    // 텍스트 및 플레이스홀더 색상도 테마에 맞게 조정
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 ),
                 textStyle = MaterialTheme.typography.bodyLarge,
                 singleLine = true

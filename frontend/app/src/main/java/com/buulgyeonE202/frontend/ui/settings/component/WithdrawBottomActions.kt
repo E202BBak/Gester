@@ -24,6 +24,8 @@ fun WithdrawBottomActions(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            // 🟢 배경과 구분하고 싶다면 여기에 테마 배경색이나 surface를 넣을 수 있습니다.
+            // .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 24.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -31,11 +33,12 @@ fun WithdrawBottomActions(
         Text(
             text = "남을게요",
             style = MaterialTheme.typography.titleMedium,
-            color = Primary500,
+            // 🟢 Primary500 보다는 테마의 primary를 사용하는 것이 다크모드 대응에 유리합니다.
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .weight(1f)
                 .clickable(onClick = onStay),
-            textAlign = TextAlign.Center   // ✅ 가운데 정렬
+            textAlign = TextAlign.Center
         )
 
         // 탈퇴하기
@@ -43,13 +46,15 @@ fun WithdrawBottomActions(
             text = "탈퇴하기",
             style = MaterialTheme.typography.titleMedium,
             color = if (enabled)
-                Color(0xFFE06B6B)
+            // 🟢 하드코딩된 빨간색 대신 테마의 error 색상을 권장합니다.
+                MaterialTheme.colorScheme.error
             else
-                Color(0xFFE06B6B).copy(alpha = 0.45f),
+            // 🟢 비활성화 시에도 테마의 투명도 규칙을 따릅니다.
+                MaterialTheme.colorScheme.error.copy(alpha = 0.38f),
             modifier = Modifier
                 .weight(1f)
                 .clickable(enabled = enabled, onClick = onWithdraw),
-            textAlign = TextAlign.Center   // ✅ 가운데 정렬
+            textAlign = TextAlign.Center
         )
     }
 }

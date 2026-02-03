@@ -1,19 +1,17 @@
 package com.buulgyeonE202.frontend.ui.auth.view
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.* // ✅ remember, LaunchedEffect 추가
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester // ✅ 추가
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController // ✅ 추가
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.buulgyeonE202.frontend.ui.auth.model.*
 import com.buulgyeonE202.frontend.ui.auth.flow.component.AuthTopBar
 import com.buulgyeonE202.frontend.ui.auth.flow.component.CodeStep
 import com.buulgyeonE202.frontend.ui.component.PrimaryButton
-import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
-import com.buulgyeonE202.frontend.ui.theme.LightGray
 import kotlinx.coroutines.delay
 
 @Composable
@@ -43,7 +41,7 @@ fun AuthCodePage(
     }
 
     Scaffold(
-        containerColor = LightGray,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             AuthTopBar(
                 title = "",
@@ -71,8 +69,8 @@ fun AuthCodePage(
                 errorMessage = codeError,
                 focusRequester = focusRequester,
                 onDone = {
-                    keyboardController?.hide() // 키보드 내리고
-                    onNext() // 다음 단계로 이동
+                    keyboardController?.hide()
+                    onNext()
                 }
             )
 

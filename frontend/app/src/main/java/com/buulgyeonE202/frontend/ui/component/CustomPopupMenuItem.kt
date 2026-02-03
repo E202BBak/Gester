@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.sp
 fun CustomPopupMenuItem(
     text: String,
     icon: ImageVector? = null,
-    color: Color = Color.Black,
+    color: Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit
 ) {
     Row(

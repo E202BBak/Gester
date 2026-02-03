@@ -50,7 +50,7 @@ fun GestureNameEditScreen(
     val scrollState = rememberScrollState()
 
     Scaffold(
-        containerColor = Color(0xFFF2F2F2),
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             MainBottomBar(
                 currentRoute = "gesture_home",
@@ -73,7 +73,7 @@ fun GestureNameEditScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(Color(0xFFF2F2F2))
+                .background(MaterialTheme.colorScheme.background)
         ) {
             // [A] 상단 컨텐츠 영역 (화면의 남은 공간을 모두 차지)
             Column(
@@ -92,7 +92,7 @@ fun GestureNameEditScreen(
                         text = if (isCreateMode) "이름 설정" else "이름 수정",
                         fontSize = 42.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color.Black
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 }
 
@@ -108,7 +108,7 @@ fun GestureNameEditScreen(
                         modifier = Modifier
                             .size(28.dp)
                             .clickable { onBackClick() },
-                        tint = Color.Black
+                        tint = MaterialTheme.colorScheme.onBackground
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     TextField(
@@ -123,11 +123,14 @@ fun GestureNameEditScreen(
                         },
                         singleLine = true,
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = Color(0xFF635BFF)
+
+                            // 커서 색상도 테마의 primary 색상을 따르게 하면 더 자연스럽습니다.
+                            cursorColor = MaterialTheme.colorScheme.primary
                         ),
                         shape = RoundedCornerShape(30.dp),
                         modifier = Modifier

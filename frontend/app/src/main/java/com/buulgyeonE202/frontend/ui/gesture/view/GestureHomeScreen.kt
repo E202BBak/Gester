@@ -139,11 +139,11 @@ fun GestureHomeScreen(
                 // 오프라인이 아닐 때만(!isOffline) 버튼 표시
                 if (!isEditMode && !showRenameDialog && !isOffline) {
                     IconButton(onClick = { navController.navigate("gesture_name_input") }) {
-                        Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.Black)
+                        Icon(Icons.Default.Add, contentDescription = "Add", tint = MaterialTheme.colorScheme.onBackground)
                     }
                     Box {
                         IconButton(onClick = { isMenuExpanded = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More", tint = Color.Black)
+                            Icon(Icons.Default.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onBackground)
                         }
                         CustomPopupContainer(
                             expanded = isMenuExpanded,
@@ -218,7 +218,7 @@ fun GestureHomeScreen(
                 modifier = Modifier
                     .padding(paddingValues)
                     .fillMaxSize()
-                    .background(Color(0xFFF5F5F5))
+                    .background(MaterialTheme.colorScheme.background)
             ) {
                 if (isLoading && uiPresets.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

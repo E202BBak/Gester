@@ -44,7 +44,7 @@ fun GestureRenameOverlay(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
                 )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}

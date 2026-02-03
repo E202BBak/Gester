@@ -58,6 +58,9 @@ import com.buulgyeonE202.frontend.ui.settings.view.PasswordChangePage
 import com.buulgyeonE202.frontend.ui.settings.view.WithdrawPage
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 
+import com.buulgyeonE202.frontend.ui.settings.viewmodel.SettingsViewModel
+import androidx.compose.runtime.collectAsState
+
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -262,10 +265,16 @@ class MainActivity : ComponentActivity() {
                         composable("setting") {
                             val authViewModel: AuthViewModel = hiltViewModel()
 
-                            // 뷰모델에서 오프라인 상태 가져오기
-                            val isOffline = authViewModel.isOfflineMode
+                            // SettingsViewModel 주입
+                            val settingsViewModel: SettingsViewModel = hiltViewModel()
 
-                            // (기존 코드) 토큰 매니저가 이 범위 내에 있다고 가정합니다
+                            // 상태값 구독 (StateFlow -> State)
+                            val gimbalConnected by settingsViewModel.gimbalConnected.collectAsState()
+                            val gimbalStatusText by settingsViewModel.gimbalStatusText.collectAsState()
+                            val pcConnected by settingsViewModel.pcConnected.collectAsState()
+                            val pcStatusText by settingsViewModel.pcStatusText.collectAsState()
+
+                            val isOffline = authViewModel.isOfflineMode
                             val userEmail = remember { tokenManager.getUserEmail() }
 
                             SettingsPage(
@@ -288,14 +297,17 @@ class MainActivity : ComponentActivity() {
                                 onWithdrawClick = {
                                     navController.navigate("withdraw")
                                 },
-                                gimbalStatusText = "연결됨",
-                                pcStatusText = "미연결",
-                                gimbalConnected = true,
-                                pcConnected = false,
-                                onGimbalClick = { },
-                                onPcClick = { },
 
-                                // 🔥 [추가] 여기에 값을 넘겨줍니다!
+                                // ViewModel 데이터 연결
+                                gimbalStatusText = gimbalStatusText,
+                                pcStatusText = pcStatusText,
+                                gimbalConnected = gimbalConnected,
+                                pcConnected = pcConnected,
+
+                                // 클릭 이벤트 연결
+                                onGimbalClick = { settingsViewModel.toggleGimbalConnection() },
+                                onPcClick = { settingsViewModel.togglePcConnection() },
+
                                 isOfflineMode = isOffline
                             )
                         }

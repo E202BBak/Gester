@@ -44,7 +44,7 @@ fun AccountInfoStep(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
-            color = White
+            MaterialTheme.colorScheme.surfaceVariant,
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
 

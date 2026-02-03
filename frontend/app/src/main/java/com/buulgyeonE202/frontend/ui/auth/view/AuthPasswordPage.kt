@@ -1,6 +1,7 @@
 package com.buulgyeonE202.frontend.ui.auth.view
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold // ✅ 추가
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -29,7 +30,7 @@ fun AuthPasswordPage(
 
     // ✅ 1. Scaffold 적용
     Scaffold(
-        containerColor = LightGray,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             // ✅ 2. TopBar 이동
             AuthTopBar(

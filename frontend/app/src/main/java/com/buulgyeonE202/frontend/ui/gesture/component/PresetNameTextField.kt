@@ -49,7 +49,7 @@ fun PresetNameTextField(
     val containerBg = MaterialTheme.colorScheme.surface
 
     // X 버튼 스타일
-    val clearBg = Color(0xFFD9D9D9)
+    val clearBg = MaterialTheme.colorScheme.surfaceVariant
     val clearIconTint = Color.White
 
     val fieldShape = RoundedCornerShape(28.dp)
