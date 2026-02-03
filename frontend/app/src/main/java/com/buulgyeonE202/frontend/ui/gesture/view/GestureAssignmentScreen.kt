@@ -131,9 +131,8 @@ fun GestureAssignmentScreen(
 
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 200.dp), // 로딩바가 뜰 최소 공간 확보
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.TopStart
                         ) {
                             // 1. 리스트 컨텐츠 (로딩 중이어도 사라지지 않음)
                             Column {
