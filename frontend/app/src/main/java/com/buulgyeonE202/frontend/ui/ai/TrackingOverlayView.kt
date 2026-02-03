@@ -74,7 +74,6 @@ class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context
 //        canvas.drawLine(width * 2 / 3f, 0f, width * 2 / 3f, height.toFloat(), guidelinePaint)
 
         val state = trackingState ?: return
-
         if (state.imageWidth <= 0 || state.imageHeight <= 0) return
 
         val viewW = width.toFloat()
@@ -148,8 +147,8 @@ class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context
         aW: Float, aH: Float // 타입을 Float으로 통일하여 정밀도 유지
     ): Pair<Float, Float> {
         // 모델이 이미 회전시켰으므로 여기서는 전면 카메라 반전만 처리합니다.
-        var tx = nx
-        var ty = ny
+        var tx = 1f - ny
+        var ty = nx
 
         // 전면 카메라 좌우 반전 (현재 구현 X)
 
