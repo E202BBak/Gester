@@ -1,6 +1,7 @@
 package com.buulgyeonE202.frontend.ui.settings.view
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,8 +17,6 @@ import com.buulgyeonE202.frontend.ui.component.MainBottomBar
 import com.buulgyeonE202.frontend.ui.component.ScrollableScreenTemplate
 import com.buulgyeonE202.frontend.ui.settings.component.AccountInfoStep
 import com.buulgyeonE202.frontend.ui.settings.component.ConnectionMenuItemStep
-import com.buulgyeonE202.frontend.ui.theme.LightGray
-import com.buulgyeonE202.frontend.ui.theme.White
 
 @Composable
 fun SettingsPage(
@@ -37,6 +36,12 @@ fun SettingsPage(
 ) {
     // 스크롤 상태 기억
     val scrollState = rememberScrollState()
+
+    val backgroundColor = if (isSystemInDarkTheme()) {
+        MaterialTheme.colorScheme.background // 🟢 surface에서 background로 변경하세요!
+    } else {
+        MaterialTheme.colorScheme.background
+    }
 
     ScrollableScreenTemplate(
         title = "Settings",
@@ -60,7 +65,7 @@ fun SettingsPage(
             modifier = modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(LightGray)
+                .background(backgroundColor) // 배경색 설정
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
         ) {
@@ -91,7 +96,7 @@ fun SettingsPage(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(28.dp),
-                color = White
+                color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     ConnectionMenuItemStep(
