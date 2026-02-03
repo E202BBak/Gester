@@ -131,28 +131,6 @@ class OverlayView(context: Context, attrs: AttributeSet?) : View(context, attrs)
         return Pair(x, y)
     }
 
-//    // 좌표 역회전 및 뷰 스케일 변환 통합 함수
-//    private fun getTransformedPoint(nx: Float, ny: Float, scale: Float, oX: Float, oY: Float, aW: Int, aH: Int): Pair<Float, Float> {
-//        var finalX = nx
-//        var finalY = ny
-//        Log.d("OverlayView", "before rotate: $finalX $finalY")
-//        // AI가 본 가로 이미지를 다시 사용자가 보는 각도로 역회전
-//        when (phoneRotation) {
-//            0 -> {}
-//            90 -> { finalX = 1f - ny; finalY = nx }
-//            180 -> { finalX = 1f - nx; finalY = 1f - ny }
-//            270 -> { finalX = ny; finalY = 1f - nx }
-//        }
-//
-//        // 전면 카메라 좌우 반전
-//        if (isFrontCamera) finalX = 1f - finalX
-//
-//        // 정규화 좌표(0~1)를 실제 뷰 좌표로 변환
-//        val x = finalX * aW * scale + oX
-//        val y = finalY * aH * scale + oY
-//        return Pair(x, y)
-//    }
-
     private fun drawHandConnections(canvas: Canvas, landmarks: List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark>, scale: Float, oX: Float, oY: Float, aW: Float, aH: Float) {
         val connections = listOf(
             0 to 1, 1 to 2, 2 to 3, 3 to 4, 0 to 5, 5 to 6, 6 to 7, 7 to 8,

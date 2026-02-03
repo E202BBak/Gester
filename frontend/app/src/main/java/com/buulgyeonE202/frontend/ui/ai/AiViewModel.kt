@@ -92,6 +92,7 @@ class AiViewModel @Inject constructor(
         }
 
         lastSentTime = currentTime
+
         hidControlManager.sendKey(keyCode)
         Log.d(TAG, "키 전송: $actionId")
     }
