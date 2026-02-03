@@ -78,6 +78,7 @@ abstract class AppDatabase : RoomDatabase() {
                 ActionMasterEntity(9, "MEDIA_STOP", "KEY_ALT_P", "영상 중지"),
                 ActionMasterEntity(10, "WIN_LEFT", "KEY_WIN_LEFT", "가상윈도우 이동(왼쪽)"),
                 ActionMasterEntity(11, "WIN_RIGHT", "KEY_WIN_RIGHT", "가상윈도우 이동(오른쪽)")
+
             )
             db.masterDao().insertActions(actions)
         }

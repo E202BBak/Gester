@@ -43,8 +43,11 @@ class HidControlManager @Inject constructor(
     )
 
     private val sdpSettings = BluetoothHidDeviceAppSdpSettings(
-        "E202 Controller", "Gesture Control Keyboard", "BuulgyeonE202",
-        BluetoothHidDevice.SUBCLASS1_KEYBOARD, hidDescriptor
+        CUSTOM_DEVICE_NAME, // "E202 Controller"
+        "E202 HID Service",
+        "BuulgyeonE202", // 제조사 이름도 프로젝트명으로
+        BluetoothHidDevice.SUBCLASS1_COMBO,
+        hidDescriptor
     )
 
     @SuppressLint("MissingPermission")
