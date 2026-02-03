@@ -22,7 +22,7 @@
             mi.mapping_item_id AS mappingId,
             mi.action_id AS actionId,
             a.action_name AS actionName,
-            a.action_category AS category,
+            a.category AS category,
             a.action_description AS actionDescription,
             mi.gesture_id AS gestureId,
             g.gesture_name AS gestureName
