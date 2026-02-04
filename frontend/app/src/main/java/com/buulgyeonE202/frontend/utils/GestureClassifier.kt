@@ -3,6 +3,7 @@ package com.buulgyeonE202.frontend.utils
 import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import android.graphics.PointF
+import android.util.Log
 
 import kotlin.math.*
 
@@ -26,7 +27,9 @@ object GestureClassifier {
         val angle1 = getAngle(startWrist, startTip)
         val angle2 = getAngle(endWrist, endTip)
 
+        val angle_diff = Math.toDegrees(angle2 - angle1)
+
         // abs(math.degrees(angle2 - angle1)) 대응
-        return abs(Math.toDegrees(angle2 - angle1))
+        return Math.toDegrees(angle2 - angle1)
     }
 }

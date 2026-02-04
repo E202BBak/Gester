@@ -86,6 +86,7 @@ class AiViewModel @Inject constructor(
     fun onGestureDetected(result: GestureRecognizerResult) {
         // AiManager에 로직 위임
         val actionId = aiManager.processGestureResult(result)
+        Log.d("AiViewModel", "$actionId")
 
         // 버퍼가 아직 안 찼으면 null 반환됨
         if (actionId == null) {

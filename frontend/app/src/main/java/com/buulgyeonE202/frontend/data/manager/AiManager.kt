@@ -26,8 +26,9 @@ class AiManager @Inject constructor() {
         const val FRAME_BUFFER_SIZE = 5
 
         // 임계값
-        const val ANGLE_THRESHOLD = 30.0      // 다이얼 회전 각도 임계값
-        const val DISTANCE_THRESHOLD = 0.015f  // 젓가락 거리 임계값
+        const val POSITIVE_ANGLE_THRESHOLD = 30.0      // 다이얼 회전 각도 임계값
+        const val NEGATIVE_ANGLE_THRESHOLD = -30.0      // 다이얼 회전 각도 임계값
+        const val DISTANCE_THRESHOLD = 0.05f  // 젓가락 거리 임계값
 
         // 다이얼 쿨다운 (밀리초)
         const val DIAL_COOLDOWN_MS = 300L
@@ -115,6 +116,13 @@ class AiManager @Inject constructor() {
         smoothedGesture: String,
         landmarks: List<NormalizedLandmark>
     ): String {
+        // [신규 추가] 잼잼(Open -> Close) 제스처 우선 판정
+        // 최빈값보다 '동작의 흐름'이 중요하므로 가장 먼저 체크할 수 있습니다.
+        val jamJamResult = checkJamJamGesture()
+        if (jamJamResult != null) {
+            return jamJamResult
+        }
+
         // 기본 Action ID
         var actionId = "ID_${smoothedGesture.uppercase()}"
 
@@ -146,7 +154,7 @@ class AiManager @Inject constructor() {
         val middleTip = landmarks.getOrNull(12) ?: return currentActionId
 
         val distance = GestureClassifier.getDistance(indexTip, middleTip)
-        Log.d("AiManager", "distance: $distance")
+        Log.d("AIManager","checkChopstick distance: $distance")
 
         if (distance < DISTANCE_THRESHOLD) {
             return if (smoothedGesture == "Victory") {
@@ -198,10 +206,44 @@ class AiManager @Inject constructor() {
             end.second     // 끝 검지끝
         )
 
-        if (angleDiff >= ANGLE_THRESHOLD) {
+//        Log.d("AiManager", "angleDiff: $angleDiff")
+
+        if (angleDiff >= POSITIVE_ANGLE_THRESHOLD) {
             // 쿨다운 타이머 설정 (버퍼는 유지)
             lastDialDetectedTime = currentTime
-            return "ID_DIAL_TURN"
+            return "ID_POS_DIAL_TURN"
+        }
+        else if (angleDiff <= NEGATIVE_ANGLE_THRESHOLD){
+            lastDialDetectedTime = currentTime
+            return "ID_NEG_DIAL_TURN"
+        }
+
+        return null
+    }
+
+    /**
+     * 잼잼(손 굽혔다 펴기) 제스처 판정
+     * 로직: 첫 프레임(Open/Curve) -> 마지막 프레임(Close)
+     */
+    private fun checkJamJamGesture(): String? {
+        if (gestureBuffer.size < FRAME_BUFFER_SIZE) return null
+
+        val first = gestureBuffer.first()
+        val last = gestureBuffer.last()
+
+        // 사용자님이 제안한 로직 적용
+        // Tip: MediaPipe의 실제 레이블명에 맞춰 대소문자 확인 필요 (보통 "Open_Palm", "Closed_Fist")
+        val isOpenStarted = (first == "Open_Palm" || first == "Curve_Palm")
+        val isClosedEnded = (last == "Closed_Fist")
+
+        if (isOpenStarted && isClosedEnded) {
+            Log.d(TAG, "JamJam Detected! (Sequence: $first -> $last)")
+
+            // 잼잼 인식 후 버퍼를 비워주면 연속 인식을 방지하고 깔끔하게 동작합니다.
+            // (필요에 따라 선택: 비우지 않으면 5프레임 동안 계속 ID_JAMJAM이 나갈 수 있음)
+            // gestureBuffer.clear()
+
+            return "ID_JAMJAM"
         }
 
         return null

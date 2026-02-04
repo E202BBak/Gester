@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var bluetoothManager: BluetoothManager
     @Inject lateinit var tokenManager: TokenManager
 
+
     private val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         arrayOf(
             Manifest.permission.BLUETOOTH_SCAN,

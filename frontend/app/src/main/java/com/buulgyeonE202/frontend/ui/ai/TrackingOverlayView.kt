@@ -74,14 +74,21 @@ class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context
 //        canvas.drawLine(width * 2 / 3f, 0f, width * 2 / 3f, height.toFloat(), guidelinePaint)
 
         val state = trackingState ?: return
+        if (state.imageWidth <= 0 || state.imageHeight <= 0) return
+
         val viewW = width.toFloat()
         val viewH = height.toFloat()
 
         // 기기 회전에 따른 이미지-뷰 간 종횡비(Aspect Ratio) 보정
-        val isRotated = phoneRotation == 90 || phoneRotation == 270
-        val actualImgW = if (isRotated) state.imageHeight else state.imageWidth
-        val actualImgH = if (isRotated) state.imageWidth else state.imageHeight
+//        val isRotated = phoneRotation == 90 || phoneRotation == 270
+//        val actualImgW = if (isRotated) state.imageHeight else state.imageWidth
+//        val actualImgH = if (isRotated) state.imageWidth else state.imageHeight
 
+        // 뷰의 크기가 아직 결정되지 않았을 때도 방어
+        if (viewW <= 0f || viewH <= 0f) return
+
+        val actualImgW = state.imageHeight.toFloat()
+        val actualImgH = state.imageWidth.toFloat()
 
 
         // PreviewView의 FILL_CENTER(중앙 꽉 채움) 방식에 따른 배율과 오프셋 계산
@@ -89,7 +96,7 @@ class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context
         val offsetX: Float
         val offsetY: Float
 
-        if (actualImgW.toFloat() / actualImgH > viewW / viewH) {
+        if (actualImgW / actualImgH > viewW / viewH) {
             scale = viewH / actualImgH
             offsetX = (viewW - actualImgW * scale) / 2f
             offsetY = 0f
@@ -101,7 +108,7 @@ class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context
 
         // 눈 중심점 (Blue) - HumanTrackingManager의 TrackingState.eyePos 사용
         state.eyePos?.let { (nx, ny) ->
-            val (vx, vy) = getTransformedPoint(
+            val (vx, vy) = getSimpleTransformedPoint(
                 nx,
                 ny,
                 scale,
@@ -115,7 +122,7 @@ class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context
 
         // 어깨 중심점 (Red) - HumanTrackingManager의 TrackingState.shoulderPos 사용
         state.shoulderPos?.let { (nx, ny) ->
-            val (vx, vy) = getTransformedPoint(
+            val (vx, vy) = getSimpleTransformedPoint(
                 nx,
                 ny,
                 scale,
@@ -134,31 +141,20 @@ class TrackingOverlayView(context: Context, attrs: AttributeSet?) : View(context
 
     }
 
-    private fun getTransformedPoint(
-        nx: Float,
-        ny: Float,
-        scale: Float,
-        oX: Float,
-        oY: Float,
-        aW: Int,
-        aH: Int
+    private fun getSimpleTransformedPoint(
+        nx: Float, ny: Float,
+        scale: Float, oX: Float, oY: Float,
+        aW: Float, aH: Float // 타입을 Float으로 통일하여 정밀도 유지
     ): Pair<Float, Float> {
-        var finalX = nx
-        var finalY = ny
-        when (phoneRotation) {
-            90 -> {
-                finalX = 1f - ny; finalY = nx
-            }
+        // 모델이 이미 회전시켰으므로 여기서는 전면 카메라 반전만 처리합니다.
+        var tx = 1f - ny
+        var ty = nx
 
-            180 -> {
-                finalX = 1f - nx; finalY = 1f - ny
-            }
+        // 전면 카메라 좌우 반전 (현재 구현 X)
 
-            270 -> {
-                finalX = ny; finalY = 1f - nx
-            }
-        }
-        if (isFrontCamera) finalX = 1f - finalX
-        return Pair(finalX * aW * scale + oX, finalY * aH * scale + oY)
+        val x = tx * aW * scale + oX
+        val y = ty * aH * scale + oY
+        return Pair(x, y)
     }
+
 }
