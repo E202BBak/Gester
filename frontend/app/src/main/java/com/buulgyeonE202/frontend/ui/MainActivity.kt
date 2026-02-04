@@ -45,6 +45,7 @@ import com.buulgyeonE202.frontend.ui.auth.view.PasswordResetPage
 import com.buulgyeonE202.frontend.ui.auth.viewmodel.AuthFlowViewModel
 import com.buulgyeonE202.frontend.ui.auth.viewmodel.AuthViewModel
 
+// 26.01.26 백수연(AI) 테스트용 CameraPage 임포트 추가
 import com.buulgyeonE202.frontend.ui.camera.view.CameraPage
 
 import com.buulgyeonE202.frontend.ui.gesture.view.GestureActionSelectionScreen
@@ -59,7 +60,6 @@ import com.buulgyeonE202.frontend.ui.settings.view.WithdrawPage
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
 
 import com.buulgyeonE202.frontend.ui.settings.viewmodel.SettingsViewModel
-import androidx.compose.runtime.collectAsState
 
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -70,9 +70,7 @@ import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-
-// 26.01.26 백수연(AI) 테스트용 CameraPage 임포트 추가
-import com.buulgyeonE202.frontend.ui.camera.view.CameraPage
+import androidx.activity.viewModels
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -81,6 +79,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var bluetoothManager: BluetoothManager
     @Inject lateinit var tokenManager: TokenManager
 
+    // ✅ ViewModel 주입 (로그인 체크용)
+    private val authViewModel: AuthViewModel by viewModels()
 
     private val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         arrayOf(
@@ -101,9 +101,25 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        // 1. 스플래시 설치
+        val splashScreen = installSplashScreen()
 
         super.onCreate(savedInstanceState)
+
+        // 2. 준비 상태 변수 (처음엔 false)
+        var isReady = false
+
+        // 3. 로그인 체크 시작
+        authViewModel.checkAutoLogin(
+            onAuthorized = { isReady = true },   // 성공 시 준비 완료
+            onUnauthorized = { isReady = true }  // 실패 시 준비 완료
+        )
+
+        // 4. [핵심] 준비가 될 때까지만(isReady가 false인 동안) 스플래시 유지
+        // 인위적인 시간 지연 없이, 로직이 끝나면 즉시 화면이 전환됩니다.
+        splashScreen.setKeepOnScreenCondition {
+            !isReady
+        }
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -121,7 +137,9 @@ class MainActivity : ComponentActivity() {
         }
 
         requestPermissionLauncher.launch(bluetoothPermissions)
-        try { hidControlManager.initialize() } catch (e: Exception) { e.printStackTrace() }
+        if (savedInstanceState == null) {
+            try { hidControlManager.initialize() } catch (e: Exception) { e.printStackTrace() }
+        }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
@@ -159,19 +177,20 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    val context = LocalContext.current
                     val navController = rememberNavController()
                     val authFlowViewModel: AuthFlowViewModel = hiltViewModel()
 
+                    // 3. [핵심] 시작 화면 결정
+                    // 이미 위에서 로그인 체크를 마쳤으므로, 결과에 따라 바로 이동합니다.
+                    // 'splash_screen' 라우트를 거치지 않아도 되므로 로고가 두 번 뜨지 않습니다.
+                    val isAutoLoginSuccess = !tokenManager.getAccessToken().isNullOrEmpty() && tokenManager.isAutoLogin()
+                    val startDest = if (isAutoLoginSuccess) "gesture_home" else "login"
+
                     NavHost(
                         navController = navController,
-                        startDestination = "splash_screen"
+                        startDestination = startDest // ✅ 바로 목적지로 이동
                     ) {
-                        // 🟢 [추가] 스플래시 화면 정의
-                        composable("splash_screen") {
-                            // SplashScreen import 필요
-                            com.buulgyeonE202.frontend.ui.auth.view.SplashScreen(navController = navController)
-                        }
+                        // 🟢 [삭제됨] "splash_screen" 라우트는 이제 필요 없습니다. (시스템 스플래시가 대신함)
 
                         // 기존 로그인 화면
                         composable("login_screen") {
@@ -529,34 +548,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-//                    NavHost(
-//                        navController = navController,
-//                        startDestination = "debug_menu"
-//                    ) {
-//                        composable("debug_menu") {
-//                            DebugMenu(onGo = { route -> navController.navigate(route) })
-//                        }
-//
-//                        composable("universal_test") {
-//                            UniversalTestScreen()
-//                        }
-//
-//                        composable("debug_login_error") {
-//                            DebugLoginErrorScreen()
-//                        }
-//
-//                        composable("debug_email_format_error") {
-//                            DebugEmailFormatErrorScreen()
-//                        }
-//
-//                        composable("debug_code_error") {
-//                            DebugCodeErrorScreen()
-//                        }
-//
-//                        composable("debug_password_error") {
-//                            DebugPasswordErrorScreen()
-//                        }
-//                    }
                     // 26.01.26 백수연(AI) 테스트용
                     // 테스트 안할 때는 주석처리 하고 위의 Nev 주석 다 풀 것
 //                    CameraPage()

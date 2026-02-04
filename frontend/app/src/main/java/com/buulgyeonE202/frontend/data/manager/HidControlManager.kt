@@ -61,8 +61,13 @@ class HidControlManager @Inject constructor(
         // 이름 변경
         changeBluetoothName()
 
-        // ★ 검색 가능 모드로 설정 (300초)
-        makeDiscoverable()
+        // 🟢 [수정] 연결되지 않았을 때만 검색 허용(300초 팝업)을 요청.
+        // 이미 연결되어 있다면 굳이 팝업을 띄울 필요가 없습니다.
+        if (!_connectionState.value) {
+            makeDiscoverable()
+        } else {
+            Log.d(TAG, "이미 연결되어 있어 검색 허용 요청을 건너뜁니다.")
+        }
 
         bluetoothAdapter?.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {

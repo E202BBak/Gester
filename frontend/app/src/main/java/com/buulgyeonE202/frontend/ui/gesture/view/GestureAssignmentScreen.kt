@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -116,23 +117,25 @@ fun GestureAssignmentScreen(
                 Surface(
                     modifier = Modifier.padding(top = 20.dp, bottom = 20.dp),
                     shape = RoundedCornerShape(32.dp),
-                    color = MaterialTheme.colorScheme.surface
+                    color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Column(modifier = Modifier.padding(24.dp)) {
                         Text(
                             "설명",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(
                             modifier = Modifier.height(8.dp)
                         )
                         Text(
-                            decodedDescription,
+                            text = decodedDescription,
                             fontSize = 14.sp,
-                            color = Color.Gray,
-                            lineHeight = 20.sp
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            lineHeight = 20.sp,
+                            modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(
                             modifier = Modifier.height(24.dp)
@@ -147,7 +150,7 @@ fun GestureAssignmentScreen(
                         Text(
                             "제스처 설정", fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(16.dp))
 
@@ -173,6 +176,7 @@ fun GestureAssignmentScreen(
                                             title = option.name,
                                             description = option.description,
                                             isSelected = (selectedGestureId == option.gestureId),
+                                            imageUrl = viewModel.getIconByGestureId(option.gestureId),
                                             onClick = {
                                                 if (!isOffline) {
                                                     selectedGestureId = option.gestureId

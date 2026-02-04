@@ -1,7 +1,7 @@
 package com.buulgyeonE202.frontend.ui.camera
 
 object CameraConstants {
-    const val VIDEO_RELATIVE_PATH = "Movies/Gesture"
+    const val VIDEO_RELATIVE_PATH = "Movies/Gester"
     const val VIDEO_MIME_TYPE = "video/mp4"
 
     // ✅ 줌 관련 (CameraPreview에서 사용)
