@@ -1,4 +1,4 @@
-// ui/auth/view/LoginScreen.kt
+ // ui/auth/view/LoginScreen.kt
 
 package com.buulgyeonE202.frontend.ui.auth.view
 
@@ -40,15 +40,6 @@ fun LoginScreen(
     // 1. 로그인 상태가 "SUCCESS"로 바뀌면 화면 이동
     LaunchedEffect(loginState) {
         if (loginState == "SUCCESS") {
-            navController.navigate("gesture_home") {
-                popUpTo("login_screen") { inclusive = true }
-            }
-        }
-    }
-
-    // 2. 자동 로그인 체크
-    LaunchedEffect(Unit) {
-        viewModel.checkAutoLogin {
             navController.navigate("gesture_home") {
                 popUpTo("login_screen") { inclusive = true }
             }

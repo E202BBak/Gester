@@ -69,6 +69,8 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+
 // 26.01.26 백수연(AI) 테스트용 CameraPage 임포트 추가
 import com.buulgyeonE202.frontend.ui.camera.view.CameraPage
 
@@ -99,6 +101,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+
         super.onCreate(savedInstanceState)
 
         CoroutineScope(Dispatchers.IO).launch {
@@ -159,8 +163,25 @@ class MainActivity : ComponentActivity() {
                     val navController = rememberNavController()
                     val authFlowViewModel: AuthFlowViewModel = hiltViewModel()
 
-                    NavHost(navController = navController, startDestination = "login") {
+                    NavHost(
+                        navController = navController,
+                        startDestination = "splash_screen"
+                    ) {
+                        // 🟢 [추가] 스플래시 화면 정의
+                        composable("splash_screen") {
+                            // SplashScreen import 필요
+                            com.buulgyeonE202.frontend.ui.auth.view.SplashScreen(navController = navController)
+                        }
 
+                        // 기존 로그인 화면
+                        composable("login_screen") {
+                            LoginScreen(
+                                navController = navController,
+                                onFindPasswordClick = {
+                                    navController.navigate("auth_flow/reset")
+                                }
+                            )
+                        }
                         // ==========================================
                         // 1. 기본 화면
                         // ==========================================

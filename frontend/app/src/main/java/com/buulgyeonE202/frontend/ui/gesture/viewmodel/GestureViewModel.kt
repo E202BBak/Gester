@@ -198,7 +198,7 @@ class GestureViewModel @Inject constructor(
 
     private fun getIconByGestureName(name: String): Int {
         return when (name) {
-            "손 들기" -> R.drawable.ic_launcher_foreground
+            "손 들기" -> R.drawable.img_gesture_ok
             // 필요한 경우 추가 아이콘 매핑
             else -> R.drawable.ic_launcher_foreground
         }
