@@ -191,6 +191,8 @@ fun GestureAssignmentScreen(
                                         .matchParentSize()
                                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
                                 )
+
+
                                 CircularProgressIndicator(
                                     color = Primary500
                                 )

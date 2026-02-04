@@ -26,7 +26,7 @@ fun ConnectionMenuItemStep(
     title: String,
     statusText: String,
     isConnected: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 22.dp
 ) {
@@ -34,7 +34,10 @@ fun ConnectionMenuItemStep(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .clickable(onClick = onClick),
+            .clickable(
+                enabled = (onClick != null),
+                onClick = { onClick?.invoke() }
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // ✅ 안쪽 Row = 콘텐츠 컨테이너

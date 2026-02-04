@@ -92,12 +92,6 @@ class GestureRepository @Inject constructor(
             val presetList = listResponse.body()?.data ?: emptyList()
             val serverRepresentative = presetList.find { it.isRepresentative }
             val serverRepId = serverRepresentative?.presetId ?: -1
-            val localRepId = sharedPreferences.getInt("cached_rep_id", -1)
-
-            if (serverRepId != -1 && serverRepId == localRepId) {
-                Log.d("GestureRepository", "이미 최신 상태입니다. (ID: $serverRepId)")
-                return Result.success(Unit)
-            }
 
             if (serverRepresentative == null) {
                 mappingDao.clearAll()

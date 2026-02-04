@@ -17,7 +17,15 @@ class SettingsViewModel @Inject constructor(
     private val bluetoothManager: BluetoothManager, // 라즈베리파이(짐벌)
     private val hidControlManager: HidControlManager   // 윈도우(HID)
 ) : ViewModel() {
-
+    // 🟢 [추가] 화면 진입 시 안전장치
+    init {
+        viewModelScope.launch {
+            if (!bluetoothManager.isConnected) {
+                bluetoothManager.connectToPi()
+            }
+        }
+        hidControlManager.initialize()
+    }
     // ------------------------------------------------------
     // 1. 짐벌 (라즈베리파이) 상태 관리
     // ------------------------------------------------------

@@ -99,11 +99,12 @@ fun SettingsPage(
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
+
                     ConnectionMenuItemStep(
                         title = "짐벌 연결",
                         statusText = gimbalStatusText,
                         isConnected = gimbalConnected,
-                        onClick = onGimbalClick
+                        onClick = null
                     )
 
                     ConnectionMenuItemStep(
