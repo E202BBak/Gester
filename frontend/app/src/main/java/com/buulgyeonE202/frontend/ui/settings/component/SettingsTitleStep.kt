@@ -1,5 +1,6 @@
 package com.buulgyeonE202.frontend.ui.settings.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,17 +26,20 @@ fun SettingsTitleStep(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onBackground
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Spacer(modifier = Modifier.height(56.dp))
     }
 }
 
-@Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 360, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun SettingsTitleStepPreview() {
+private fun SettingsTitleStepDarkPreview() {
     FrontendTheme {
-        SettingsTitleStep()
+        // 배경색이 테마를 따라가도록 Box로 감싸서 확인
+        Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            SettingsTitleStep()
+        }
     }
 }

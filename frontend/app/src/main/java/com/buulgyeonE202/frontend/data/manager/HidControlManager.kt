@@ -27,8 +27,11 @@ class HidControlManager @Inject constructor(
     // ★ 원래 폰 이름 저장용 변수
     private var originalDeviceName: String? = null
 
-    // ★ 우리가 원하는 장비 이름
+    // ★ 1. 우리가 원하는 폰(컨트롤러)의 이름
     private val CUSTOM_DEVICE_NAME = "E202 Controller"
+
+    // ★ 2. 짐벌(라즈베리파이)의 이름 (이게 붙으면 PC연결로 치지 않겠다!)
+    private val IGNORE_DEVICE_NAME = "e202-desktop"
 
     private val _connectionState = MutableStateFlow(false)
     val connectionState = _connectionState.asStateFlow()
@@ -44,9 +47,9 @@ class HidControlManager @Inject constructor(
     )
 
     private val sdpSettings = BluetoothHidDeviceAppSdpSettings(
-        CUSTOM_DEVICE_NAME, // "E202 Controller"
+        CUSTOM_DEVICE_NAME, // 🟢 수정 완료: "E202 Controller"
         "E202 HID Service",
-        "BuulgyeonE202", // 제조사 이름도 프로젝트명으로
+        "BuulgyeonE202",
         BluetoothHidDevice.SUBCLASS1_COMBO,
         hidDescriptor
     )
@@ -55,28 +58,67 @@ class HidControlManager @Inject constructor(
     fun initialize() {
         if (bluetoothAdapter == null) return
 
-        // ★ [추가] 폰 이름 잠시 바꾸기
-        // 원래 이름이 "E202 Controller"가 아닐 때만 저장하고 변경
-        if (bluetoothAdapter?.name != CUSTOM_DEVICE_NAME) {
-            originalDeviceName = bluetoothAdapter?.name
-            bluetoothAdapter?.name = CUSTOM_DEVICE_NAME
-            Log.d(TAG, "블루투스 이름을 변경했습니다: $CUSTOM_DEVICE_NAME")
-        }
+        // 이름 변경
+        changeBluetoothName()
+
+        // ★ 검색 가능 모드로 설정 (300초)
+        makeDiscoverable()
 
         bluetoothAdapter?.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
                 if (profile == BluetoothProfile.HID_DEVICE) {
                     hidDevice = proxy as BluetoothHidDevice
+                    Log.d(TAG, "HID 프로필 연결됨")
+
                     hidDevice?.registerApp(sdpSettings, null, null, Executors.newCachedThreadPool(), object : BluetoothHidDevice.Callback() {
+                        override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
+                            Log.d(TAG, "HID 앱 등록 상태: $registered, pluggedDevice: ${pluggedDevice?.name}")
+                            if (registered) {
+                                Log.d(TAG, "★ HID 장치가 등록되어 검색 가능합니다!")
+
+                                // ★ 이미 연결된 장치가 있으면 확인
+                                if (pluggedDevice != null) {
+                                    // 🟢 이미 연결된 게 짐벌이면 무시
+                                    if (pluggedDevice.name?.equals(IGNORE_DEVICE_NAME, ignoreCase = true) == true) {
+                                        Log.d(TAG, "이미 연결된 짐벌($IGNORE_DEVICE_NAME) 무시")
+                                        return
+                                    }
+
+                                    connectedDevice = pluggedDevice
+                                    _connectionState.value = true
+                                    Log.d(TAG, "★ 이미 연결된 장치 감지: ${pluggedDevice.name}")
+                                }
+                            }
+                        }
+
                         override fun onConnectionStateChanged(device: BluetoothDevice?, state: Int) {
-                            if (state == BluetoothProfile.STATE_CONNECTED) {
-                                connectedDevice = device
-                                _connectionState.value = true
-                                Log.d(TAG, "PC 연결됨")
-                            } else {
-                                connectedDevice = null
-                                _connectionState.value = false
-                                Log.d(TAG, "PC 연결 해제됨")
+                            when (state) {
+                                BluetoothProfile.STATE_CONNECTED -> {
+                                    // ★ [수정] 짐벌(E202-desktop)이 HID로 붙은 거라면 'PC 연결' 상태는 켜지 않음
+                                    if (device?.name?.equals(IGNORE_DEVICE_NAME, ignoreCase = true) == true) {
+                                        Log.d(TAG, "짐벌($IGNORE_DEVICE_NAME)이 HID로 연결됨 - PC 연결 상태 무시")
+                                        return
+                                    }
+
+                                    connectedDevice = device
+                                    _connectionState.value = true
+                                    Log.d(TAG, "PC 연결됨: ${device?.name}")
+                                }
+                                BluetoothProfile.STATE_CONNECTING -> {
+                                    Log.d(TAG, "PC 연결 중...")
+                                }
+                                BluetoothProfile.STATE_DISCONNECTED -> {
+                                    Log.d(TAG, "장치 연결 해제됨: ${device?.name}")
+
+                                    // 끊긴 게 PC라면 상태 업데이트
+                                    if (connectedDevice == device || connectedDevice == null) {
+                                        connectedDevice = null
+                                        _connectionState.value = false
+                                    }
+                                }
+                                BluetoothProfile.STATE_DISCONNECTING -> {
+                                    Log.d(TAG, "PC 연결 해제 중...")
+                                }
                             }
                         }
                     })
@@ -85,8 +127,31 @@ class HidControlManager @Inject constructor(
             override fun onServiceDisconnected(profile: Int) {
                 hidDevice = null
                 _connectionState.value = false
+                Log.d(TAG, "HID 프로필 연결 해제됨")
             }
         }, BluetoothProfile.HID_DEVICE)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun changeBluetoothName() {
+        // 🟢 수정 완료: CUSTOM_DEVICE_NAME으로 이름 변경
+        if (bluetoothAdapter?.name != CUSTOM_DEVICE_NAME) {
+            originalDeviceName = bluetoothAdapter?.name
+            bluetoothAdapter?.name = CUSTOM_DEVICE_NAME
+            Log.d(TAG, "블루투스 이름을 변경했습니다: $CUSTOM_DEVICE_NAME")
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun makeDiscoverable() {
+        if (bluetoothAdapter?.scanMode != BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE) {
+            val discoverableIntent = android.content.Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
+                putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)
+                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(discoverableIntent)
+            Log.d(TAG, "검색 가능 모드 요청")
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -95,6 +160,24 @@ class HidControlManager @Inject constructor(
         hidDevice?.sendReport(device, 0, byteArrayOf(modifier, 0, keyCode, 0, 0, 0, 0, 0))
         hidDevice?.sendReport(device, 0, byteArrayOf(0, 0, 0, 0, 0, 0, 0, 0))
     }
+
+    @SuppressLint("MissingPermission")
+    fun sendKeys(keyCodes: List<Byte>, modifier: Byte = 0) {
+        val device = connectedDevice ?: return
+
+        // 최대 6개 키까지 지원
+        val report = ByteArray(8)
+        report[0] = modifier  // Shift, Ctrl 등
+        report[1] = 0         // 예약
+
+        keyCodes.take(6).forEachIndexed { index, keyCode ->
+            report[2 + index] = keyCode
+        }
+
+        hidDevice?.sendReport(device, 0, report)
+        hidDevice?.sendReport(device, 0, ByteArray(8))  // 키 릴리즈
+    }
+
 
     // ★ [추가] 앱 꺼질 때 원래 이름 복구하는 함수
     @SuppressLint("MissingPermission")

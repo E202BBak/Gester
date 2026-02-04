@@ -1,6 +1,7 @@
 package com.buulgyeonE202.frontend.ui.settings.component
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +26,7 @@ fun ConnectionMenuItemStep(
     title: String,
     statusText: String,
     isConnected: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 22.dp
 ) {
@@ -33,7 +34,10 @@ fun ConnectionMenuItemStep(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .clickable(onClick = onClick),
+            .clickable(
+                enabled = (onClick != null),
+                onClick = { onClick?.invoke() }
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // ✅ 안쪽 Row = 콘텐츠 컨테이너
@@ -51,12 +55,13 @@ fun ConnectionMenuItemStep(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            val statusColor =
-                if (isConnected) {
-                    MaterialTheme.colorScheme.onBackground.copy(alpha = 0.70f)
-                } else {
-                    MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f)
-                }
+            val statusColor = if (isConnected) {
+                // 🟢 연결됨: 강조를 위해 투명도 없이 테마의 기본 글자색 사용
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                // 🟢 미연결: 보조 텍스트 색상(회색 계열) 사용
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
 
             Text(
                 text = statusText,

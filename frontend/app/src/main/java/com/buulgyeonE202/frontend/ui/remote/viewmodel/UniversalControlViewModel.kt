@@ -34,7 +34,7 @@ class UniversalControlViewModel @Inject constructor(
     fun startPresentation() {
         viewModelScope.launch {
             hidManager.sendKey(0x4F.toByte())
-            bluetoothManager.sendCoordinates(0.5f, 0.5f)
+            bluetoothManager.sendCoordinates_fix(0.5f, 0.5f)
         }
     }
 
@@ -43,16 +43,17 @@ class UniversalControlViewModel @Inject constructor(
 
     // 0도 (왼쪽 끝)
     fun gimbalAngleZero() {
-        viewModelScope.launch { bluetoothManager.sendCoordinates(1.0f, 0.5f) }
+        viewModelScope.launch {
+            bluetoothManager.sendCoordinates_fix(1.0f, 0.5f) }
     }
 
     // 90도 (중앙)
     fun gimbalAngleNinety() {
-        viewModelScope.launch { bluetoothManager.sendCoordinates(0.5f, 0.5f) }
+        viewModelScope.launch { bluetoothManager.sendCoordinates_fix(0.5f, 0.5f) }
     }
 
     // 180도 (오른쪽 끝)
     fun gimbalAngleOneEighty() {
-        viewModelScope.launch { bluetoothManager.sendCoordinates(0.0f, 0.5f) }
+        viewModelScope.launch { bluetoothManager.sendCoordinates_fix(0.0f, 0.5f) }
     }
 }

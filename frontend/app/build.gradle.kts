@@ -29,6 +29,12 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        // 2. 🔥 [추가] S3_BUCKET_NAME 설정
+        // local.properties에서 읽어오고, 없으면 빈 문자열("") 또는 기본값 사용
+        val s3BucketName = localProperties.getProperty("S3_BUCKET_NAME") ?: ""
+
+        // BuildConfig에 String 타입으로 심어주기 (따옴표 이스케이프 \" 주의)
+        buildConfigField("String", "S3_BUCKET_NAME", "\"$s3BucketName\"")
         // [AWS 키 설정] 따옴표(\") 처리 및 null 방지
         val awsAccessKey = localProperties.getProperty("AWS_ACCESS_KEY_ID") ?: ""
         val awsSecretKey = localProperties.getProperty("AWS_SECRET_ACCESS_KEY") ?: ""
@@ -67,6 +73,18 @@ android {
     // 코틀린 JVM 타겟 17
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+
+    // MediaPipe 라이브러리가 중복될 경우를 대비한 설정
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+//            pickFirsts += "lib/x86_64/libmediapipe_tasks_vision_jni.so"
+        }
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 }
 

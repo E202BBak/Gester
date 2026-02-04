@@ -39,20 +39,20 @@ object OfflineData {
 
     // AppDatabase와 동일한 14개 제스처
     val gestureList = listOf(
-        GestureResponseItem(1, "주먹 쥐기", "Closed_Fist", false),
-        GestureResponseItem(2, "손바닥 펴기", "Curve_Palm", false),
-        GestureResponseItem(3, "사랑해(수화)", "ILoveYou", false),
-        GestureResponseItem(4, "오케이", "Okay", false),
-        GestureResponseItem(5, "새끼손가락 90도", "Pinky_90", false),
-        GestureResponseItem(6, "검지 올리기", "Pointing_Up", false),
-        GestureResponseItem(7, "브이", "Victory", false),
-        GestureResponseItem(8, "브이 90도", "Victory_90", false),
-        GestureResponseItem(9, "전화 모양", "Call_Hand", false),
-        GestureResponseItem(10, "다이얼 돌리기", "Dial_Turn", false),
-        GestureResponseItem(11, "젓가락 세로", "Chopsticks_Vertical", false),
-        GestureResponseItem(12, "젓가락 가로", "Chopsticks_Horizontal", false),
-        GestureResponseItem(13, "11자", "Number_11", false),
-        GestureResponseItem(14, "잼잼", "Jamjam", false)
+        GestureResponseItem(1, "주먹 쥐기", "ID_CLOSED_FIST", false),
+        GestureResponseItem(2, "손바닥 구부리기", "ID_CURVE_PALM", false),
+        GestureResponseItem(3, "사랑해", "ID_ILOVEYOU", false),
+        GestureResponseItem(4, "오케이", "ID_OKAY", false),
+        GestureResponseItem(5, "새끼손가락 90도", "ID_PINKY_90", false),
+        GestureResponseItem(6, "검지 올리기", "ID_POINTING_UP", false),
+        GestureResponseItem(7, "브이", "ID_VICTORY", false),
+        GestureResponseItem(8, "브이 90도", "ID_VICTORY_90", false),
+        GestureResponseItem(9, "전화 모양", "ID_CALL_HAND", false),
+        GestureResponseItem(10, "다이얼 돌리기", "ID_DIAL_TURN", false),
+        GestureResponseItem(11, "젓가락 세로", "ID_CHOPSTICKS_VERTICAL", false),
+        GestureResponseItem(12, "젓가락 가로", "ID_CHOPSTICKS_HORIZONTAL", false),
+        GestureResponseItem(13, "11자", "ID_NUMBER_11", false),
+        GestureResponseItem(14, "잼잼", "ID_JAMJAM", false)
     )
 
     // AppDatabase와 동일한 11개 액션 (카테고리 포함)

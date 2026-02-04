@@ -15,7 +15,6 @@ import androidx.activity.compose.BackHandler
 import com.buulgyeonE202.frontend.ui.auth.flow.component.AuthTopBar // ✅ 추가
 import com.buulgyeonE202.frontend.ui.component.CenteredConfirmPopup
 import com.buulgyeonE202.frontend.ui.component.PrimaryButton
-import com.buulgyeonE202.frontend.ui.theme.LightGray
 
 @Composable
 fun PasswordResetPage(
@@ -35,7 +34,7 @@ fun PasswordResetPage(
 
     // Scaffold 및 AuthTopBar 적용
     Scaffold(
-        containerColor = LightGray,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             AuthTopBar(
                 title = "",
@@ -76,9 +75,8 @@ fun PasswordResetPage(
                     modifier = componentModifier,
                     shape = RoundedCornerShape(30.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color.White,
-                        focusedContainerColor = Color.White,
-                        unfocusedBorderColor = Color.Transparent,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
                         focusedBorderColor = MaterialTheme.colorScheme.primary
                     ),
                     singleLine = true
@@ -95,9 +93,8 @@ fun PasswordResetPage(
                     modifier = componentModifier,
                     shape = RoundedCornerShape(30.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color.White,
-                        focusedContainerColor = Color.White,
-                        unfocusedBorderColor = Color.Transparent,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
                         focusedBorderColor = MaterialTheme.colorScheme.primary
                     ),
                     singleLine = true

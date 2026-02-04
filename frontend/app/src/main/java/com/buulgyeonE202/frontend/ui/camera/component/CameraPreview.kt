@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis // 백수연 추가
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.MediaStoreOutputOptions
@@ -42,6 +43,9 @@ fun CameraPreview(
     lensFacing: LensFacing,
     zoomRatio: Float,
     recorderController: CameraRecorderController,
+
+    // [백수연]추가: AI 분석용 ImageAnalysis (nullable)
+    imageAnalysis: ImageAnalysis? = null,
 
     // 콜백도 Enum을 돌려줌 (Int -> Enum 변환 과정 삭제)
     onZoomBoundsReady: (lens: LensFacing, min: Float, max: Float, current: Float) -> Unit,
@@ -92,7 +96,13 @@ fun CameraPreview(
 
                 provider.unbindAll()
 
-                val boundCamera = provider.bindToLifecycle(lifecycleOwner, selector, preview, vc)
+                // [백수연] 원래 코드 스타일 유지하면서 ImageAnalysis 추가
+                val boundCamera = if (imageAnalysis != null) {
+                    provider.bindToLifecycle(lifecycleOwner, selector, preview, vc, imageAnalysis)
+                } else {
+                    provider.bindToLifecycle(lifecycleOwner, selector, preview, vc)
+                }
+
                 camera = boundCamera
                 videoCapture = vc
 

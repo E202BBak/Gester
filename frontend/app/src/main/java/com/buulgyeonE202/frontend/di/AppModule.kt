@@ -16,15 +16,8 @@ import retrofit2.converter.gson.GsonConverterFactory
 import javax.inject.Singleton
 
 @Module
-@InstallIn(SingletonComponent::class) // 앱이 켜져있는 동안 계속 사용한다 선언
+@InstallIn(SingletonComponent::class)
 object AppModule {
-
-    // 4. BluetoothManager (라즈베리파이 통신 매니저) [추가된 부분]
-    @Provides
-    @Singleton
-    fun provideBluetoothManager(): BluetoothManager {
-        return BluetoothManager()
-    }
 
     @Provides
     @Singleton

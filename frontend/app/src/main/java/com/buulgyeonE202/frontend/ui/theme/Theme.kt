@@ -28,6 +28,7 @@ private val DarkColorScheme = darkColorScheme(
 
     background = DarkGray,
     surface = DarkGray,
+    surfaceVariant = Color(0xFF49454F),
     onBackground = White,
     onSurface = White
 )
@@ -43,12 +44,14 @@ private val LightColorScheme = lightColorScheme(
     secondary = AnalogousPurple,
     onSecondary = White,
 
-    tertiary = TriadicPink,
+    tertiary = White,
 
     background = LightGray, // #F5F5F5
     surface = White,
     onBackground = Black,
-    onSurface = Black
+    onSurface = Black,
+
+    surfaceVariant = White,
 )
 
 @Composable

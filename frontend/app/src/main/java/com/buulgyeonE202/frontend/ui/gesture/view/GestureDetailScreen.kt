@@ -93,7 +93,7 @@ fun GestureDetailScreen(
         actions = {
             if (!isEditMode && !isOffline) {
                 IconButton(onClick = onAddClick) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = "Add", tint = Color.Black)
+                    Icon(imageVector = Icons.Default.Add, contentDescription = "Add", tint = MaterialTheme.colorScheme.onBackground)
                 }
             }
         },
@@ -118,7 +118,7 @@ fun GestureDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(Color(0xFFF5F5F5))
+                .background(MaterialTheme.colorScheme.background)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
@@ -151,6 +151,7 @@ fun GestureDetailScreen(
                                 text = category,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.padding(top = 10.dp, bottom = 4.dp, start = 4.dp)
                             )
                         }

@@ -1,6 +1,7 @@
 package com.buulgyeonE202.frontend.ui.auth.view
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold // ✅ 추가
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -11,7 +12,6 @@ import com.buulgyeonE202.frontend.ui.auth.flow.component.AuthTopBar
 import com.buulgyeonE202.frontend.ui.auth.flow.component.EmailStep
 import com.buulgyeonE202.frontend.ui.component.PrimaryButton
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
-import com.buulgyeonE202.frontend.ui.theme.LightGray
 
 @Composable
 fun AuthEmailPage(
@@ -24,11 +24,11 @@ fun AuthEmailPage(
 ) {
     val texts = textsFor(flowType, AuthStep.EMAIL)
 
-    // ✅ 1. Scaffold 적용
+    // 1. Scaffold 적용
     Scaffold(
-        containerColor = LightGray,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            // ✅ 2. TopBar 이동
+            // 2. TopBar 이동
             AuthTopBar(
                 title = "",
                 progressText = "1/3",
@@ -37,7 +37,7 @@ fun AuthEmailPage(
         }
     ) { innerPadding ->
 
-        // ✅ 3. innerPadding 적용 (필수)
+        // 3. innerPadding 적용 (필수)
         Column(
             modifier = Modifier
                 .fillMaxSize()

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +31,7 @@ fun GestureActionSelectionCard(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 96.dp), // 최소 높이 설정
-        color = Color.White,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shape = shape,
         onClick = onClick
     ) {
@@ -47,7 +48,7 @@ fun GestureActionSelectionCard(
                     text = action.title,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -58,7 +59,7 @@ fun GestureActionSelectionCard(
                 Text(
                     text = action.description ?: "",
                     fontSize = 12.sp,
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 18.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -71,7 +72,7 @@ fun GestureActionSelectionCard(
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 20.dp),
                     thickness = 0.5.dp,
-                    color = Color(0xFFF0F0F0)
+                    color = MaterialTheme.colorScheme.outlineVariant
                 )
             }
         }

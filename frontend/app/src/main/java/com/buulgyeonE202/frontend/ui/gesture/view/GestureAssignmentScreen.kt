@@ -104,7 +104,7 @@ fun GestureAssignmentScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(Color(0xFFF5F5F5))
+                .background(MaterialTheme.colorScheme.background)
         ) {
             // [A] 스크롤 영역
             Column(
@@ -116,17 +116,39 @@ fun GestureAssignmentScreen(
                 Surface(
                     modifier = Modifier.padding(top = 20.dp, bottom = 20.dp),
                     shape = RoundedCornerShape(32.dp),
-                    color = White
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                     Column(modifier = Modifier.padding(24.dp)) {
-                        Text("설명", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(decodedDescription, fontSize = 14.sp, color = Color.Gray, lineHeight = 20.sp)
-                        Spacer(modifier = Modifier.height(24.dp))
-                        HorizontalDivider(color = Color(0xFFEEEEEE))
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Text(
+                            "설명",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(
+                            modifier = Modifier.height(8.dp)
+                        )
+                        Text(
+                            decodedDescription,
+                            fontSize = 14.sp,
+                            color = Color.Gray,
+                            lineHeight = 20.sp
+                        )
+                        Spacer(
+                            modifier = Modifier.height(24.dp)
+                        )
+                        HorizontalDivider(
+                            color = Color(0xFFEEEEEE)
+                        )
+                        Spacer(
+                            modifier = Modifier.height(24.dp)
+                        )
 
-                        Text("제스처 설정", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                        Text(
+                            "제스처 설정", fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
 
                         Box(
@@ -167,8 +189,10 @@ fun GestureAssignmentScreen(
                                 Box(
                                     modifier = Modifier
                                         .matchParentSize()
-                                        .background(Color.White.copy(alpha = 0.5f))
+                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
                                 )
+
+
                                 CircularProgressIndicator(
                                     color = Primary500
                                 )
@@ -181,7 +205,7 @@ fun GestureAssignmentScreen(
             // [B] 저장 버튼 (오프라인이면 숨김)
             if (!isOffline) {
                 Surface(
-                    color = LightGray,
+                    color = MaterialTheme.colorScheme.background,
                     shadowElevation = 8.dp
                 ) {
                     Box(

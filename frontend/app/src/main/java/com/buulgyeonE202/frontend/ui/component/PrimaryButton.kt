@@ -40,7 +40,7 @@ fun PrimaryButton(
             containerColor = Primary500, // 보라색 (활성)
             contentColor = White,
             // 비활성화일 때 색상 (디자인 시안에 맞춘 연한 보라색)
-            disabledContainerColor = Color(0xFFC8C6FA),
+            disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
             disabledContentColor = White
         )
     ) {

@@ -61,13 +61,13 @@ fun ScrollableScreenTemplate(
         modifier = Modifier
             .fillMaxSize() // 전체 화면을 채워야 하단 바가 제자리에 보입니다.
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = Color(0xFFF5F5F5),
+        containerColor = MaterialTheme.colorScheme.background,
         // contentWindowInsets 설정을 제거하여 기본값(시스템 바 포함) 사용
         topBar = {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFFF5F5F5))
+                    .background(MaterialTheme.colorScheme.background)
                     .statusBarsPadding()
                     .height(expandedHeight + with(density) { offset.toDp() })
                     .padding(horizontal = 16.dp)
@@ -88,7 +88,7 @@ fun ScrollableScreenTemplate(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color.Black
+                                tint = MaterialTheme.colorScheme.onBackground
                             )
                         }
                     }
@@ -114,7 +114,7 @@ fun ScrollableScreenTemplate(
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             overflow = TextOverflow.Visible,
-                            color = Color.Black,
+                            color = MaterialTheme.colorScheme.onBackground,
                             style = TextStyle(
                                 platformStyle = PlatformTextStyle(
                                     includeFontPadding = false
