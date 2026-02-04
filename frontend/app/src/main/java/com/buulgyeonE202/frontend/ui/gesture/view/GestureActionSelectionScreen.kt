@@ -44,7 +44,7 @@ fun GestureActionSelectionScreen(
     ScrollableScreenTemplate(
         title = "기능 선택",
         onBackClick = onBackClick,
-        // ✅ 하단 탭바 추가
+        // 하단 탭바 추가
         bottomBar = {
             MainBottomBar(
                 currentRoute = "gesture_home", // 제스처 탭 활성화 유지
@@ -66,19 +66,19 @@ fun GestureActionSelectionScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(Color(0xFFF5F5F5)),
+                .background(MaterialTheme.colorScheme.background),
             contentPadding = PaddingValues(20.dp)
         ) {
             if (isLoading) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Primary500)
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     }
                 }
             } else if (actionList.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
-                        Text("추가할 수 있는 기능이 없습니다.", color = Color.Gray)
+                        Text("추가할 수 있는 기능이 없습니다.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             } else {
@@ -88,7 +88,8 @@ fun GestureActionSelectionScreen(
                             text = category,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp, start = 4.dp)
+                            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp, start = 4.dp),
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                     }
 

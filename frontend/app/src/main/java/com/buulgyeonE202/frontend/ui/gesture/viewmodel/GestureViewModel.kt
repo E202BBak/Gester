@@ -91,12 +91,16 @@ class GestureViewModel @Inject constructor(
         }
     }
 
-    // 매핑 등록 (저장)
+    // 1. 매핑 등록 (저장)
     fun registerMapping(mappingId: Int, actionId: Int, gestureId: Int, onComplete: () -> Unit) {
         viewModelScope.launch {
             val response = repository.addMappingItem(mappingId, actionId, gestureId)
 
             if (response.isSuccessful && response.body()?.isSuccess == true) {
+
+                // 🟢 [추가] 서버 저장이 성공하면, 즉시 내 폰 DB(Room)도 최신 상태로 동기화!
+                repository.syncRepresentative()
+
                 fetchPresets()
                 onComplete()
             } else {
@@ -200,13 +204,19 @@ class GestureViewModel @Inject constructor(
         }
     }
 
-    // 매핑 수정 요청
+    // [짝 수정] 기존 매핑된 제스처를 다른 걸로 바꿀 때 실행되는 함수
     fun modifyMapping(itemId: Int, mappingId: Int, actionId: Int, gestureId: Int, onSuccess: () -> Unit) {
         viewModelScope.launch {
             _isLoading.value = true
             try {
+                // 1. 서버에 "이 기능의 짝꿍 제스처를 이걸로 바꿔줘" 라고 요청
                 val response = repository.modifyMapping(itemId, mappingId, actionId, gestureId)
+
                 if (response.isSuccessful) {
+
+                    // 서버 수정 성공 후, 내 폰 DB도 최신 짝꿍 정보로 업데이트!
+                    repository.syncRepresentative()
+
                     onSuccess()
                 } else {
                     _errorEvent.emit("수정 실패: ${response.code()} ${response.message()}")
@@ -219,15 +229,19 @@ class GestureViewModel @Inject constructor(
         }
     }
 
+    // 3. 매핑 아이템 삭제 (삭제했을 때도 DB에서 빠져야겠죠?)
     fun deleteItem(mappingId: Int, mappingItemId: Int) {
         viewModelScope.launch {
             try {
-                // repository 호출 시 mappingId 함께 전달
                 val response = repository.deleteMappingItem(mappingId, mappingItemId)
 
                 if (response.isSuccessful && response.body()?.isSuccess == true) {
-                    // 성공 시 리스트 갱신
+                    // 리스트 갱신
                     _mappingDetailItems.value = _mappingDetailItems.value.filter { it.id != mappingItemId }
+
+                    // 🟢 [추가] 삭제된 내용도 로컬 DB에 반영!
+                    repository.syncRepresentative()
+
                     Log.d("GESTURE", "삭제 성공: $mappingItemId")
                 } else {
                     Log.e("GESTURE", "삭제 실패: ${response.code()}")

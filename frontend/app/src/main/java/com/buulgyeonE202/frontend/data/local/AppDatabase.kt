@@ -24,9 +24,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun masterDao(): MasterDao
 
     companion object {
-        @Volatile
-        private var INSTANCE: AppDatabase? = null
-
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -40,6 +37,9 @@ abstract class AppDatabase : RoomDatabase() {
                 instance
             }
         }
+
+        @Volatile
+        private var INSTANCE: AppDatabase? = null
 
         // 초기 데이터 채워넣기 (SQL 데이터 기반)
         suspend fun fillInitialData(context: Context) {
@@ -67,17 +67,17 @@ abstract class AppDatabase : RoomDatabase() {
             // 2. 액션 사전 (SQL action_master 테이블 데이터)
             // action_code에 맞춰서 적절한 hidCommand(키보드 단축키)를 매핑했습니다.
             val actions = listOf(
-                ActionMasterEntity(1, "PPT_NEXT", "KEY_RIGHT", "다음 페이지 이동"),
-                ActionMasterEntity(2, "PPT_PREV", "KEY_LEFT", "이전 페이지 이동"),
-                ActionMasterEntity(3, "PPT_HOME", "KEY_HOME", "맨 처음으로 이동"),
-                ActionMasterEntity(4, "PPT_BLACK", "KEY_B", "화면 암전 (Black)"),
-                ActionMasterEntity(5, "PPT_WHITE", "KEY_W", "화면 백색 (White)"),
-                ActionMasterEntity(6, "PPT_STOP", "KEY_ESC", "슬라이드 중단"),
-                ActionMasterEntity(7, "PPT_START", "KEY_F5", "첫 슬라이드 시작"),
-                ActionMasterEntity(8, "MEDIA_PLAY", "KEY_ALT_P", "영상 시작"),
-                ActionMasterEntity(9, "MEDIA_STOP", "KEY_ALT_P", "영상 중지"),
-                ActionMasterEntity(10, "WIN_LEFT", "KEY_WIN_LEFT", "가상윈도우 이동(왼쪽)"),
-                ActionMasterEntity(11, "WIN_RIGHT", "KEY_WIN_RIGHT", "가상윈도우 이동(오른쪽)")
+                ActionMasterEntity(1, "PPT_START", "KEY_F5", "첫 슬라이드 시작"),
+                ActionMasterEntity(2, "PPT_NEXT", "KEY_RIGHT", "다음 페이지 이동"),
+                ActionMasterEntity(3, "PPT_PREV", "KEY_LEFT", "이전 페이지 이동"),
+                ActionMasterEntity(4, "PPT_HOME", "KEY_HOME", "맨 처음으로 이동"),
+                ActionMasterEntity(5, "PPT_BLACK", "KEY_B", "화면 암전 (Black)"),
+                ActionMasterEntity(6, "PPT_WHITE", "KEY_W", "화면 백색 (White)"),
+                ActionMasterEntity(7, "PPT_STOP", "KEY_ESC", "슬라이드 중단"),
+                ActionMasterEntity(8, "MEDIA_PLAY", "KEY_ALT_P", "영상 시작/중지"),
+                ActionMasterEntity(9, "WIN_LEFT", "KEY_WIN_LEFT", "가상윈도우 이동(왼쪽)"),
+                ActionMasterEntity(10, "WIN_RIGHT", "KEY_WIN_RIGHT", "가상윈도우 이동(오른쪽)")
+
             )
             db.masterDao().insertActions(actions)
         }

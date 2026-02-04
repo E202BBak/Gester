@@ -25,9 +25,9 @@ import com.buulgyeonE202.frontend.ui.gesture.model.GestureDetailItem
 @Composable
 fun GestureActionItemCard(
     action: GestureDetailItem,
-    isEditMode: Boolean, // ✅ 편집 모드 여부 받기
+    isEditMode: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit, // ✅ 롱클릭 콜백 추가
+    onLongClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -36,15 +36,17 @@ fun GestureActionItemCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(80.dp)
-            // ✅ combinedClickable로 변경 (클릭 & 롱클릭 모두 처리)
             .combinedClickable(
                 interactionSource = interactionSource,
-                indication = null, // 리플 효과 제거
+                indication = null,
                 onClick = onClick,
                 onLongClick = onLongClick
             ),
         shape = RoundedCornerShape(30.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(
+            // 🟢 수정: surface 대신 배경보다 한 단계 밝은 surfaceVariant 사용
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -58,7 +60,8 @@ fun GestureActionItemCard(
                     text = action.actionName,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black,
+                    // 🟢 수정: onSurface 보다는 onSurfaceVariant가 가독성에 더 좋을 수 있습니다.
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -66,13 +69,13 @@ fun GestureActionItemCard(
                 Text(
                     text = action.description,
                     fontSize = 14.sp,
-                    color = Color.Gray,
+                    // 🟢 수정: 보조 텍스트용 onSurfaceVariant 사용
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
-            // ✅ 편집 모드일 때만 삭제 버튼 표시
             if (isEditMode) {
                 Spacer(modifier = Modifier.width(8.dp))
                 IconButton(
@@ -82,7 +85,8 @@ fun GestureActionItemCard(
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "삭제",
-                        tint = Color.LightGray // 또는 Color.Red
+                        // 🟢 수정: 하드코딩된 LightGray 대신 테마의 error 컬러나 outline 사용
+                        tint = MaterialTheme.colorScheme.error
                     )
                 }
             }

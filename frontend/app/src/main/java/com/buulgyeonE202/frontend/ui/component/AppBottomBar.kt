@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.unit.dp
 import com.buulgyeonE202.frontend.ui.theme.*
 
 // ==========================================
@@ -23,52 +24,33 @@ fun MainBottomBar(
     uiRotation: Float = 0f
 ) {
     NavigationBar(
-        containerColor = Color(0xFFF5F5F5)
+        // 배경색을 테마에 맞게 (라이트: 흰색/연회색, 다크: 진회색)
+        containerColor = MaterialTheme.colorScheme.background
     ) {
-        // 1-1. Gesture 탭
-        NavigationBarItem(
-            selected = currentRoute == "gesture_home",
-            onClick = { onNavigate("gesture_home") },
-            icon = { Icon(Icons.Default.WavingHand, contentDescription = "Gesture") },
-            label = { Text("Gesture") },
-            colors = NavigationBarItemDefaults.colors(
-                indicatorColor = Color.Transparent,
-                selectedIconColor = Black,
-                selectedTextColor = Black,
-                unselectedIconColor = Color.Gray,
-                unselectedTextColor = Color.Gray
-            )
+        val items = listOf(
+            Triple("gesture_home", Icons.Default.WavingHand, "Gesture"),
+            Triple("camera", Icons.Default.CameraAlt, "Camera"),
+            Triple("setting", Icons.Default.Settings, "Setting")
         )
 
-        // 1-2. Camera 탭 (Videos -> Camera 변경)
-        NavigationBarItem(
-            selected = currentRoute == "camera", // 라우트 이름 변경
-            onClick = { onNavigate("camera") },  // 클릭 시 "camera" 경로로 이동 요청
-            icon = { Icon(Icons.Default.CameraAlt, contentDescription = "Camera") }, // 아이콘 변경
-            label = { Text("Camera") },
-            colors = NavigationBarItemDefaults.colors(
-                indicatorColor = Color.Transparent,
-                selectedIconColor = Black,
-                selectedTextColor = Black,
-                unselectedIconColor = Color.Gray,
-                unselectedTextColor = Color.Gray
+        items.forEach { (route, icon, label) ->
+            val isSelected = currentRoute == route
+            NavigationBarItem(
+                selected = isSelected,
+                onClick = { onNavigate(route) },
+                icon = { Icon(icon, contentDescription = label) },
+                label = { Text(label) },
+                colors = NavigationBarItemDefaults.colors(
+                    indicatorColor = Color.Transparent, // 인디케이터 미사용 시
+                    // 🟢 선택됨: 메인 포인트 컬러 (보라색 계열)
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    // ⚪ 미선택: 테마의 보조 텍스트 컬러 (회색 계열)
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             )
-        )
-
-        // 1-3. Setting 탭
-        NavigationBarItem(
-            selected = currentRoute == "setting",
-            onClick = { onNavigate("setting") },
-            icon = { Icon(Icons.Default.Settings, contentDescription = "Setting") },
-            label = { Text("Setting") },
-            colors = NavigationBarItemDefaults.colors(
-                indicatorColor = Color.Transparent,
-                selectedIconColor = Black,
-                selectedTextColor = Black,
-                unselectedIconColor = Color.Gray,
-                unselectedTextColor = Color.Gray
-            )
-        )
+        }
     }
 }
 
@@ -79,7 +61,7 @@ fun EditBottomBar(
     onDeleteClick: () -> Unit
 ) {
     NavigationBar(
-        containerColor = Color(0xFFF5F5F5)
+        containerColor = MaterialTheme.colorScheme.background
     ) {
         NavigationBarItem(
             selected = false,
@@ -87,8 +69,8 @@ fun EditBottomBar(
             icon = { Icon(Icons.Default.Star, contentDescription = "Save") },
             label = { Text("Favorite") },
             colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = Primary500,
-                unselectedTextColor = Primary500
+                unselectedIconColor = MaterialTheme.colorScheme.primary,
+                unselectedTextColor = MaterialTheme.colorScheme.primary
             )
         )
         NavigationBarItem(
@@ -97,8 +79,9 @@ fun EditBottomBar(
             icon = { Icon(Icons.Default.Edit, contentDescription = "Rename") },
             label = { Text("Rename") },
             colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = Black,
-                unselectedTextColor = Black
+                // 🟢 검정 고정 대신 테마 텍스트 컬러 사용
+                unselectedIconColor = MaterialTheme.colorScheme.onSurface,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurface
             )
         )
         NavigationBarItem(
@@ -107,8 +90,8 @@ fun EditBottomBar(
             icon = { Icon(Icons.Default.Delete, contentDescription = "Delete") },
             label = { Text("Delete") },
             colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = TriadicRed,
-                unselectedTextColor = TriadicRed
+                unselectedIconColor = MaterialTheme.colorScheme.error,
+                unselectedTextColor = MaterialTheme.colorScheme.error
             )
         )
     }

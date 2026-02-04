@@ -32,11 +32,11 @@ fun SettingsMenuItemStep(
             .fillMaxWidth()
             .height(if (description == null) 56.dp else 72.dp)
             .let {
+                // 🟢 클릭 시 리플 효과가 테마에 맞게 적용되도록 기본 clickable 사용
                 if (onClick != null) it.clickable(onClick = onClick) else it
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // ✅ 콘텐츠 컨테이너
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -44,19 +44,18 @@ fun SettingsMenuItemStep(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (description == null) {
-                // 🔹 일반 메뉴
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    // 🟢 onSurface가 카드 위 텍스트에 더 적합한 표준입니다.
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             } else {
-                // 🔹 정보형 Row (이메일)
                 Column {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -64,7 +63,9 @@ fun SettingsMenuItemStep(
                     Text(
                         text = description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f)
+                        // 🟢 수정: 하드코딩된 alpha 대신 onSurfaceVariant 사용
+                        // 다크 모드에서 시스템이 권장하는 보조 텍스트 색상입니다.
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

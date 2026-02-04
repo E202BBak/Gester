@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
+
 @Singleton
 class HidControlManager @Inject constructor(
     @ApplicationContext private val context: Context
@@ -26,8 +27,11 @@ class HidControlManager @Inject constructor(
     // ★ 원래 폰 이름 저장용 변수
     private var originalDeviceName: String? = null
 
-    // ★ 우리가 원하는 장비 이름
+    // ★ 1. 우리가 원하는 폰(컨트롤러)의 이름
     private val CUSTOM_DEVICE_NAME = "E202 Controller"
+
+    // ★ 2. 짐벌(라즈베리파이)의 이름 (이게 붙으면 PC연결로 치지 않겠다!)
+    private val IGNORE_DEVICE_NAME = "e202-desktop"
 
     private val _connectionState = MutableStateFlow(false)
     val connectionState = _connectionState.asStateFlow()
@@ -43,8 +47,11 @@ class HidControlManager @Inject constructor(
     )
 
     private val sdpSettings = BluetoothHidDeviceAppSdpSettings(
-        "E202 Controller", "Gesture Control Keyboard", "BuulgyeonE202",
-        BluetoothHidDevice.SUBCLASS1_KEYBOARD, hidDescriptor
+        CUSTOM_DEVICE_NAME, // 🟢 수정 완료: "E202 Controller"
+        "E202 HID Service",
+        "BuulgyeonE202",
+        BluetoothHidDevice.SUBCLASS1_COMBO,
+        hidDescriptor
     )
 
     @SuppressLint("MissingPermission")
@@ -68,8 +75,15 @@ class HidControlManager @Inject constructor(
                             Log.d(TAG, "HID 앱 등록 상태: $registered, pluggedDevice: ${pluggedDevice?.name}")
                             if (registered) {
                                 Log.d(TAG, "★ HID 장치가 등록되어 검색 가능합니다!")
-                                // ★ 이미 연결된 장치가 있으면 바로 연결 상태 반영
+
+                                // ★ 이미 연결된 장치가 있으면 확인
                                 if (pluggedDevice != null) {
+                                    // 🟢 이미 연결된 게 짐벌이면 무시
+                                    if (pluggedDevice.name?.equals(IGNORE_DEVICE_NAME, ignoreCase = true) == true) {
+                                        Log.d(TAG, "이미 연결된 짐벌($IGNORE_DEVICE_NAME) 무시")
+                                        return
+                                    }
+
                                     connectedDevice = pluggedDevice
                                     _connectionState.value = true
                                     Log.d(TAG, "★ 이미 연결된 장치 감지: ${pluggedDevice.name}")
@@ -80,6 +94,12 @@ class HidControlManager @Inject constructor(
                         override fun onConnectionStateChanged(device: BluetoothDevice?, state: Int) {
                             when (state) {
                                 BluetoothProfile.STATE_CONNECTED -> {
+                                    // ★ [수정] 짐벌(E202-desktop)이 HID로 붙은 거라면 'PC 연결' 상태는 켜지 않음
+                                    if (device?.name?.equals(IGNORE_DEVICE_NAME, ignoreCase = true) == true) {
+                                        Log.d(TAG, "짐벌($IGNORE_DEVICE_NAME)이 HID로 연결됨 - PC 연결 상태 무시")
+                                        return
+                                    }
+
                                     connectedDevice = device
                                     _connectionState.value = true
                                     Log.d(TAG, "PC 연결됨: ${device?.name}")
@@ -88,19 +108,12 @@ class HidControlManager @Inject constructor(
                                     Log.d(TAG, "PC 연결 중...")
                                 }
                                 BluetoothProfile.STATE_DISCONNECTED -> {
-                                    Log.d(TAG, "PC 연결 해제됨 - 재연결 시도")
-                                    connectedDevice = null
-                                    _connectionState.value = false
-                                    // ★ 자동 재연결: 3초 후 다시 연결 시도
-                                    if (device != null) {
-                                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                            try {
-                                                hidDevice?.connect(device)
-                                                Log.d(TAG, "재연결 시도: ${device.name}")
-                                            } catch (e: Exception) {
-                                                Log.e(TAG, "재연결 실패: ${e.message}")
-                                            }
-                                        }, 3000)
+                                    Log.d(TAG, "장치 연결 해제됨: ${device?.name}")
+
+                                    // 끊긴 게 PC라면 상태 업데이트
+                                    if (connectedDevice == device || connectedDevice == null) {
+                                        connectedDevice = null
+                                        _connectionState.value = false
                                     }
                                 }
                                 BluetoothProfile.STATE_DISCONNECTING -> {
@@ -121,6 +134,7 @@ class HidControlManager @Inject constructor(
 
     @SuppressLint("MissingPermission")
     private fun changeBluetoothName() {
+        // 🟢 수정 완료: CUSTOM_DEVICE_NAME으로 이름 변경
         if (bluetoothAdapter?.name != CUSTOM_DEVICE_NAME) {
             originalDeviceName = bluetoothAdapter?.name
             bluetoothAdapter?.name = CUSTOM_DEVICE_NAME

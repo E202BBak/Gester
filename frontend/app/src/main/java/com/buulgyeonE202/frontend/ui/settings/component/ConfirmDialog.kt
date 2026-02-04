@@ -35,11 +35,14 @@ fun ConfirmDialog(
             .width(300.dp)
             .wrapContentHeight(),
         shape = RoundedCornerShape(16.dp),
-        color = White
+        // 🟢 수정 1: 고정된 White 대신 테마의 surface 사용
+        color = MaterialTheme.colorScheme.surface,
+
+        shadowElevation = 8.dp // 팝업 느낌을 위해 그림자 유지
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
 
-            // ✅ 헤더
+            // ✅ 헤더 (보라색 배경은 브랜드 컬러이므로 유지해도 좋으나 텍스트 가독성 체크)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -50,7 +53,7 @@ fun ConfirmDialog(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = White,
+                    color = androidx.compose.ui.graphics.Color.White, // 헤더 위는 흰색 유지
                     modifier = Modifier.padding(start = 16.dp)
                 )
             }
@@ -59,7 +62,8 @@ fun ConfirmDialog(
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground,
+                // 🟢 수정 3: onBackground -> onSurface (Surface 위에 있으므로)
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
             )
 
@@ -74,6 +78,8 @@ fun ConfirmDialog(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        // 🟢 수정 4: 다크 모드에서는 Primary100 대신 surfaceVariant 계열이 더 눈이 편할 수 있음
+                        // 여기서는 기존 스타일을 유지하되 가독성만 챙깁니다.
                         .background(Primary500.copy(alpha = 0.35f))
                         .clickable(onClick = onCancel),
                     contentAlignment = Alignment.Center
@@ -81,7 +87,8 @@ fun ConfirmDialog(
                     Text(
                         text = "취소",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = White
+                        // 🟢 수정 5: 연보라 배경 위에서도 잘 보이도록 텍스트 색상 조정
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -97,7 +104,7 @@ fun ConfirmDialog(
                     Text(
                         text = "확인",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = White
+                        color = androidx.compose.ui.graphics.Color.White // 진보라 위엔 흰색 유지
                     )
                 }
             }

@@ -2,7 +2,6 @@ package com.buulgyeonE202.frontend.ui.gesture.component
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,20 +32,15 @@ fun GestureCard(
     onFavoriteClick: () -> Unit,
     dragModifier: Modifier = Modifier
 ) {
-    val borderColor = if (isEditMode && item.isSelected) Color(0xFF7C4DFF) else Color.Transparent
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(138.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(Color.White)
-            .border(2.dp, borderColor, RoundedCornerShape(24.dp))
+            // 🟢 수정: surface 대신 surfaceVariant 사용
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .then(dragModifier)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick
-            )
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(16.dp)
     ) {
 
@@ -81,7 +75,7 @@ fun GestureCard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
                 ),
-                color = Color.Black
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             // 🔥 핵심 2: 제목과 하단 정보 사이 간격을 좁게 설정 (4dp)

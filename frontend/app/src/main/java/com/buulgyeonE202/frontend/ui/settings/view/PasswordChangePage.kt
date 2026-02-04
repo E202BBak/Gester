@@ -16,7 +16,6 @@ import com.buulgyeonE202.frontend.ui.component.CenteredConfirmPopup
 import com.buulgyeonE202.frontend.ui.component.PrimaryButton
 import com.buulgyeonE202.frontend.ui.settings.component.PasswordChangeStep
 import com.buulgyeonE202.frontend.ui.theme.FrontendTheme
-import com.buulgyeonE202.frontend.ui.theme.LightGray
 
 @Composable
 fun PasswordChangePage(
@@ -32,7 +31,7 @@ fun PasswordChangePage(
     BackHandler(onBack = onBack)
 
     Scaffold(
-        containerColor = LightGray,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             AuthTopBar(
                 title = "",
@@ -58,6 +57,7 @@ fun PasswordChangePage(
                 Text(
                     text = "비밀번호 변경",
                     style = MaterialTheme.typography.headlineLarge,
+                    // 🟢 자동 반전 텍스트 컬러
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center

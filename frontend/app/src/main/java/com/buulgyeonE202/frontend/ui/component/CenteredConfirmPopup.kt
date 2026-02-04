@@ -1,9 +1,11 @@
 package com.buulgyeonE202.frontend.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,11 +35,12 @@ fun CenteredConfirmPopup(
         Dialog(onDismissRequest = onDismissRequest) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = White,
+                // 팝업은 surface 유지 (이미 딤 처리가 되어 있으므로)
+                color = MaterialTheme.colorScheme.surface,
+                // 🟢 추가: 테두리로 경계 명확화
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shadowElevation = 8.dp,
-                modifier = Modifier
-                    .fillMaxWidth(0.9f) // 화면 너비의 90%
-                    .wrapContentHeight()
+                modifier = Modifier.fillMaxWidth(0.9f).wrapContentHeight()
             ) {
                 Column {
                     // 헤더 (Primary500 진한 파랑)

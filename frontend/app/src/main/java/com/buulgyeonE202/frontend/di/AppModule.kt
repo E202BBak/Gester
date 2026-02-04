@@ -19,13 +19,6 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object AppModule {
 
-    // 4. BluetoothManager (라즈베리파이 통신 매니저) [추가된 부분]
-    @Provides
-    @Singleton
-    fun provideBluetoothManager(): BluetoothManager {
-        return BluetoothManager()
-    }
-
     @Provides
     @Singleton
     fun provideSharedPreferences(@ApplicationContext context: Context): SharedPreferences {

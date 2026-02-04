@@ -42,7 +42,7 @@ fun WithdrawInfoStep(
         Text(
             text = "탈퇴하시면 다음 정보가 즉시 삭제되며 복구할 수 없습니다.",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -73,7 +73,7 @@ fun WithdrawInfoStep(
             Text(
                 text = "회원 탈퇴 유의사항을 확인하였으며 동의합니다.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -85,7 +85,11 @@ private fun BulletRow(
     text: String
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = "•", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = "•",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground
+        )
         Spacer(modifier = Modifier.width(10.dp))
         Text(text = emoji, style = MaterialTheme.typography.bodyLarge)
         Spacer(modifier = Modifier.width(8.dp))
@@ -106,21 +110,22 @@ private fun CircleCheck(
         Box(
             modifier = Modifier
                 .size(22.dp)
-                .border(1.dp, Primary500, CircleShape)
+                // 🟢 Primary500 대신 테마 primary 사용 권장
+                .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape)
                 .clickable { onCheckedChange(false) },
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
                     .size(14.dp)
-                    .background(Primary500, CircleShape)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape)
             )
         }
     } else {
         Box(
             modifier = Modifier
                 .size(22.dp)
-                .border(1.dp, Color.Gray, CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                 .clickable { onCheckedChange(true) }
         )
     }
