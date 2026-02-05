@@ -121,6 +121,19 @@ public class MappingController {
     }
 
 
+    @GetMapping("/default")
+    public ResponseEntity<ApiResponse<MappingDetailResponse>> getDefaultMapping(HttpServletRequest request) {
+
+        MappingDetailResponse detail = mappingService.getDefaultMapping(request);
+
+        return ResponseEntity.ok(ApiResponse.<MappingDetailResponse>builder()
+                .isSuccess(true)
+                .code("COMMON200")
+                .message("기본 매핑셋 조회 성공")
+                .data(detail)
+                .build());
+    }
+
     @GetMapping("/{mappingId}")
     public ResponseEntity<ApiResponse<MappingDetailResponse>> getMappingDetail(
             @PathVariable Long mappingId) {
