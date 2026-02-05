@@ -6,6 +6,7 @@ import com.backend.backend.domain.auth.config.OtpProperties;
 import com.backend.backend.domain.auth.dto.*;
 import com.backend.backend.domain.auth.entity.Account;
 import com.backend.backend.domain.auth.mapper.AccountMapper;
+import com.backend.backend.domain.mapping.service.MappingService;
 import com.backend.backend.global.config.JwtTokenUtil;
 import com.backend.backend.global.config.RedisConfig;
 import com.backend.backend.global.exception.CustomException;
@@ -47,6 +48,7 @@ public class AuthService {
     private final JwtTokenUtil jwtTokenUtil;
     private final RedisConfig redisTemplate;
     private final PasswordEncoder passwordEncoder;
+    private final MappingService mappingService;
 
     private final StringRedisTemplate stringRedisTemplate;
     private final JavaMailSender javaMailSender;
@@ -226,6 +228,9 @@ public class AuthService {
                 .deleteCheck(false)
                 .build();
         accountMapper.insert(account);
+
+        // 기본 매핑셋 생성
+        mappingService.copyDefaultMappingToUser(account.getId());
 
         return MessageResponse.builder().message("회원가입 성공").build();
     }

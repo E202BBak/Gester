@@ -39,6 +39,18 @@ public class MappingService {
     private final MappingItemValidator validator;
     private final JwtTokenUtil tokenUtil;
 
+    // 기본 매핑셋 데이터 (gestureId, actionId)
+    private static final List<long[]> DEFAULT_MAPPING_ITEMS = List.of(
+            new long[]{12, 2},  // Chopsticks_Horizontal → NEXT_SLIDE
+            new long[]{11, 3},  // Chopsticks_Vertical → PREV_SLIDE
+            new long[]{14, 7},  // Jamjam → END_PRESENTATION
+            new long[]{6, 1},   // Pointing_Up → START_PRESENTATION
+            new long[]{8, 8},   // Victory_90 → MEDIA_TOGGLE
+            new long[]{3, 9},   // ILoveYou → DESKTOP_SWITCH (왼쪽)
+            new long[]{10, 10}  // Dial_Turn → DESKTOP_SWITCH_BACK (오른쪽)
+    );
+    private static final String DEFAULT_MAPPING_NAME = "기본 매핑셋";
+
     public List<MappingListResponse> userMappingList(HttpServletRequest request){
         String accessToken = tokenUtil.resolveAccessToken(request);
         int accountId = Integer.parseInt(tokenUtil.getClaims(accessToken).getSubject());
@@ -187,6 +199,49 @@ public class MappingService {
                 .title(mapping.getName())
                 .items(items)
                 .build();
+    }
+
+//    private static final Long DEFAULT_MAPPING_ID = 1L;
+
+    @Transactional(readOnly = true)
+    public MappingDetailResponse getDefaultMapping(HttpServletRequest request) {
+//        return getMappingDetail(DEFAULT_MAPPING_ID);
+        String accessToken = tokenUtil.resolveAccessToken(request);
+        Long accountId = Long.parseLong(tokenUtil.getClaims(accessToken).getSubject());
+
+        Mapping mapping = mappingMapper.findDefaultByAccountId(accountId);
+
+        if (mapping == null){
+            throw new CustomException(ErrorCode.MAPPING_NOT_FOUND);
+        }
+
+        return getMappingDetail(mapping.getId());
+    }
+
+    @Transactional
+    public void copyDefaultMappingToUser(Long accountId) {
+        // 1. 새 사용자용 매핑셋 생성
+        Account account = Account.builder().id(accountId).build();
+        Mapping newMapping = Mapping.builder()
+                .account(account)
+                .name(DEFAULT_MAPPING_NAME)
+                .isActive(true)
+                .changeType(Mapping.ChangeType.CREATE)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .isDefault(true)
+                .build();
+        mappingMapper.insert(newMapping);
+
+        // 2. 기본 매핑 아이템들 생성
+        for (long[] mapping : DEFAULT_MAPPING_ITEMS) {
+            MappingItem newItem = MappingItem.builder()
+                    .mapping(newMapping)
+                    .gestureId(mapping[0])
+                    .actionId(mapping[1])
+                    .build();
+            mappingItemMapper.insert(newItem);
+        }
     }
 
     @Transactional

@@ -27,4 +27,6 @@ public interface MappingMapper {
     boolean existsByAccountIdAndName(@Param("accountId") Long accountId, @Param("name") String name);
 
     int updateName(@Param("id") Long id, @Param("name") String name);
+
+    Mapping findDefaultByAccountId(@Param("accountId") Long accountId);
 }
