@@ -202,22 +202,25 @@ class GestureViewModel @Inject constructor(
     fun getIconByGestureId(id: Int): Int {
         return when (id) {
             1 -> R.drawable.ic_gesture_closed_fist          // 주먹 쥐기
-            2 -> R.drawable.ic_gesture_curve_palm           // 갈고리 손 (※ 주의: 2번)
-            3 -> R.drawable.ic_gesture_iloveyou             // 사랑해
-            4 -> R.drawable.ic_gesture_okay                 // 오케이
-            5 -> R.drawable.ic_gesture_pinky_90             // 새끼손가락 90도
-            6 -> R.drawable.ic_gesture_pointing_up          // 검지 올리기
-            7 -> R.drawable.ic_gesture_victory              // 브이
-            8 -> R.drawable.ic_gesture_victory_90           // 브이 90도
-            9 -> R.drawable.ic_gesture_call_hand            // 전화 모양
-            10 -> R.drawable.ic_gesture_dial_turn           // 다이얼 돌리기
-            11 -> R.drawable.ic_gesture_chopsticks_vertical // 젓가락 세로
-            12 -> R.drawable.ic_gesture_chopsticks_horizontal // 젓가락 가로
-            13 -> R.drawable.ic_gesture_90_iloveyou           // 11자
-            14 -> R.drawable.ic_gesture_90_iloveyou              // 잼잼
+            2 -> R.drawable.ic_gesture_open_palm            // 보 (펼친 손바닥)
+            3 -> R.drawable.ic_gesture_curve_palm           // 갈고리 손
+            4 -> R.drawable.ic_gesture_iloveyou             // 사랑해 (🤟)
+            5 -> R.drawable.ic_gesture_okay                 // 오케이
+            6 -> R.drawable.ic_gesture_pinky_90             // 새끼손가락 90도
+            7 -> R.drawable.ic_gesture_pointing_up          // 검지 (☝️)
+            8 -> R.drawable.ic_gesture_victory              // 브이 (✌️)
+            9 -> R.drawable.ic_gesture_victory_90           // 브이 90도
+            10 -> R.drawable.ic_gesture_call_hand           // 전화기 모양 (🤙)
+            11 -> R.drawable.ic_gesture_nieun_pose          // ㄴ 모양 (손등)
+            12 -> R.drawable.ic_gesture_number_4            // 숫자 4
+            13 -> R.drawable.ic_gesture_rabbit_pose         // 토끼 모양 (엄지 접은 ILY)
+            14 -> R.drawable.ic_gesture_dial_turn           // 다이얼 돌리기 (연동)
+            15 -> R.drawable.ic_gesture_chopsticks_vertical // 젓가락 세로 (연동)
+            16 -> R.drawable.ic_gesture_chopsticks_horizontal // 젓가락 가로 (연동)
+            17 -> R.drawable.ic_gesture_jamjam              // 잼잼 (연동)
 
-            // 예외 처리 (0번이나 엉뚱한 번호가 오면 기본 아이콘 표시)
-            else -> R.drawable.ic_gesture_90_iloveyou
+            // 예외 처리: 매칭되는 아이콘이 없으면 기본값 표시
+            else -> R.drawable.ic_gesture_open_palm
         }
     }
 
