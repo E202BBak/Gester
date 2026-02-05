@@ -24,7 +24,6 @@ fun MainBottomBar(
     uiRotation: Float = 0f
 ) {
     NavigationBar(
-        // 배경색을 테마에 맞게 (라이트: 흰색/연회색, 다크: 진회색)
         containerColor = MaterialTheme.colorScheme.background
     ) {
         val items = listOf(
@@ -41,13 +40,12 @@ fun MainBottomBar(
                 icon = { Icon(icon, contentDescription = label) },
                 label = { Text(label) },
                 colors = NavigationBarItemDefaults.colors(
-                    indicatorColor = Color.Transparent, // 인디케이터 미사용 시
-                    // 🟢 선택됨: 메인 포인트 컬러 (보라색 계열)
+                    indicatorColor = Color.Transparent,
                     selectedIconColor = MaterialTheme.colorScheme.primary,
                     selectedTextColor = MaterialTheme.colorScheme.primary,
-                    // ⚪ 미선택: 테마의 보조 텍스트 컬러 (회색 계열)
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    // ✅ 미선택 탭: 엄청 연하게 (0.3f 적용)
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                 )
             )
         }
