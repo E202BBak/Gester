@@ -17,9 +17,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     protected ResponseEntity<ErrorResponse> handleMethodArgumentNotValidException(MethodArgumentNotValidException e) {
         log.error("MethodArgumentNotValidException", e);
+        String message = ErrorCode.INVALID_INPUT_VALUE.getMessage();
+        if(e.getBindingResult().getFieldError() != null){
+            message = e.getBindingResult().getFieldError().getDefaultMessage();
+        }
         ErrorResponse response = ErrorResponse.of(
                 ErrorCode.INVALID_INPUT_VALUE.getCode(),
-                ErrorCode.INVALID_INPUT_VALUE.getMessage(),
+                message,
                 HttpStatus.BAD_REQUEST.value(),
                 e.getBindingResult()
         );
@@ -29,9 +33,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BindException.class)
     protected ResponseEntity<ErrorResponse> handleBindException(BindException e) {
         log.error("BindException", e);
+        String message = ErrorCode.INVALID_INPUT_VALUE.getMessage();
+        if(e.getBindingResult().getFieldError() != null){
+            message = e.getBindingResult().getFieldError().getDefaultMessage();
+        }
         ErrorResponse response = ErrorResponse.of(
                 ErrorCode.INVALID_INPUT_VALUE.getCode(),
-                ErrorCode.INVALID_INPUT_VALUE.getMessage(),
+                message,
                 HttpStatus.BAD_REQUEST.value(),
                 e.getBindingResult()
         );
@@ -76,9 +84,13 @@ public class GlobalExceptionHandler {
     protected ResponseEntity<ErrorResponse> handleCustomException(CustomException e) {
         log.error("CustomException: {}", e.getErrorCode(), e);
         ErrorCode errorCode = e.getErrorCode();
+        String message = e.getMessage();
+        if(message == null || message.isBlank()) {
+            message = errorCode.getMessage();
+        }
         ErrorResponse response = ErrorResponse.of(
                 errorCode.getCode(),
-                errorCode.getMessage(),
+                message,
                 errorCode.getStatus().value()
         );
         return ResponseEntity.status(errorCode.getStatus()).body(response);

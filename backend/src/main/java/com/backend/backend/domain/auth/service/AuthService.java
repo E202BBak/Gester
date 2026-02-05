@@ -76,11 +76,11 @@ public class AuthService {
         System.out.println(account);
 
         if (account == null) {
-            throw new IllegalArgumentException("존재하지 않는 이메일입니다");
+            throw new CustomException(ErrorCode.INVALID_CREDENTIALS, "존재하지 않는 이메일입니다");
         }
 
         if (!passwordEncoder.matches(request.getPassword(), account.getPassword())) {
-            throw new IllegalArgumentException("비밀번호가 일치하지 않습니다");
+            throw new CustomException(ErrorCode.INVALID_CREDENTIALS, "비밀번호가 일치하지 않습니다");
         }
 
         String accessToken = jwtTokenUtil.createToken(String.valueOf(account.getId()), accessExpiration);
