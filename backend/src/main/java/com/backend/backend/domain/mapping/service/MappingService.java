@@ -41,13 +41,13 @@ public class MappingService {
 
     // 기본 매핑셋 데이터 (gestureId, actionId)
     private static final List<long[]> DEFAULT_MAPPING_ITEMS = List.of(
-            new long[]{12, 2},  // Chopsticks_Horizontal → NEXT_SLIDE
-            new long[]{11, 3},  // Chopsticks_Vertical → PREV_SLIDE
-            new long[]{14, 7},  // Jamjam → END_PRESENTATION
-            new long[]{6, 1},   // Pointing_Up → START_PRESENTATION
-            new long[]{8, 8},   // Victory_90 → MEDIA_TOGGLE
-            new long[]{3, 9},   // ILoveYou → DESKTOP_SWITCH (왼쪽)
-            new long[]{10, 10}  // Dial_Turn → DESKTOP_SWITCH_BACK (오른쪽)
+            new long[]{16, 2},  // Chopsticks_Horizontal → NEXT_SLIDE
+            new long[]{15, 3},  // Chopsticks_Vertical → PREV_SLIDE
+            new long[]{17, 7},  // Jamjam → END_PRESENTATION
+            new long[]{7, 1},   // Pointing_Up → START_PRESENTATION
+            new long[]{9, 8},   // Victory_90 → MEDIA_TOGGLE
+            new long[]{4, 9},   // ILoveYou → DESKTOP_SWITCH (왼쪽)
+            new long[]{14, 10}  // Dial_Turn → DESKTOP_SWITCH_BACK (오른쪽)
     );
     private static final String DEFAULT_MAPPING_NAME = "기본 매핑셋";
 
