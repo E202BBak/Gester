@@ -44,7 +44,7 @@ class AiViewModel @Inject constructor(
 
     // ★ 2초 딜레이용
     private var lastSentTime = 0L
-    private val sendDelayMs = 1200L  // 2초
+    private val sendDelayMs = 5000L  // 2초
 
     // 제스처 → HID 키코드 매핑 (PPT 단축키 등)
     // (USB HID Usage Table 기준)
