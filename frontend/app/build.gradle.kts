@@ -154,4 +154,6 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
 
     implementation("androidx.compose.runtime:runtime-livedata:1.7.6")
+
+    implementation("io.coil-kt:coil-gif:2.4.0")
 }
