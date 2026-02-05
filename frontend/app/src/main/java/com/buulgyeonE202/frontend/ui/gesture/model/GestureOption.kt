@@ -12,7 +12,7 @@ data class GestureOption(
             // [기존 DB ID 순서 1~14]
             1 -> R.drawable.ic_gesture_closed_fist          // 주먹 쥐기
             2 -> R.drawable.ic_gesture_curve_palm           // 손바닥 구부리기 (ID 주의: 3이 아니라 2)
-            3 -> R.drawable.ic_gesture_iloveyou1             // 사랑해
+            3 -> R.drawable.ic_gesture_iloveyou             // 사랑해
             4 -> R.drawable.ic_gesture_okay                 // 오케이
             5 -> R.drawable.ic_gesture_pinky_90             // 새끼손가락 90도
             6 -> R.drawable.ic_gesture_pointing_up          // 검지 올리기
