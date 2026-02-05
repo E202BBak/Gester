@@ -10,7 +10,6 @@ import com.buulgyeonE202.frontend.data.repository.AuthRepository
 import com.buulgyeonE202.frontend.data.repository.GestureRepository
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureActionItem
 import com.buulgyeonE202.frontend.ui.gesture.model.GestureDetailItem
-import com.buulgyeonE202.frontend.ui.gesture.model.GestureOption
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 
@@ -204,7 +203,7 @@ class GestureViewModel @Inject constructor(
             1 -> R.drawable.ic_gesture_closed_fist          // 주먹 쥐기
             2 -> R.drawable.ic_gesture_open_palm            // 보 (펼친 손바닥)
             3 -> R.drawable.ic_gesture_curve_palm           // 갈고리 손
-            4 -> R.drawable.ic_gesture_iloveyou             // 사랑해 (🤟)
+            4 -> R.drawable.ic_gesture_iloveyou1             // 사랑해 (🤟)
             5 -> R.drawable.ic_gesture_okay                 // 오케이
             6 -> R.drawable.ic_gesture_pinky_90             // 새끼손가락 90도
             7 -> R.drawable.ic_gesture_pointing_up          // 검지 (☝️)
