@@ -14,11 +14,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.decode.GifDecoder
+import com.buulgyeonE202.frontend.ui.theme.White
 
 // ... imports 동일
 
@@ -42,7 +46,7 @@ fun GestureSelectRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             // 글이 길어지면 아이콘들이 위쪽에 붙는 게 예쁠 수 있습니다.
             // 그럴 땐 Alignment.Top 으로 바꾸세요. 지금은 중앙 정렬입니다.
             verticalAlignment = Alignment.CenterVertically
@@ -50,17 +54,22 @@ fun GestureSelectRow(
             // 1. 이미지 영역 (동일)
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surface),
+                    .size(48.dp) // 배경 크기
+                    .clip(RoundedCornerShape(12.dp)) // 살짝 둥근 사각형 (원형은 CircleShape)
+                    .background(White), // 여기가 핵심: 하얀 배경 추가
                 contentAlignment = Alignment.Center
             ) {
                 if (imageUrl != null) {
                     AsyncImage(
-                        model = imageUrl,
-                        contentDescription = "Gesture Image",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(imageUrl) // 여기서 R.drawable.xxx (GIF)가 들어옴
+                            .decoderFactory(GifDecoder.Factory()) // GIF 재생을 위한 디코더
+                            .build(),
+                        contentDescription = "Gesture GIF",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(4.dp)
                     )
                 } else {
                     Icon(
