@@ -53,6 +53,31 @@ fun GestureDetailScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val isEditMode by viewModel.isEditMode.collectAsState()
 
+    // 1. 뒤로가기로 돌아왔을 때 신호를 감시 (remember로 감싸서 Compose 에러 해결)
+    val refreshTimestampState = remember(navController.currentBackStackEntry) {
+        navController.currentBackStackEntry
+            ?.savedStateHandle
+            ?.getStateFlow("refresh_timestamp", 0L)
+    }
+
+    // 2. StateFlow를 Compose 상태로 변환
+    val refreshTimestamp by refreshTimestampState?.collectAsState() ?: remember { mutableStateOf(0L) }
+
+    // 3. 신호가 감지되면(수정 직후) 1초 대기 후 새로고침
+    LaunchedEffect(refreshTimestamp) {
+        if (refreshTimestamp > 0L) {
+            // 서버 DB 반영 시간을 고려해 1초 정도 기다렸다가 요청
+            kotlinx.coroutines.delay(1000)
+
+            viewModel.fetchMappingDetail(mappingId) // 데이터 다시 불러오기
+
+            // 4. 신호 초기화 (중요: 그래야 다시 들어왔을 때 또 안 돕니다)
+            navController.currentBackStackEntry
+                ?.savedStateHandle
+                ?.set("refresh_timestamp", 0L)
+        }
+    }
+
     BackHandler(enabled = isEditMode) {
         viewModel.setEditMode(false)
     }
@@ -61,11 +86,31 @@ fun GestureDetailScreen(
         viewModel.fetchMappingDetail(mappingId)
     }
 
+    LaunchedEffect(refreshTimestamp) {
+        if (refreshTimestamp > 0L) {
+            // 1. 이미 돌고 있는 로딩이 있다면 기다림
+            if (isLoading) return@LaunchedEffect
+
+            // 2. 서버가 202를 줬으므로 1초만 확실히 대기
+            kotlinx.coroutines.delay(1000)
+
+            // 3. 데이터 로드
+            viewModel.fetchMappingDetail(mappingId)
+
+            // 4. 신호 초기화
+            navController.currentBackStackEntry?.savedStateHandle?.set("refresh_timestamp", 0L)
+        }
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && !isLoading) {
-                viewModel.fetchMappingDetail(mappingId)
+            if (event == Lifecycle.Event.ON_RESUME) {
+                // 저장 직후 대기 신호(timestamp)가 '없을 때만' 자동으로 불러옵니다.
+                val currentTimestamp = navController.currentBackStackEntry?.savedStateHandle?.get<Long>("refresh_timestamp") ?: 0L
+                if (!isLoading && currentTimestamp == 0L) {
+                    viewModel.fetchMappingDetail(mappingId)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

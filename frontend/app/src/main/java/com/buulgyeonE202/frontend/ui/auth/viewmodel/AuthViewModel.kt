@@ -93,20 +93,21 @@ class AuthViewModel @Inject constructor(
     }
 
     // 앱 시작 시 자동 로그인 체크
-    fun checkAutoLogin(onAuthorized: () -> Unit) {
+    // 인자를 2개 받도록 변경: 성공 시(onAuthorized), 실패 시(onUnauthorized)
+    fun checkAutoLogin(onAuthorized: () -> Unit, onUnauthorized: () -> Unit) {
         val token = tokenManager.getAccessToken()
         val isAuto = tokenManager.isAutoLogin()
 
-        // 앱 켤 때 저장된 값 확인
         Log.d("AUTH_TEST", "자동 로그인 체크 - 토큰: ${token?.take(10)}..., 설정값: $isAuto")
 
         if (!token.isNullOrEmpty() && isAuto) {
-            Log.d("AUTH_TEST", "✅ 조건 만족! 메인으로 이동")
+            Log.d("AUTH_TEST", "조건 만족! 메인으로 이동")
             onAuthorized()
         } else {
-            Log.d("AUTH_TEST", "❌ 조건 불만족. 로그인 화면 유지")
+            Log.d("AUTH_TEST", "조건 불만족. 로그인 화면으로 이동")
+            onUnauthorized() // [추가] 실패 시 콜백 호출
         }
-    }   
+    }
 
     /**
      * 1.7 인증번호 발송

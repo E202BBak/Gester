@@ -7,6 +7,7 @@ import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResu
 import javax.inject.Inject
 import javax.inject.Singleton
 import android.util.Log
+import kotlin.math.log
 
 /**
  * 제스처 인식 순수 로직 담당 Manager
@@ -28,7 +29,7 @@ class AiManager @Inject constructor() {
         // 임계값
         const val POSITIVE_ANGLE_THRESHOLD = 30.0      // 다이얼 회전 각도 임계값
         const val NEGATIVE_ANGLE_THRESHOLD = -30.0      // 다이얼 회전 각도 임계값
-        const val DISTANCE_THRESHOLD = 0.05f  // 젓가락 거리 임계값
+        const val DISTANCE_THRESHOLD = 0.01f  // 젓가락 거리 임계값
 
         // 다이얼 쿨다운 (밀리초)
         const val DIAL_COOLDOWN_MS = 300L
@@ -155,7 +156,6 @@ class AiManager @Inject constructor() {
 
         val distance = GestureClassifier.getDistance(indexTip, middleTip)
         Log.d("AIManager","checkChopstick distance: $distance")
-
         if (distance < DISTANCE_THRESHOLD) {
             return if (smoothedGesture == "Victory") {
                 "ID_CHOPSTICKS_HORIZONTAL"

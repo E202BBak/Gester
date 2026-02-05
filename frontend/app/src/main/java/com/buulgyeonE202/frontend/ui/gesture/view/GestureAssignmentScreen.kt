@@ -1,17 +1,14 @@
 package com.buulgyeonE202.frontend.ui.gesture.view
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,50 +31,39 @@ fun GestureAssignmentScreen(
     actionTitle: String,
     actionDescription: String,
     currentGestureId: Int,
-    itemId: Int = -1, // 수정을 위해 itemId가 필요. (기본값 -1)
+    itemId: Int = -1,
     viewModel: GestureViewModel = hiltViewModel(),
     onBackClick: () -> Unit,
     onSaveComplete: () -> Unit
 ) {
-    val context = LocalContext.current
-
     // URL 디코딩 (한글 깨짐 방지)
     val decodedTitle = remember(actionTitle) {
         URLDecoder.decode(actionTitle, StandardCharsets.UTF_8.toString())
-    }
-    val decodedDescription = remember(actionDescription) {
-        URLDecoder.decode(actionDescription, StandardCharsets.UTF_8.toString())
     }
 
     // ViewModel 상태 구독
     val gestureOptions by viewModel.gestureList.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
 
-    // 현재 할당된 제스처(currentGestureId)가 있으면 맨 앞으로 오도록 정렬
-    // sortedByDescending { 조건 } : 조건이 true인 게 맨 앞으로 옴
+    // 현재 할당된 제스처가 맨 앞으로 오도록 정렬
     val sortedGestureOptions = remember(gestureOptions, currentGestureId) {
         gestureOptions.sortedByDescending { it.gestureId == currentGestureId }
     }
 
-    // 오프라인 모드 확인
     val isOffline = viewModel.isOfflineMode
-
-    // 선택된 제스처 ID 관리
     var selectedGestureId by remember { mutableIntStateOf(currentGestureId) }
 
-    // 화면 진입 시 '기능 할당용 제스처 목록(fix)' API 호출
+    // API 호출
     LaunchedEffect(Unit, mappingId, actionId) {
         viewModel.fetchGesturesForAction(mappingId, actionId)
     }
 
-    // 목록이 로드되었을 때, 초기 선택값이 없다면 첫 번째 항목 선택 (UX 옵션)
+    // 초기 선택값 설정
     LaunchedEffect(gestureOptions) {
         if (gestureOptions.isNotEmpty() && selectedGestureId == -1) {
-            selectedGestureId = gestureOptions[0].gestureId // gestureId 주의
+            selectedGestureId = gestureOptions[0].gestureId
         }
     }
-
-    val scrollState = rememberScrollState()
 
     ScrollableScreenTemplate(
         title = decodedTitle,
@@ -99,80 +85,63 @@ fun GestureAssignmentScreen(
             )
         }
     ) { paddingValues ->
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            // [A] 스크롤 영역
-            Column(
+            // ✅ LazyColumn으로 변경하여 성능 및 패딩 관리 통일
+            LazyColumn(
                 modifier = Modifier
                     .weight(1f)
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 20.dp)
+                    .fillMaxWidth(),
+                // ✅ 다른 화면과 동일한 상단 여백(20dp) 설정
+                contentPadding = PaddingValues(top = 20.dp, bottom = 24.dp)
             ) {
-                Surface(
-                    modifier = Modifier.padding(top = 20.dp, bottom = 20.dp),
-                    shape = RoundedCornerShape(32.dp),
-                    color = MaterialTheme.colorScheme.surface
-                ) {
-                    Column(modifier = Modifier.padding(24.dp)) {
-                        Text(
-                            "설명",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(
-                            modifier = Modifier.height(8.dp)
-                        )
-                        Text(
-                            decodedDescription,
-                            fontSize = 14.sp,
-                            color = Color.Gray,
-                            lineHeight = 20.sp
-                        )
-                        Spacer(
-                            modifier = Modifier.height(24.dp)
-                        )
-                        HorizontalDivider(
-                            color = Color(0xFFEEEEEE)
-                        )
-                        Spacer(
-                            modifier = Modifier.height(24.dp)
-                        )
+                item {
+                    Text(
+                        text = "제스처 설정",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 12.dp, start = 24.dp, end = 20.dp),
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
 
-                        Text(
-                            "제스처 설정", fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(),
-                            contentAlignment = Alignment.TopStart
-                        ) {
-                            // 1. 리스트 컨텐츠 (로딩 중이어도 사라지지 않음)
-                            Column {
-                                if (gestureOptions.isEmpty() && !isLoading) {
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth().padding(20.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text("사용 가능한 제스처가 없습니다.", color = Color.Gray)
-                                    }
-                                } else {
-                                    // 정렬된 리스트 사용
-                                    sortedGestureOptions.forEach { option ->
-
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp), // 카드 좌우 여백 20dp
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                color = Primary500,
+                                modifier = Modifier.padding(vertical = 40.dp)
+                            )
+                        } else if (gestureOptions.isEmpty()) {
+                            Text(
+                                "사용 가능한 제스처가 없습니다.",
+                                color = Color.Gray,
+                                modifier = Modifier.padding(vertical = 40.dp)
+                            )
+                        } else {
+                            // ✅ 리스트를 감싸는 둥근 박스
+                            Surface(
+                                shape = RoundedCornerShape(24.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column {
+                                    sortedGestureOptions.forEachIndexed { index, option ->
                                         GestureSelectRow(
                                             title = option.name,
                                             description = option.description,
                                             isSelected = (selectedGestureId == option.gestureId),
+                                            imageUrl = viewModel.getIconByGestureId(option.gestureId),
+                                            // 마지막 아이템이 아닐 때만 구분선 표시 (필요 시 GestureSelectRow 수정)
                                             onClick = {
                                                 if (!isOffline) {
                                                     selectedGestureId = option.gestureId
@@ -182,31 +151,16 @@ fun GestureAssignmentScreen(
                                     }
                                 }
                             }
-
-                            // 2. 로딩 인디케이터 (isLoading일 때만 화면 중앙에 뜸)
-                            if (isLoading) {
-                                // 배경을 살짝 반투명하게 덮어줌 (선택 사항)
-                                Box(
-                                    modifier = Modifier
-                                        .matchParentSize()
-                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
-                                )
-
-
-                                CircularProgressIndicator(
-                                    color = Primary500
-                                )
-                            }
                         }
                     }
                 }
             }
 
-            // [B] 저장 버튼 (오프라인이면 숨김)
+            // [B] 하단 저장 버튼 영역
             if (!isOffline) {
                 Surface(
                     color = MaterialTheme.colorScheme.background,
-                    shadowElevation = 8.dp
+                    shadowElevation = 12.dp // 상단 경계 구분을 위한 그림자
                 ) {
                     Box(
                         modifier = Modifier
@@ -215,29 +169,15 @@ fun GestureAssignmentScreen(
                     ) {
                         PrimaryButton(
                             text = "저장",
-                            enabled = selectedGestureId != -1 && !isLoading, // 로딩 중 클릭 방지
+                            enabled = selectedGestureId != -1 && !isLoading,
                             onClick = {
                                 if (selectedGestureId != -1) {
-                                    // [분기 처리] itemId가 유효하면 수정, 아니면 추가
                                     if (itemId != -1) {
-                                        // 1. 수정 (PATCH)
-                                        viewModel.modifyMapping(
-                                            itemId = itemId,
-                                            mappingId = mappingId,
-                                            actionId = actionId,
-                                            gestureId = selectedGestureId
-                                        ) {
-                                            Toast.makeText(context, "수정되었습니다.", Toast.LENGTH_SHORT).show()
+                                        viewModel.modifyMapping(itemId, mappingId, actionId, selectedGestureId) {
                                             onSaveComplete()
                                         }
                                     } else {
-                                        // 2. 추가 (POST)
-                                        viewModel.registerMapping(
-                                            mappingId = mappingId,
-                                            actionId = actionId,
-                                            gestureId = selectedGestureId
-                                        ) {
-                                            Toast.makeText(context, "저장되었습니다.", Toast.LENGTH_SHORT).show()
+                                        viewModel.registerMapping(mappingId, actionId, selectedGestureId) {
                                             onSaveComplete()
                                         }
                                     }

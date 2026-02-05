@@ -150,4 +150,10 @@ dependencies {
 
     // 9. 자동로그인 구현
     implementation("androidx.datastore:datastore-preferences:1.0.0")
+
+    implementation("androidx.core:core-splashscreen:1.0.1")
+
+    implementation("androidx.compose.runtime:runtime-livedata:1.7.6")
+
+    implementation("io.coil-kt:coil-gif:2.4.0")
 }

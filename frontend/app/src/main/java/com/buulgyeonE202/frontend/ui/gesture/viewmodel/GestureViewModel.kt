@@ -168,11 +168,12 @@ class GestureViewModel @Inject constructor(
         viewModelScope.launch {
             _isLoading.value = true
             try {
+                // 이전 데이터가 화면에 남아있는 것을 방지하기 위해 먼저 비워줍니다.
+                _mappingDetailItems.value = emptyList()
+
                 val response = repository.getMappingDetail(mappingId)
                 if (response.isSuccessful && response.body()?.isSuccess == true) {
                     val detailData = response.body()?.data
-
-                    // 1. items -> mappingItems로 변경
                     val detailItems = detailData?.mappingItems?.map { item ->
                         GestureDetailItem(
                             id = item.id,
@@ -182,11 +183,13 @@ class GestureViewModel @Inject constructor(
                             actionName = item.actionName,
                             description = item.actionDescription,
                             gestureName = item.gestureName,
-                            iconRes = getIconByGestureName(item.gestureName) // 제스처 이름 기반 아이콘 매핑 함수 필요
+                            iconRes = getIconByGestureId(item.gestureId)
                         )
                     } ?: emptyList()
 
+                    // 🔥 [핵심] 새로운 객체 리스트를 할당하여 StateFlow가 변화를 감지하게 합니다.
                     _mappingDetailItems.value = detailItems
+                    Log.d("GESTURE", "✅ UI 데이터 갱신 완료: ${detailItems.size}개 항목")
                 }
             } catch (e: Exception) {
                 Log.e("GESTURE", "상세 조회 실패", e)
@@ -196,11 +199,28 @@ class GestureViewModel @Inject constructor(
         }
     }
 
-    private fun getIconByGestureName(name: String): Int {
-        return when (name) {
-            "손 들기" -> R.drawable.ic_launcher_foreground
-            // 필요한 경우 추가 아이콘 매핑
-            else -> R.drawable.ic_launcher_foreground
+    fun getIconByGestureId(id: Int): Int {
+        return when (id) {
+            1 -> R.drawable.ic_gesture_closed_fist          // 주먹 쥐기
+            2 -> R.drawable.ic_gesture_open_palm            // 보 (펼친 손바닥)
+            3 -> R.drawable.ic_gesture_curve_palm           // 갈고리 손
+            4 -> R.drawable.ic_gesture_iloveyou             // 사랑해 (🤟)
+            5 -> R.drawable.ic_gesture_okay                 // 오케이
+            6 -> R.drawable.ic_gesture_pinky_90             // 새끼손가락 90도
+            7 -> R.drawable.ic_gesture_pointing_up          // 검지 (☝️)
+            8 -> R.drawable.ic_gesture_victory              // 브이 (✌️)
+            9 -> R.drawable.ic_gesture_victory_90           // 브이 90도
+            10 -> R.drawable.ic_gesture_call_hand           // 전화기 모양 (🤙)
+            11 -> R.drawable.ic_gesture_nieun_pose          // ㄴ 모양 (손등)
+            12 -> R.drawable.ic_gesture_number_4            // 숫자 4
+            13 -> R.drawable.ic_gesture_rabbit_pose         // 토끼 모양 (엄지 접은 ILY)
+            14 -> R.drawable.ic_gesture_dial_turn           // 다이얼 돌리기 (연동)
+            15 -> R.drawable.ic_gesture_chopsticks_vertical // 젓가락 세로 (연동)
+            16 -> R.drawable.ic_gesture_chopsticks_horizontal // 젓가락 가로 (연동)
+            17 -> R.drawable.ic_gesture_jamjam              // 잼잼 (연동)
+
+            // 예외 처리: 매칭되는 아이콘이 없으면 기본값 표시
+            else -> R.drawable.ic_gesture_open_palm
         }
     }
 

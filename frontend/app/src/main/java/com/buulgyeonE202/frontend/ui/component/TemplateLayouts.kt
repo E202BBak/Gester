@@ -47,7 +47,8 @@ fun ScrollableScreenTemplate(
     val offset = scrollBehavior.state.heightOffset
     val fraction = if (maxOffset != 0f) ((-offset) / maxOffset).coerceIn(0f, 1f) else 0f
 
-    val titleSize = androidx.compose.ui.unit.lerp(48.sp, 24.sp, fraction)
+    // 1. 최대 글자 크기를 48.sp에서 36.sp 정도로 낮췄습니다. (화면 너비 확보)
+    val titleSize = androidx.compose.ui.unit.lerp(36.sp, 22.sp, fraction)
     val titleBiasX = androidx.compose.ui.util.lerp(0f, -1f, fraction)
     val titleBiasY = androidx.compose.ui.util.lerp(0f, 1f, fraction)
 
@@ -98,13 +99,13 @@ fun ScrollableScreenTemplate(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .offset(x = titleXOffset),
+                        .padding(horizontal = 16.dp),
                     contentAlignment = BiasAlignment(titleBiasX, titleBiasY)
                 ) {
                     Box(
                         modifier = Modifier
-                            .height(60.dp)
-                            .wrapContentWidth(),
+                            .wrapContentSize()
+                            .offset(x = titleXOffset),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         Text(
@@ -113,7 +114,7 @@ fun ScrollableScreenTemplate(
                             lineHeight = titleSize,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
-                            overflow = TextOverflow.Visible,
+                            overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onBackground,
                             style = TextStyle(
                                 platformStyle = PlatformTextStyle(

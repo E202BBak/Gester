@@ -40,19 +40,22 @@ object OfflineData {
     // AppDatabase와 동일한 14개 제스처
     val gestureList = listOf(
         GestureResponseItem(1, "주먹 쥐기", "ID_CLOSED_FIST", false),
-        GestureResponseItem(2, "손바닥 구부리기", "ID_CURVE_PALM", false),
-        GestureResponseItem(3, "사랑해", "ID_ILOVEYOU", false),
-        GestureResponseItem(4, "오케이", "ID_OKAY", false),
-        GestureResponseItem(5, "새끼손가락 90도", "ID_PINKY_90", false),
-        GestureResponseItem(6, "검지 올리기", "ID_POINTING_UP", false),
-        GestureResponseItem(7, "브이", "ID_VICTORY", false),
-        GestureResponseItem(8, "브이 90도", "ID_VICTORY_90", false),
-        GestureResponseItem(9, "전화 모양", "ID_CALL_HAND", false),
-        GestureResponseItem(10, "다이얼 돌리기", "ID_DIAL_TURN", false),
-        GestureResponseItem(11, "젓가락 세로", "ID_CHOPSTICKS_VERTICAL", false),
-        GestureResponseItem(12, "젓가락 가로", "ID_CHOPSTICKS_HORIZONTAL", false),
-        GestureResponseItem(13, "11자", "ID_NUMBER_11", false),
-        GestureResponseItem(14, "잼잼", "ID_JAMJAM", false)
+        GestureResponseItem(2, "펼친 손바닥", "ID_OPEN_PALM", false),
+        GestureResponseItem(3, "갈고리 손", "ID_CURVE_PALM", false),
+        GestureResponseItem(4, "사랑해", "ID_ILOVEYOU", false),
+        GestureResponseItem(5, "오케이", "ID_OKAY", false),
+        GestureResponseItem(6, "새끼손가락 90도", "ID_PINKY_90", false),
+        GestureResponseItem(7, "검지 올리기", "ID_POINTING_UP", false),
+        GestureResponseItem(8, "브이", "ID_VICTORY", false),
+        GestureResponseItem(9, "브이 90도", "ID_VICTORY_90", false),
+        GestureResponseItem(10, "전화기 모양", "ID_CALL_HAND", false),
+        GestureResponseItem(11, "ㄴ 모양", "ID_NIEUN_POSE", false),
+        GestureResponseItem(12, "숫자 4", "ID_NUMBER_4", false),
+        GestureResponseItem(13, "토끼 모양", "ID_RABBIT_POSE", false),
+        GestureResponseItem(14, "다이얼 돌리기", "ID_DIAL_TURN", false),
+        GestureResponseItem(15, "젓가락 세로", "ID_CHOPSTICKS_VERTICAL", false),
+        GestureResponseItem(16, "젓가락 가로", "ID_CHOPSTICKS_HORIZONTAL", false),
+        GestureResponseItem(17, "잼잼", "ID_JAMJAM", false)
     )
 
     // AppDatabase와 동일한 11개 액션 (카테고리 포함)
@@ -64,7 +67,7 @@ object OfflineData {
         ActionItem(5, "화면 암전", "화면을 검게 가림", "PPT 제어"),
         ActionItem(6, "화면 백색", "화면을 하얗게 가림", "PPT 제어"),
         ActionItem(7, "프레젠테이션 종료", "쇼 종료", "PPT 제어"),
-        ActionItem(8, "영상 재생/일시정지", "미디어 컨트롤", "미디어 제어"),
+        ActionItem(8, "영상 재생/일시정지", "미디어 컨트롤", "PPT 제어"),
         ActionItem(9, "가상 데스크탑 전환", "오른쪽 화면으로 이동", "PC 제어"),
         ActionItem(10, "기본 데스크탑 전환", "왼쪽 화면으로 이동", "PC 제어")
     )

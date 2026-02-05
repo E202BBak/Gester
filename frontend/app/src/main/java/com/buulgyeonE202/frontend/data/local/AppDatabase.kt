@@ -48,19 +48,22 @@ abstract class AppDatabase : RoomDatabase() {
             // 1. 제스처 사전 (SQL gesture_master 테이블 데이터)
             val gestures = listOf(
                 GestureMasterEntity(1, "ID_CLOSED_FIST", "주먹 쥐기"),
-                GestureMasterEntity(2, "ID_CURVE_PALM", "손바닥 구부리기"),
-                GestureMasterEntity(3, "ID_ILOVEYOU", "사랑해"),
-                GestureMasterEntity(4, "ID_OKAY", "오케이"),
-                GestureMasterEntity(5, "ID_PINKY_90", "새끼손가락 90도"),
-                GestureMasterEntity(6, "ID_POINTING_UP", "검지 올리기"),
-                GestureMasterEntity(7, "ID_VICTORY", "브이"),
-                GestureMasterEntity(8, "ID_VICTORY_90", "브이 90도"),
-                GestureMasterEntity(9, "ID_CALL_HAND", "전화 모양"),
-                GestureMasterEntity(10, "ID_DIAL_TURN", "다이얼 돌리기"),
-                GestureMasterEntity(11, "ID_CHOPSTICKS_VERTICAL", "젓가락 세로"),
-                GestureMasterEntity(12, "ID_CHOPSTICKS_HORIZONTAL", "젓가락 가로"),
-                GestureMasterEntity(13, "ID_NUMBER_11", "11자"),
-                GestureMasterEntity(14, "ID_JAMJAM", "잼잼")
+                GestureMasterEntity(2, "ID_OPEN_PALM", "펼친 손바닥"),
+                GestureMasterEntity(3, "ID_CURVE_PALM", "갈고리 손"),
+                GestureMasterEntity(4, "ID_ILOVEYOU", "사랑해"),
+                GestureMasterEntity(5, "ID_OKAY", "오케이"),
+                GestureMasterEntity(6, "ID_PINKY_90", "새끼손가락 90도"),
+                GestureMasterEntity(7, "ID_POINTING_UP", "검지 올리기"),
+                GestureMasterEntity(8, "ID_VICTORY", "브이"),
+                GestureMasterEntity(9, "ID_VICTORY_90", "브이 90도"),
+                GestureMasterEntity(10, "ID_CALL_HAND", "전화기 모양"),
+                GestureMasterEntity(11, "ID_NIEUN_POSE", "ㄴ 모양"),
+                GestureMasterEntity(12, "ID_NUMBER_4", "숫자 4"),
+                GestureMasterEntity(13, "ID_RABBIT_POSE", "토끼 모양"),
+                GestureMasterEntity(14, "ID_DIAL_TURN", "다이얼 돌리기"),
+                GestureMasterEntity(15, "ID_CHOPSTICKS_VERTICAL", "젓가락 세로"),
+                GestureMasterEntity(16, "ID_CHOPSTICKS_HORIZONTAL", "젓가락 가로"),
+                GestureMasterEntity(17, "ID_JAMJAM", "잼잼")
             )
             db.masterDao().insertGestures(gestures)
 

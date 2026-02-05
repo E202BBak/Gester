@@ -8,5 +8,5 @@ data class GestureDetailItem(
     val actionName: String,
     val description: String,
     val gestureName: String,
-    val iconRes: Int
+    val iconRes: Int?
 )
