@@ -20,42 +20,39 @@ object OfflineData {
     // 오프라인 데이터는 우리가 직접 카테고리를 적어줘야 합니다!
     val defaultMappingDetail = MappingDetailData(
         mappingId = 9999,
-        title = "오프라인 기본 모드",
+        title = "Default",
         category = "기본",
         mappingItems = listOf(
             // --- PPT 제어 ---
-            MappingDetailItem(1, 1, "프레젠테이션 시작", "첫 슬라이드 시작 (F5)", "PPT 제어", 1, "주먹 쥐기"),
-            MappingDetailItem(2, 2, "다음 슬라이드", "다음 페이지 이동 (→)", "PPT 제어", 2, "손바닥 펴기"),
-            MappingDetailItem(3, 3, "이전 슬라이드", "이전 페이지 이동 (←)", "PPT 제어", 3, "사랑해(수화)"),
-            MappingDetailItem(4, 4, "첫 슬라이드로 이동", "Home 키 입력", "PPT 제어", 4, "오케이"),
-            MappingDetailItem(5, 5, "화면 암전", "화면을 검게 가림 (B)", "PPT 제어", 5, "새끼손가락 90도"),
-            MappingDetailItem(6, 6, "화면 백색", "화면을 하얗게 가림 (W)", "PPT 제어", 6, "검지 올리기"),
-            MappingDetailItem(7, 7, "프레젠테이션 종료", "발표 종료 (ESC)", "PPT 제어", 7, "브이"),
-            MappingDetailItem(8, 8, "영상 재생/일시정지", "미디어 토글 (Alt+P)", "미디어 제어", 8, "브이 90도"),
-            MappingDetailItem(9, 9, "가상 데스크탑 전환", "오른쪽으로 이동", "PC 제어", 9, "전화 모양"),
-            MappingDetailItem(10, 10, "기본 데스크탑 전환", "왼쪽으로 이동", "PC 제어", 10, "다이얼 돌리기")
+            MappingDetailItem(1, 2, "다음 슬라이드", "현재 슬라이드에서 다음 슬라이드로 이동", "PPT 제어", 6, "새끼손가락 횡방향 포즈"),
+            MappingDetailItem(2, 3, "이전 슬라이드", "현재 슬라이드에서 이전 슬라이드로 이동", "PPT 제어", 11, "니은 포즈"),
+            MappingDetailItem(3, 1, "프레젠테이션 시작", "첫 슬라이드를 시작하고 프레젠테이션 쇼를 시작", "PPT 제어", 9, "브이 횡방향 포즈"),
+            MappingDetailItem(4, 8, "영상 재생/일시정지", "영상 재생/일시정지", "PPT 제어", 12, "숫자 4 포즈"),
+            // --- WIN 제어 ---
+            MappingDetailItem(5, 9, "화면 이동 (오른쪽)", "운영체제의 데스크톱 화면을 우로 전환", "WIN", 5, "오케이 포즈"),
+            MappingDetailItem(6, 10, "화면 이동 (왼쪽)", "운영체제의 데스크톱 화면을 좌로 전환", "WIN", 1, "주먹 포즈")
         )
     )
 
     // AppDatabase와 동일한 14개 제스처
     val gestureList = listOf(
-        GestureResponseItem(1, "주먹 쥐기", "ID_CLOSED_FIST", false),
-        GestureResponseItem(2, "펼친 손바닥", "ID_OPEN_PALM", false),
-        GestureResponseItem(3, "갈고리 손", "ID_CURVE_PALM", false),
-        GestureResponseItem(4, "사랑해", "ID_ILOVEYOU", false),
-        GestureResponseItem(5, "오케이", "ID_OKAY", false),
-        GestureResponseItem(6, "새끼손가락 90도", "ID_PINKY_90", false),
-        GestureResponseItem(7, "검지 올리기", "ID_POINTING_UP", false),
-        GestureResponseItem(8, "브이", "ID_VICTORY", false),
-        GestureResponseItem(9, "브이 90도", "ID_VICTORY_90", false),
-        GestureResponseItem(10, "전화기 모양", "ID_CALL_HAND", false),
-        GestureResponseItem(11, "ㄴ 모양", "ID_NIEUN_POSE", false),
-        GestureResponseItem(12, "숫자 4", "ID_NUMBER_4", false),
-        GestureResponseItem(13, "토끼 모양", "ID_RABBIT_POSE", false),
-        GestureResponseItem(14, "다이얼 돌리기", "ID_DIAL_TURN", false),
-        GestureResponseItem(15, "젓가락 세로", "ID_CHOPSTICKS_VERTICAL", false),
-        GestureResponseItem(16, "젓가락 가로", "ID_CHOPSTICKS_HORIZONTAL", false),
-        GestureResponseItem(17, "잼잼", "ID_JAMJAM", false)
+        GestureResponseItem(1, "주먹 포즈", "ID_CLOSED_FIST", false),
+        GestureResponseItem(2, "하이파이브 포즈", "ID_OPEN_PALM", false),
+        GestureResponseItem(3, "어흥 포즈", "ID_CURVE_PALM", false),
+        GestureResponseItem(4, "사랑해 수어 횡방향 포즈", "ID_ILOVEYOU", false),
+        GestureResponseItem(5, "오케이 포즈", "ID_OKAY", false),
+        GestureResponseItem(6, "새끼손가락 횡방향 포즈", "ID_PINKY_90", false),
+        GestureResponseItem(7, "숫자 1 포즈", "ID_POINTING_UP", false),
+        GestureResponseItem(8, "브이 포즈", "ID_VICTORY", false),
+        GestureResponseItem(9, "브이 횡방향 포즈", "ID_VICTORY_90", false),
+        GestureResponseItem(10, "약속 포즈", "ID_CALL_HAND", false),
+        GestureResponseItem(11, "니은 포즈", "ID_NIEUN_POSE", false),
+        GestureResponseItem(12, "숫자 4 포즈", "ID_NUMBER_4", false),
+        GestureResponseItem(13, "토끼 횡방향 포즈", "ID_RABBIT_POSE", false),
+        GestureResponseItem(14, "다이얼 회전 포즈", "ID_DIAL_TURN", false),
+        GestureResponseItem(15, "숫자 2 포즈", "ID_CHOPSTICKS_VERTICAL", false),
+        GestureResponseItem(16, "숫자 2 횡방향 포즈", "ID_CHOPSTICKS_HORIZONTAL", false),
+        GestureResponseItem(17, "잼잼 포즈", "ID_JAMJAM", false)
     )
 
     // AppDatabase와 동일한 11개 액션 (카테고리 포함)
