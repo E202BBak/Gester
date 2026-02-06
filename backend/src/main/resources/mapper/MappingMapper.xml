@@ -31,7 +31,7 @@
 
     <update id="update">
         UPDATE mappings
-        SET mapping_name = #{name}, is_active = #{isActive}, change_type = #{changeType}, note = #{note}, updated_at = #{updatedAt}
+        SET mapping_name = #{name}, is_active = #{isActive}, is_default = #{isDefault}, change_type = #{changeType}, note = #{note}, updated_at = #{updatedAt}
         WHERE mapping_id = #{id}
     </update>
 

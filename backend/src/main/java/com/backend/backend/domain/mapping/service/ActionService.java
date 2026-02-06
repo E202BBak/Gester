@@ -13,7 +13,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class ActionService {
+public class      ActionService {
     private final ActionMapper actionMapper;
     private final MappingItemValidator validator;
 
