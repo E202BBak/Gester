@@ -8,69 +8,84 @@ import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
-import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizer
-import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
+import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
+import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
 import com.google.mediapipe.tasks.vision.core.ImageProcessingOptions
+import java.util.concurrent.atomic.AtomicBoolean
 
-class GestureRecognizerHelper(
+class PoseLandmarkerHelper(
     val context: Context,
-    private val resultListener: ((GestureRecognizerResult, Int, Int) -> Unit)? = null
+    private val resultListener: ((PoseLandmarkerResult, Int, Int) -> Unit)? = null
 ) {
-    private var gestureRecognizer: GestureRecognizer? = null
+    private var poseLandmarker: PoseLandmarker? = null
 
     init {
-        setupGestureRecognizer()
+        setupPoseLandmarker()
     }
 
-    private fun setupGestureRecognizer() {
+    private fun setupPoseLandmarker() {
         val baseOptions = BaseOptions.builder()
-            .setModelAssetPath("gesture_recognizer.task")
+            .setModelAssetPath("pose_landmarker_lite.task")
             .setDelegate(Delegate.GPU)
             .build()
 
-        val options = GestureRecognizer.GestureRecognizerOptions.builder()
+        val options = PoseLandmarker.PoseLandmarkerOptions.builder()
             .setBaseOptions(baseOptions)
             .setRunningMode(RunningMode.LIVE_STREAM)
-            .setNumHands(2)
+            .setNumPoses(1)
+            .setMinPoseDetectionConfidence(0.5f)
+            .setMinTrackingConfidence(0.5f)
             .setResultListener { result, _ ->
-                // 이미지 크기는 CameraPage에서 관리하므로 0으로 넘김 (OverlayView가 최신 크기 사용)
+                isProcessing.set(false)
                 resultListener?.invoke(result, 0, 0)
+            }
+            .setErrorListener { _ ->
+                isProcessing.set(false)
             }
             .build()
 
         try {
-            gestureRecognizer = GestureRecognizer.createFromOptions(context, options)
+            poseLandmarker = PoseLandmarker.createFromOptions(context, options)
         } catch (e: Exception) {
-            Log.e("GestureHelper", "초기화 실패: ${e.message}")
+            Log.e("PoseHelper", "초기화 실패: ${e.message}")
         }
     }
 
-    // [이 함수가 없어서 에러가 났던 것입니다. 추가해주세요!]
     // 비동기 인식 돌리는 코드
     private var lastTimestamp = 0L
+    private val isProcessing = AtomicBoolean(false)
 
     fun recognizeBitmap(bitmap: Bitmap, rotationDegrees: Int) {
+        // 이전 프레임 처리 중이면 스킵
+        if (!isProcessing.compareAndSet(false, true)) {
+            return
+        }
+
         try {
             val frameTime = SystemClock.uptimeMillis()
             // 단조 증가 보장: 이전 timestamp와 같거나 작으면 +1
             val safeTime = if (frameTime <= lastTimestamp) lastTimestamp + 1 else frameTime
             lastTimestamp = safeTime
-            val mpImage = BitmapImageBuilder(bitmap).build()
-//            gestureRecognizer?.recognizeAsync(mpImage, safeTime)
+
+            // 비트맵 복사본 생성 - MediaPipe가 비동기로 처리하는 동안 원본이 recycle되는 문제 방지
+            val bitmapCopy = bitmap.copy(bitmap.config ?: Bitmap.Config.ARGB_8888, false)
+            val mpImage = BitmapImageBuilder(bitmapCopy).build()
 
             val imageProcessingOptions = ImageProcessingOptions.builder()
                 .setRotationDegrees(rotationDegrees)
                 .build()
 
-            // 3. detectAsync에 옵션을 같이 전달
-            gestureRecognizer?.recognizeAsync(mpImage, imageProcessingOptions, safeTime)
+            // detectAsync에 옵션을 같이 전달
+            poseLandmarker?.detectAsync(mpImage, imageProcessingOptions, safeTime)
+
         } catch (e: Exception) {
-            Log.e("GestureHelper", "인식 오류: ${e.message}")
+            isProcessing.set(false)
+            Log.e("PoseHelper", "인식 오류: ${e.message}")
         }
     }
 
     fun clear() {
-        gestureRecognizer?.close()
-        gestureRecognizer = null
+        poseLandmarker?.close()
+        poseLandmarker = null
     }
 }
