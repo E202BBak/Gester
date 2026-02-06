@@ -248,17 +248,23 @@ class GestureViewModel @Inject constructor(
         }
     }
 
-    // 3. 매핑 아이템 삭제 (삭제했을 때도 DB에서 빠져야겠죠?)
+    // 3. 매핑 아이템 삭제
     fun deleteItem(mappingId: Int, mappingItemId: Int) {
         viewModelScope.launch {
             try {
                 val response = repository.deleteMappingItem(mappingId, mappingItemId)
 
                 if (response.isSuccessful && response.body()?.isSuccess == true) {
-                    // 리스트 갱신
-                    _mappingDetailItems.value = _mappingDetailItems.value.filter { it.id != mappingItemId }
+                    // 1. 리스트 갱신 (삭제된 아이템 제외)
+                    val updatedList = _mappingDetailItems.value.filter { it.id != mappingItemId }
+                    _mappingDetailItems.value = updatedList
 
-                    // 🟢 [추가] 삭제된 내용도 로컬 DB에 반영!
+                    // 리스트가 비어있다면 편집 모드 즉시 종료
+                    if (updatedList.isEmpty()) {
+                        setEditMode(false)
+                    }
+
+                    // 2. 로컬 DB 동기화
                     repository.syncRepresentative()
 
                     Log.d("GESTURE", "삭제 성공: $mappingItemId")

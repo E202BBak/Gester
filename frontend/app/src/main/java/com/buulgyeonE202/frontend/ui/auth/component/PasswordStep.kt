@@ -9,6 +9,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,15 +26,14 @@ fun PasswordStep(
     passwordConfirm: String,
     onPasswordChange: (String) -> Unit,
     onPasswordConfirmChange: (String) -> Unit,
-
-    // ✅ 추가: 에러 파라미터
     passwordError: String? = null,
     passwordConfirmError: String? = null
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(LightGray)
+            // ✅ 하드코딩된 LightGray 대신 시스템 배경색 적용
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 20.dp)
     ) {
         Text(
@@ -74,7 +74,8 @@ private fun LabelText(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f),
+        // ✅ onSurfaceVariant를 사용하여 보조 텍스트 위계 설정
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 6.dp)
     )
 }
@@ -84,8 +85,6 @@ private fun RoundInput(
     value: String,
     onValueChange: (String) -> Unit,
     isPassword: Boolean,
-
-    // ✅ 추가
     isError: Boolean,
     supportText: String?
 ) {
@@ -101,14 +100,19 @@ private fun RoundInput(
             visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
             isError = isError,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = White,
-                unfocusedContainerColor = White,
-                disabledContainerColor = White,
+                // ✅ 테마 시스템의 primary/error 컬러 적용
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = Color.Transparent,
+                errorBorderColor = MaterialTheme.colorScheme.error,
 
-                unfocusedBorderColor = White,
-                disabledBorderColor = White,
-                focusedBorderColor = Primary500,
-                cursorColor = Primary500
+                // ✅ surfaceVariant를 배경으로 사용하여 입체감 부여 (다크모드 핵심)
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                errorContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+
+                cursorColor = MaterialTheme.colorScheme.primary,
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface
             )
         )
 
@@ -131,7 +135,7 @@ fun PasswordStepPreview() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(LightGray)
+                .background(MaterialTheme.colorScheme.background)
         ) {
             PasswordStep(
                 mainTitle = "비밀번호를 입력해주세요.",
