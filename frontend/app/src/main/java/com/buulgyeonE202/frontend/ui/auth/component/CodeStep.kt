@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -40,7 +41,8 @@ fun CodeStep(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(LightGray)
+            // ✅ 하드코딩된 LightGray 대신 시스템 배경색 적용
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Text(
             text = mainTitle,
@@ -60,20 +62,15 @@ fun CodeStep(
                     onCodeChange(it)
                 }
             },
-            // 포커스 연결
             modifier = Modifier
                 .focusRequester(focusRequester ?: FocusRequester.Default),
-
-            // 숫자 키패드 & 엔터키 설정
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.NumberPassword,
                 imeAction = ImeAction.Done
             ),
-            // 엔터 누를 때 동작
             keyboardActions = KeyboardActions(
                 onDone = { onDone?.invoke() }
             ),
-
             decorationBox = {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -83,6 +80,7 @@ fun CodeStep(
                     repeat(codeLength) { index ->
                         CodeBox(
                             value = code.getOrNull(index)?.toString() ?: "",
+                            // ✅ 현재 입력 중인 칸을 강조하기 위한 로직
                             isFocused = index == code.length,
                             isError = errorMessage != null
                         )
@@ -114,7 +112,8 @@ fun CodeStep(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     textDecoration = TextDecoration.Underline
                 ),
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f)
+                // ✅ onSurfaceVariant를 활용하여 보조 텍스트 느낌 강조
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.weight(1f))
@@ -123,7 +122,7 @@ fun CodeStep(
                 Icon(
                     imageVector = Icons.Outlined.AccessTime,
                     contentDescription = "timer",
-                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
 
@@ -132,7 +131,7 @@ fun CodeStep(
                 Text(
                     text = formatSeconds(secondsLeft),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -145,17 +144,19 @@ private fun CodeBox(
     isFocused: Boolean,
     isError: Boolean
 ) {
+    // ✅ 상태별 테두리 색상 정의 (MaterialTheme 기반)
     val borderColor = when {
         isError -> MaterialTheme.colorScheme.error
-        isFocused -> Primary500
-        else -> White
+        isFocused -> MaterialTheme.colorScheme.primary
+        else -> Color.Transparent // 평소엔 테두리 없음 (또는 surfaceVariant)
     }
 
     Box(
         modifier = Modifier
             .size(56.dp)
             .background(
-                color = White,
+                // ✅ 배경과 대비되는 surfaceVariant 적용 (다크모드 대응 핵심)
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(12.dp)
             )
             .border(
@@ -169,7 +170,7 @@ private fun CodeBox(
             text = value,
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onBackground
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }

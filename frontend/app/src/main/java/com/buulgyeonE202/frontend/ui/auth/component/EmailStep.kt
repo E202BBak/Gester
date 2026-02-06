@@ -17,6 +17,7 @@ import com.buulgyeonE202.frontend.ui.theme.LightGray
 import com.buulgyeonE202.frontend.ui.theme.Primary500
 import com.buulgyeonE202.frontend.ui.theme.White
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 
 @Composable
@@ -24,18 +25,18 @@ fun EmailStep(
     mainTitle: String,
     email: String,
     onEmailChange: (String) -> Unit,
-
-    // ✅ 추가: 이메일 형식 에러 메시지(파라미터)
     errorMessage: String? = null
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(LightGray)
+            // ✅ 하드코딩된 LightGray 대신 시스템 배경색 적용
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Text(
             text = mainTitle,
             style = MaterialTheme.typography.headlineSmall,
+            // ✅ onBackground 토큰을 사용하여 배경색에 맞는 글자색 자동 적용
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
                 .fillMaxWidth()
@@ -51,36 +52,38 @@ fun EmailStep(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-
+            // ✅ 이메일 입력에 최적화된 키보드 타입으로 변경
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             placeholder = {
                 Text(
                     text = "example@example.com",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f)
+                    // ✅ 보조 텍스트 컬러 토큰 사용
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
             },
             singleLine = true,
             shape = RoundedCornerShape(28.dp),
-
-            // ✅ 추가: 에러 상태 표시
             isError = errorMessage != null,
-
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Primary500,
-                unfocusedBorderColor = White,
-                focusedContainerColor = White,
-                unfocusedContainerColor = White
+                // ✅ 테마 시스템의 포인트 컬러 사용
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                // ✅ 테마 시스템의 surfaceVariant/surface를 활용하여 배경과 구분
+                unfocusedBorderColor = Color.Transparent,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                // ✅ 에러 상태의 테마 컬러 적용
+                errorBorderColor = MaterialTheme.colorScheme.error,
+                errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
             )
         )
 
-        // ✅ 추가: 에러 메시지 노출(있을 때만)
         if (errorMessage != null) {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = errorMessage,
                 style = MaterialTheme.typography.bodySmall,
+                // ✅ 테마의 error 컬러 토큰 사용
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier
                     .fillMaxWidth()
