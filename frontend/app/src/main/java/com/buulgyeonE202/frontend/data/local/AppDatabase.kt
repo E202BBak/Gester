@@ -47,23 +47,23 @@ abstract class AppDatabase : RoomDatabase() {
 
             // 1. 제스처 사전 (SQL gesture_master 테이블 데이터)
             val gestures = listOf(
-                GestureMasterEntity(1, "ID_CLOSED_FIST", "주먹 쥐기"),
-                GestureMasterEntity(2, "ID_OPEN_PALM", "펼친 손바닥"),
-                GestureMasterEntity(3, "ID_CURVE_PALM", "갈고리 손"),
-                GestureMasterEntity(4, "ID_ILOVEYOU", "사랑해"),
-                GestureMasterEntity(5, "ID_OKAY", "오케이"),
-                GestureMasterEntity(6, "ID_PINKY_90", "새끼손가락 90도"),
-                GestureMasterEntity(7, "ID_POINTING_UP", "검지 올리기"),
-                GestureMasterEntity(8, "ID_VICTORY", "브이"),
-                GestureMasterEntity(9, "ID_VICTORY_90", "브이 90도"),
-                GestureMasterEntity(10, "ID_CALL_HAND", "전화기 모양"),
-                GestureMasterEntity(11, "ID_NIEUN_POSE", "ㄴ 모양"),
-                GestureMasterEntity(12, "ID_NUMBER_4", "숫자 4"),
-                GestureMasterEntity(13, "ID_RABBIT_POSE", "토끼 모양"),
-                GestureMasterEntity(14, "ID_DIAL_TURN", "다이얼 돌리기"),
-                GestureMasterEntity(15, "ID_CHOPSTICKS_VERTICAL", "젓가락 세로"),
-                GestureMasterEntity(16, "ID_CHOPSTICKS_HORIZONTAL", "젓가락 가로"),
-                GestureMasterEntity(17, "ID_JAMJAM", "잼잼")
+                GestureMasterEntity(1, "ID_CLOSED_FIST", "주먹 포즈"),
+                GestureMasterEntity(2, "ID_OPEN_PALM", "하이파이브 포즈"),
+                GestureMasterEntity(3, "ID_CURVE_PALM", "어흥 포즈"),
+                GestureMasterEntity(4, "ID_ILOVEYOU", "사랑해 수어 횡방향 포즈"),
+                GestureMasterEntity(5, "ID_OKAY", "오케이 포즈"),
+                GestureMasterEntity(6, "ID_PINKY_90", "새끼손가락 횡방향 포즈"),
+                GestureMasterEntity(7, "ID_POINTING_UP", "숫자 1 포즈"),
+                GestureMasterEntity(8, "ID_VICTORY", "브이 포즈"),
+                GestureMasterEntity(9, "ID_VICTORY_90", "브이 횡방향 포즈"),
+                GestureMasterEntity(10, "ID_CALL_HAND", "약속 포즈"),
+                GestureMasterEntity(11, "ID_NIEUN_POSE", "니은 포즈"),
+                GestureMasterEntity(12, "ID_NUMBER_4", "숫자 4 포즈"),
+                GestureMasterEntity(13, "ID_RABBIT_POSE", "토끼 횡방향 포즈"),
+                GestureMasterEntity(14, "ID_DIAL_TURN", "다이얼 회전 포즈"),
+                GestureMasterEntity(15, "ID_CHOPSTICKS_VERTICAL", "숫자 2 포즈"),
+                GestureMasterEntity(16, "ID_CHOPSTICKS_HORIZONTAL", "숫자 2 횡방향 포즈"),
+                GestureMasterEntity(17, "ID_JAMJAM", "잼잼 포즈")
             )
             db.masterDao().insertGestures(gestures)
 
