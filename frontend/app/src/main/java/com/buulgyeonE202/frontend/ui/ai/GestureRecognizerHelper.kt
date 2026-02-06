@@ -8,35 +8,34 @@ import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
-import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
-import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
+import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizer
+import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult
 import com.google.mediapipe.tasks.vision.core.ImageProcessingOptions
 import java.util.concurrent.atomic.AtomicBoolean
 
-class PoseLandmarkerHelper(
+class GestureRecognizerHelper(
     val context: Context,
-    private val resultListener: ((PoseLandmarkerResult, Int, Int) -> Unit)? = null
+    private val resultListener: ((GestureRecognizerResult, Int, Int) -> Unit)? = null
 ) {
-    private var poseLandmarker: PoseLandmarker? = null
+    private var gestureRecognizer: GestureRecognizer? = null
 
     init {
-        setupPoseLandmarker()
+        setupGestureRecognizer()
     }
 
-    private fun setupPoseLandmarker() {
+    private fun setupGestureRecognizer() {
         val baseOptions = BaseOptions.builder()
-            .setModelAssetPath("pose_landmarker_lite.task")
+            .setModelAssetPath("gesture_recognizer.task")
             .setDelegate(Delegate.GPU)
             .build()
 
-        val options = PoseLandmarker.PoseLandmarkerOptions.builder()
+        val options = GestureRecognizer.GestureRecognizerOptions.builder()
             .setBaseOptions(baseOptions)
             .setRunningMode(RunningMode.LIVE_STREAM)
-            .setNumPoses(1)
-            .setMinPoseDetectionConfidence(0.5f)
-            .setMinTrackingConfidence(0.5f)
+            .setNumHands(2)
             .setResultListener { result, _ ->
                 isProcessing.set(false)
+                // 이미지 크기는 CameraPage에서 관리하므로 0으로 넘김 (OverlayView가 최신 크기 사용)
                 resultListener?.invoke(result, 0, 0)
             }
             .setErrorListener { _ ->
@@ -45,9 +44,9 @@ class PoseLandmarkerHelper(
             .build()
 
         try {
-            poseLandmarker = PoseLandmarker.createFromOptions(context, options)
+            gestureRecognizer = GestureRecognizer.createFromOptions(context, options)
         } catch (e: Exception) {
-            Log.e("PoseHelper", "초기화 실패: ${e.message}")
+            Log.e("GestureHelper", "초기화 실패: ${e.message}")
         }
     }
 
@@ -76,16 +75,15 @@ class PoseLandmarkerHelper(
                 .build()
 
             // detectAsync에 옵션을 같이 전달
-            poseLandmarker?.detectAsync(mpImage, imageProcessingOptions, safeTime)
-
+            gestureRecognizer?.recognizeAsync(mpImage, imageProcessingOptions, safeTime)
         } catch (e: Exception) {
             isProcessing.set(false)
-            Log.e("PoseHelper", "인식 오류: ${e.message}")
+            Log.e("GestureHelper", "인식 오류: ${e.message}")
         }
     }
 
     fun clear() {
-        poseLandmarker?.close()
-        poseLandmarker = null
+        gestureRecognizer?.close()
+        gestureRecognizer = null
     }
 }

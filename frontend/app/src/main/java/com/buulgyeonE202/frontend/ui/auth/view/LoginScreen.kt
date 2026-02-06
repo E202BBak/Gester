@@ -58,7 +58,7 @@ fun LoginScreen(
         onAutoLoginChange = {},
         loginError = loginError,
         onInputChange = { viewModel.clearLoginError() },
-        // 🔥 [추가] 오프라인 버튼 클릭 시 동작
+        // 오프라인 버튼 클릭 시 동작
         onOfflineClick = {
             viewModel.enableOfflineMode()
             // 홈으로 이동 + 뒤로가기 시 로그인화면 스킵
@@ -105,21 +105,13 @@ fun LoginContent(
             Spacer(modifier = Modifier.weight(1f))
 
             Text(
-                text = "Galaxy AI\nPresentation",
+                text = "Gesture AI\nPresenter",
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Text(
-                text = "in Your Hand",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(modifier = Modifier.height(60.dp))
+            Spacer(modifier = Modifier.height(80.dp))
 
             // 이메일 입력
             OutlinedTextField(
