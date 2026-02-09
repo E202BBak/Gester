@@ -31,6 +31,20 @@
         WHERE email = #{email} AND delete_check = false
     </select>
 
+<<<<<<< HEAD
+    <insert id="insert" parameterType="com.backend.backend.domain.auth.entity.Account"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO account (email, username, password)
+        VALUES (#{email}, #{username}, #{password})
+    </insert>
+
+    <update id="update" parameterType="com.backend.backend.domain.auth.entity.Account">
+        UPDATE account
+        SET email = #{email},
+            username = #{username},
+            password = #{password}
+        WHERE id = #{id}
+=======
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO accounts (email, password, username, delete_check)
         VALUES (#{email}, #{password}, #{username}, #{deleteCheck})
@@ -40,6 +54,7 @@
         UPDATE accounts
         SET email = #{email}, username = #{username}, password = #{password}
         WHERE account_id = #{id}
+>>>>>>> aee3d798a1a7a72b8741bf93bb62567d0c2e02c3
     </update>
 
     <update id="delete" parameterType="Long">
@@ -59,9 +74,13 @@
         WHERE email = #{email}
     </delete>
 
+<<<<<<< HEAD
+</mapper>
+=======
     <delete id="hardDeleteById" parameterType="Long">
         DELETE FROM accounts
         WHERE account_id = #{id}
     </delete>
 
 </mapper>
+>>>>>>> aee3d798a1a7a72b8741bf93bb62567d0c2e02c3

@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 // 1. Primary Palette (Main: #5F5FE6)
 val Primary900 = Color(0xFF1A1A5E)
 val Primary700 = Color(0xFF3D3DB3)
-val Primary500 = Color(0xFF5F5FE6)
+val Primary500 = Color(0xFF07093A)
 val Primary400 = Color(0xFF7F7FF0)
 val Primary200 = Color(0xFFC2C2FA)
 val Primary100 = Color(0xFFE0E0FF)

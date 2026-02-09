@@ -1,4 +1,4 @@
-package com.backend.backend.entity;
+package com.backend.backend.domain.presentation.entity;
 
 import com.backend.backend.domain.auth.entity.Account;
 import lombok.AllArgsConstructor;
