@@ -1,17 +1,9 @@
--- ============================================
--- GestureGuide DB 덤프 (MySQL)
--- Database: E202
--- 생성일: 2026-02-09
--- ============================================
+
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
--- ============================================
--- 1. 테이블 생성 (DDL)
--- ============================================
 
--- accounts 테이블 (사용자 계정)
 CREATE TABLE IF NOT EXISTS `accounts` (
     `account_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `email` VARCHAR(255) NOT NULL UNIQUE,
@@ -22,7 +14,6 @@ CREATE TABLE IF NOT EXISTS `accounts` (
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- gestures 테이블 (제스처 정의)
 CREATE TABLE IF NOT EXISTS `gestures` (
     `gesture_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `gesture_code` INT NOT NULL,
@@ -32,7 +23,6 @@ CREATE TABLE IF NOT EXISTS `gestures` (
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- actions 테이블 (기능/액션 정의)
 CREATE TABLE IF NOT EXISTS `actions` (
     `action_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `action_name` VARCHAR(100) NOT NULL,
@@ -41,7 +31,6 @@ CREATE TABLE IF NOT EXISTS `actions` (
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- mappings 테이블 (매핑셋/프리셋)
 CREATE TABLE IF NOT EXISTS `mappings` (
     `mapping_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `account_id` BIGINT NOT NULL,
@@ -55,7 +44,7 @@ CREATE TABLE IF NOT EXISTS `mappings` (
     FOREIGN KEY (`account_id`) REFERENCES `accounts`(`account_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- mapping_items 테이블 (매핑 항목: 제스처-액션 매핑)
+
 CREATE TABLE IF NOT EXISTS `mapping_items` (
     `mapping_item_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `mapping_id` BIGINT NOT NULL,
@@ -69,7 +58,6 @@ CREATE TABLE IF NOT EXISTS `mapping_items` (
     UNIQUE KEY `unique_mapping_action` (`mapping_id`, `action_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- presentations 테이블 (프레젠테이션 기록)
 CREATE TABLE IF NOT EXISTS `presentations` (
     `presentation_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `account_id` BIGINT NOT NULL,
@@ -80,7 +68,6 @@ CREATE TABLE IF NOT EXISTS `presentations` (
     FOREIGN KEY (`account_id`) REFERENCES `accounts`(`account_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- presentation_audios 테이블 (프레젠테이션 오디오)
 CREATE TABLE IF NOT EXISTS `presentation_audios` (
     `audio_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `presentation_id` BIGINT NOT NULL,
@@ -91,7 +78,6 @@ CREATE TABLE IF NOT EXISTS `presentation_audios` (
     FOREIGN KEY (`presentation_id`) REFERENCES `presentations`(`presentation_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- presentation_scripts 테이블 (프레젠테이션 스크립트)
 CREATE TABLE IF NOT EXISTS `presentation_scripts` (
     `script_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `presentation_id` BIGINT NOT NULL,
@@ -101,7 +87,6 @@ CREATE TABLE IF NOT EXISTS `presentation_scripts` (
     FOREIGN KEY (`presentation_id`) REFERENCES `presentations`(`presentation_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- feedbacks 테이블 (프레젠테이션 피드백)
 CREATE TABLE IF NOT EXISTS `feedbacks` (
     `feedback_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `presentation_id` BIGINT NOT NULL,
@@ -117,11 +102,7 @@ CREATE TABLE IF NOT EXISTS `feedbacks` (
     FOREIGN KEY (`presentation_id`) REFERENCES `presentations`(`presentation_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- ============================================
--- 2. 초기 데이터 (DML)
--- ============================================
 
--- 제스처 기본 데이터
 INSERT INTO `gestures` (`gesture_id`, `gesture_code`, `gesture_name`, `gesture_description`) VALUES
 (1, 1, 'Swipe Left', 'Swipe left gesture'),
 (2, 2, 'Swipe Right', 'Swipe right gesture'),
@@ -129,7 +110,6 @@ INSERT INTO `gestures` (`gesture_id`, `gesture_code`, `gesture_name`, `gesture_d
 (4, 4, 'Swipe Down', 'Swipe down gesture'),
 (5, 5, 'Double Tap', 'Double tap gesture');
 
--- 액션(기능) 기본 데이터
 INSERT INTO `actions` (`action_id`, `action_name`, `category`, `action_description`) VALUES
 (1, 'Next Slide', 'PPT', 'Move to next slide'),
 (2, 'Previous Slide', 'PPT', 'Move to previous slide'),
