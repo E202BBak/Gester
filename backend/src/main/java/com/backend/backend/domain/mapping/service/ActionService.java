@@ -1,5 +1,6 @@
 package com.backend.backend.domain.mapping.service;
 
+import com.backend.backend.domain.mapping.dto.ActionFixResponse;
 import com.backend.backend.domain.mapping.dto.ActionResponse;
 import com.backend.backend.domain.mapping.mapper.ActionMapper;
 import com.backend.backend.domain.mapping.validator.MappingItemValidator;
@@ -12,7 +13,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class ActionService {
+public class      ActionService {
     private final ActionMapper actionMapper;
     private final MappingItemValidator validator;
 
@@ -28,10 +29,10 @@ public class ActionService {
         return actionList;
     }
 
-    public List<ActionResponse> findAllActionsWithGesture(int mappingId){
+    public List<ActionFixResponse> findAllActionsWithGesture(int mappingId){
         validator.validatePositiveId(mappingId);
 
-        List<ActionResponse> actionList = actionMapper.findAllWithGesture(mappingId);
+        List<ActionFixResponse> actionList = actionMapper.findAllWithGesture(mappingId);
 
         if (actionList == null || actionList.isEmpty()) {
             throw new CustomException(ErrorCode.ACTION_NOT_FOUND);

@@ -25,6 +25,7 @@ public class Mapping {
     private String note;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private Boolean isDefault;
 
     public enum ChangeType {
         CREATE, UPDATE, APPLY_PRESET, RESET, ROLLBACK

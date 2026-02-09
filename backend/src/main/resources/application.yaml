@@ -8,8 +8,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: "galaxyaippt@gmail.com"
-    password: "eoeuezuplqwiikel"
+    username: "gestureaipresenter@gmail.com"
+    password: "gcvibybrifxxnigc"
     properties:
       mail:
         smtp:
@@ -43,7 +43,7 @@ mybatis:
 app:
   auth:
     mail:
-      from: "galaxyaippt@gmail.com"
+      from: "gestureaipresenter@gmail.com"
     otp:
       length: 4
       expire: 3m
