@@ -50,4 +50,4 @@ gradle-app.setting
 # OS
 .DS_Store
 Thumbs.db
-EOF
+EOF*.zip
